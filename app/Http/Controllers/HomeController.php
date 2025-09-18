@@ -45,6 +45,7 @@ class HomeController extends Controller
             ->get();
 
         $recentMenus = Menu::query()
+            ->with('parent')
             ->orderByDesc('id')
             ->take(5)
             ->get();
