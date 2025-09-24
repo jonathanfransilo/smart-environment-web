@@ -69,7 +69,7 @@ class AdminFeatureMenuSeeder extends Seeder
         $this->child($master, 'Akun Layanan', 'admin/service-accounts', '', 2);
         // Consolidated single menu: Sampah
         $this->child($master, 'Sampah', 'admin/wastes', '', 3);
-        $this->child($root, 'Pengaturan', 'admin/settings', 'fas fa-cog', 20);
+        $this->child($master, 'Pengaturan', 'admin/settings', 'fas fa-cog', 20);
 
     $konten = $this->child($root, 'Konten & Logs', '#', 'fas fa-newspaper', 19);
         $this->child($konten, 'Artikel', 'admin/articles', '', 1);

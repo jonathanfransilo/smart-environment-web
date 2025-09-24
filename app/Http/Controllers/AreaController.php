@@ -19,7 +19,11 @@ class AreaController extends Controller
 
     public function index()
     {
-        $areas = Area::query()->orderBy('province')->orderBy('city')->orderBy('district')->orderBy('name')->paginate(20);
+        $areas = Area::query()
+            ->with('parent') // Load parent relationship for hierarchical display
+            ->orderBy('level') // Kecamatan first, then Kelurahan
+            ->orderBy('name') // Then by name alphabetically
+            ->paginate(20);
         return view('admin.areas.index', compact('areas'));
     }
 
