@@ -14,36 +14,35 @@ class RolePermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create permissions
-        $permissions = [
-            'read_user',
-            'create_user',
-            'update_user',
-            'delete_user',
-            'read_role',
-            'create_role',
-            'update_role',
-            'delete_role',
-            'read_menu',
-            'create_menu',
-            'update_menu',
-            'delete_menu',
+        // reset cached roles and permissions
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // Base permissions for core entities + areas
+        $basePermissions = [
+            'read_user', 'create_user', 'update_user', 'delete_user',
+            'read_role', 'create_role', 'update_role', 'delete_role',
+            'read_menu', 'create_menu', 'update_menu', 'delete_menu',
+            'read_area', 'create_area', 'update_area', 'delete_area',
+            // wastes
+            'read_waste', 'create_waste', 'update_waste', 'delete_waste',
+            // pocket sizes
+            'read_pocket_size', 'create_pocket_size', 'update_pocket_size', 'delete_pocket_size',
+            // waste pricings
+            'read_waste_pricing', 'create_waste_pricing', 'update_waste_pricing', 'delete_waste_pricing',
         ];
 
-        foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'api']);
+        // Create roles/permissions for both guards used by the app
+        foreach (['api', 'web'] as $guard) {
+            foreach ($basePermissions as $perm) {
+                Permission::firstOrCreate(['name' => $perm, 'guard_name' => $guard]);
+            }
+
+            $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => $guard]);
+            $collectorRole = Role::firstOrCreate(['name' => 'collector', 'guard_name' => $guard]);
+            $userRole = Role::firstOrCreate(['name' => 'warga', 'guard_name' => $guard]);
+
+            // Admin has all permissions in each guard
+            $adminRole->syncPermissions(Permission::where('guard_name', $guard)->pluck('name')->toArray());
         }
-
-        // Create admin role
-    $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
-
-        // Assign all permissions to admin
-        $adminRole->syncPermissions($permissions);
-
-        // Create user role
-    $userRole = Role::firstOrCreate(['name' => 'warga', 'guard_name' => 'api']);
-
-        // Create collector role
-    $collectorRole = Role::firstOrCreate(['name' => 'collector', 'guard_name' => 'api']);
     }
 }
