@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class AppSettingsController extends Controller
 {
@@ -42,13 +44,51 @@ class AppSettingsController extends Controller
         $request->validate([
             'app_name' => 'required|string|max:255',
             'app_logo_url' => 'nullable|url',
+            'app_logo_file' => 'nullable|image|mimes:jpeg,jpg,png|max:2048', // Max 2MB
             'app_banner_url' => 'nullable|url',
+            'app_banner_file' => 'nullable|image|mimes:jpeg,jpg,png|max:5120', // Max 5MB
             'province_id' => 'nullable|string',
             'configured_city_id' => 'nullable|string',
         ]);
 
         $settings = AppSetting::firstOrNew();
-        $settings->fill($request->only(['app_name', 'app_logo_url', 'app_banner_url', 'province_id']));
+        $settings->fill($request->only(['app_name', 'province_id']));
+
+        // Handle logo upload/URL
+        if ($request->hasFile('app_logo_file')) {
+            // Delete old logo if exists
+            if ($settings->app_logo_url && str_starts_with($settings->app_logo_url, 'storage/')) {
+                Storage::disk('public')->delete(str_replace('storage/', '', $settings->app_logo_url));
+            }
+
+            // Store new logo
+            $logoPath = $request->file('app_logo_file')->store('logos', 'public');
+            $settings->app_logo_url = 'storage/' . $logoPath;
+        } elseif ($request->filled('app_logo_url')) {
+            // Delete old uploaded logo if switching to URL
+            if ($settings->app_logo_url && str_starts_with($settings->app_logo_url, 'storage/')) {
+                Storage::disk('public')->delete(str_replace('storage/', '', $settings->app_logo_url));
+            }
+            $settings->app_logo_url = $request->app_logo_url;
+        }
+
+        // Handle banner upload/URL
+        if ($request->hasFile('app_banner_file')) {
+            // Delete old banner if exists
+            if ($settings->app_banner_url && str_starts_with($settings->app_banner_url, 'storage/')) {
+                Storage::disk('public')->delete(str_replace('storage/', '', $settings->app_banner_url));
+            }
+
+            // Store new banner
+            $bannerPath = $request->file('app_banner_file')->store('banners', 'public');
+            $settings->app_banner_url = 'storage/' . $bannerPath;
+        } elseif ($request->filled('app_banner_url')) {
+            // Delete old uploaded banner if switching to URL
+            if ($settings->app_banner_url && str_starts_with($settings->app_banner_url, 'storage/')) {
+                Storage::disk('public')->delete(str_replace('storage/', '', $settings->app_banner_url));
+            }
+            $settings->app_banner_url = $request->app_banner_url;
+        }
 
         $oldCityId = $settings->configured_city_id;
         $newCityId = $request->configured_city_id;
@@ -75,11 +115,29 @@ class AppSettingsController extends Controller
     private function syncAreas($cityId)
     {
         try {
-            // Hapus data service_accounts terlebih dahulu untuk menghindari foreign key constraint
-            ServiceAccount::truncate();
+            // Disable foreign key checks temporarily
+            DB::statement('SET FOREIGN_KEY_CHECKS=0');
 
-            // Hapus area lama jika kota berubah
-            Area::truncate();
+            // Hapus semua data terkait (order doesn't matter with FK checks disabled)
+            $tablesToTruncate = [
+                'waste_delivery_items',
+                'waste_collections',
+                'waste_deliveries',
+                'invoices',
+                'complaints',
+                'schedules',
+                'service_accounts',
+                'areas'
+            ];
+
+            foreach ($tablesToTruncate as $table) {
+                if (Schema::hasTable($table)) {
+                    DB::table($table)->truncate();
+                }
+            }
+
+            // Re-enable foreign key checks
+            DB::statement('SET FOREIGN_KEY_CHECKS=1');
 
             $districts = Http::get("https://www.emsifa.com/api-wilayah-indonesia/api/districts/{$cityId}.json")->json();
             $villageCount = 0;

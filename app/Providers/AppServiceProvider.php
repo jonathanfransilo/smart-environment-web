@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Menu;
 use App\Models\User;
+use App\Models\AppSetting;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
@@ -24,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.sidebar', function ($view) {
+        View::composer(['layouts.sidebar', 'layouts.master'], function ($view) {
             $user = Auth::user();
             $menuTree = [];
             if ($user) {
@@ -71,7 +72,19 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
 
-            $view->with('menuTree', $menuTree);
+            // Get app settings
+            $appSettings = AppSetting::first();
+            if (!$appSettings) {
+                $appSettings = (object) [
+                    'app_name' => config('app.name', 'TailAdmin'),
+                    'app_logo_url' => null
+                ];
+            }
+
+            $view->with([
+                'menuTree' => $menuTree,
+                'appSettings' => $appSettings
+            ]);
         });
     }
 }
