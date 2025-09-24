@@ -10,6 +10,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     @stack('head:before')
     @vite(['resources/css/app.css', 'resources/js/index.js'])
+    <script>
+        window.APP = {
+            apiBase: '{{ url('/api/v1') }}',
+            // Optional: if you store a token for server->API calls, set here.
+            token: null,
+        };
+    </script>
     @stack('head:after')
 </head>
 

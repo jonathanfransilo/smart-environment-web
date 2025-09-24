@@ -6,6 +6,9 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\View;
+use App\Http\Controllers\AreaController;
+use App\Http\Controllers\WasteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -46,4 +49,50 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('manage-role', RoleController::class);
     Route::resource('manage-menu', MenuController::class);
     Route::resource('manage-permission', PermissionController::class)->only('store', 'destroy');
+
+    // Admin pages (placeholder routes)
+    Route::prefix('admin')->group(function () {
+    // Dashboard route removed; main dashboard is at route('home')
+    Route::get('/notifications', fn() => View::make('admin.notifications.index'))->name('admin.notifications');
+
+    // Schedules
+    Route::get('/schedules', fn() => View::make('admin.schedules.index'))->name('admin.schedules.index');
+    Route::get('/schedules/calendar', fn() => View::make('admin.schedules.calendar'))->name('admin.schedules.calendar');
+
+    // Collector Assignments
+    Route::get('/collector-assignments', fn() => View::make('admin.collector_assignments.index'))->name('admin.collector_assignments.index');
+    Route::get('/collectors/workload', fn() => View::make('admin.notifications.index', ['title' => 'Workload Collector']))->name('admin.collectors.workload');
+
+    // Complaints
+    Route::get('/complaints', fn() => View::make('admin.complaints.index'))->name('admin.complaints.index');
+
+    // Deliveries and Collections
+    Route::get('/waste-deliveries', fn() => View::make('admin.waste_deliveries.index'))->name('admin.waste_deliveries.index');
+    Route::get('/waste-collections', fn() => View::make('admin.waste_collections.index'))->name('admin.waste_collections.index');
+
+        // Analytics
+    Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');
+
+    // Dispatch to TPS/TPA
+    Route::get('/waste-carries', fn() => View::make('admin.waste_carries.index'))->name('admin.waste_carries.index');
+    Route::get('/garbage-dumps', fn() => View::make('admin.garbage_dumps.index'))->name('admin.garbage_dumps.index');
+
+    // Billing
+    Route::get('/invoices', fn() => View::make('admin.invoices.index'))->name('admin.invoices.index');
+    Route::get('/payments', fn() => View::make('admin.payments.index'))->name('admin.payments.index');
+
+    // Master Data
+    Route::resource('areas', AreaController::class, ['as' => 'admin'])->except(['show']);
+    Route::resource('wastes', \App\Http\Controllers\Admin\WasteController::class, ['as' => 'admin']);
+    Route::post('/sampah/waste', [\App\Http\Controllers\Admin\WasteController::class, 'storeWaste'])->name('admin.sampah.waste.store');
+    Route::post('/sampah/size', [\App\Http\Controllers\Admin\WasteController::class, 'storeSize'])->name('admin.sampah.size.store');
+
+    // Settings
+    Route::get('/settings', [\App\Http\Controllers\Admin\AppSettingsController::class, 'index'])->name('admin.settings.index');
+    Route::post('/settings', [\App\Http\Controllers\Admin\AppSettingsController::class, 'store'])->name('admin.settings.store');
+
+    // Content & Logs
+    Route::get('/articles', fn() => View::make('admin.articles.index'))->name('admin.articles.index');
+    Route::get('/audit-logs', fn() => View::make('admin.audit_logs.index'))->name('admin.audit_logs.index');
+    });
 });

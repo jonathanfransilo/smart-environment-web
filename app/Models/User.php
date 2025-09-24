@@ -49,5 +49,5 @@ class User extends Authenticatable
         ];
     }
 
-    protected string $guard_name = 'api';
+    // Use default guard for web; Sanctum handles API auth
 }
