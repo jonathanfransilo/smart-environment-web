@@ -15,4 +15,19 @@ class Area extends Model
     {
         return $this->belongsTo(Area::class, 'parent_id');
     }
+
+    public function children()
+    {
+        return $this->hasMany(Area::class, 'parent_id');
+    }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
+    public function serviceAccounts()
+    {
+        return $this->hasMany(ServiceAccount::class);
+    }
 }

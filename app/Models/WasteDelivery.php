@@ -13,4 +13,19 @@ class WasteDelivery extends Model
     protected $fillable = [
         'service_account_id','user_id','status','scheduled_at','note','total_amount'
     ];
+
+    protected $casts = [
+        'scheduled_at' => 'datetime',
+        'total_amount' => 'float',
+    ];
+
+    public function serviceAccount()
+    {
+        return $this->belongsTo(ServiceAccount::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

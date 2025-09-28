@@ -12,4 +12,13 @@ class Payment extends Model
     protected $fillable = [
         'invoice_id','amount','payment_method','provider_transaction_id'
     ];
+
+    protected $casts = [
+        'amount' => 'float',
+    ];
+
+    public function invoice()
+    {
+        return $this->belongsTo(Invoice::class);
+    }
 }

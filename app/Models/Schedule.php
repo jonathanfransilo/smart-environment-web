@@ -10,4 +10,13 @@ class Schedule extends Model
     use HasFactory;
 
     protected $fillable = ['area_id','day_of_week','pickup_time'];
+
+    protected $casts = [
+        'pickup_time' => 'datetime:H:i',
+    ];
+
+    public function area()
+    {
+        return $this->belongsTo(Area::class);
+    }
 }
