@@ -24,7 +24,7 @@ class ArticlesController extends BaseResourceController
             'status' => ['nullable','in:draft,published,archived'],
         ]);
 
-    $data['slug'] = Article::generateUniqueSlug($data['slug'] ?? $data['title']);
+        $data['slug'] = Article::generateUniqueSlug($data['slug'] ?? $data['title']);
         $data['status'] = $data['status'] ?? 'draft';
 
         if ($data['status'] === 'published' && empty($data['published_at'])) {
