@@ -11,12 +11,12 @@
                     <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
                         <div class="animate-fadeInUp">
                             <div class="mb-2 flex items-center space-x-2">
-                                <div class="rounded-lg bg-gradient-to-r from-blue-500 to-purple-600 p-2">
+                                {{-- <div class="rounded-lg bg-gradient-to-r from-blue-500 to-purple-600 p-2">
                                     <svg class="h-6 w-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                                         <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
                                     </svg>
-                                </div>
-                                <span class="text-sm font-medium text-blue-600 dark:text-blue-400">Smart Environment</span>
+                                </div> --}}
+                                {{-- <span class="text-sm font-medium text-blue-600 dark:text-blue-400">Smart Environment</span> --}}
                             </div>
                             <h2 class="text-3xl font-bold bg-gradient-to-r from-gray-900 via-blue-800 to-purple-800 bg-clip-text text-transparent dark:from-white dark:via-blue-200 dark:to-purple-200">Dashboard Admin</h2>
                             <p class="mt-1 text-gray-600 dark:text-gray-400">Selamat datang, {{ Auth::user()->name }}! Kelola sistem dengan mudah dan efisien.</p>

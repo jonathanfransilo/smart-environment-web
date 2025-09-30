@@ -1,11 +1,37 @@
+<!-- markdownlint-disable-next-line MD033 MD041 -->
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+<!-- markdownlint-disable MD033 -->
 <p align="center">
 <a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
+<!-- markdownlint-enable MD033 -->
+
+## 📱 Mobile API quick start
+
+The `/api/v1/mobile` namespace exposes dedicated endpoints for the Smart Environment mobile app:
+
+- `GET /api/v1/mobile/dashboard` – aggregated home data: outstanding invoices, next pickup, recent activities.
+- `GET /api/v1/mobile/areas` – paginated area lookup with optional `level` and `q` filters (e.g. kelurahan search).
+- `GET /api/v1/mobile/service-accounts` – list the authenticated user's service accounts with schedule and billing stats.
+- `POST /api/v1/mobile/service-accounts` – create a new service account (requires `name`, `area_id`, `address`, coordinates).
+- `GET /api/v1/mobile/service-accounts/{id}` – fetch a specific service account owned by the user.
+- `PATCH /api/v1/mobile/service-accounts/{id}` – update contact details, address, or status.
+- `DELETE /api/v1/mobile/service-accounts/{id}` – soft-delete a service account.
+
+All mobile endpoints require Sanctum bearer tokens (`Authorization: Bearer {token}`) obtained through the existing `/api/v1/auth/login` flow.
+
+### Testing the mobile API locally
+
+```bash
+php artisan migrate:fresh --seed
+php artisan test --filter=Mobile
+```
+
+The targeted test suite covers dashboard aggregation and service-account CRUD, ensuring safe iteration before handing builds to the mobile team.
 
 ## About Laravel
 

@@ -50,4 +50,19 @@ class User extends Authenticatable
     }
 
     // Use default guard for web; Sanctum handles API auth
+
+    public function serviceAccounts()
+    {
+        return $this->hasMany(ServiceAccount::class);
+    }
+
+    public function wasteDeliveries()
+    {
+        return $this->hasMany(WasteDelivery::class);
+    }
+
+    public function invoices()
+    {
+        return $this->hasManyThrough(Invoice::class, ServiceAccount::class);
+    }
 }

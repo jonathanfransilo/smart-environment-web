@@ -11,6 +11,44 @@ class ServiceAccount extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'user_id','area_id','name','address','latitude','longitude','note','status'
+        'user_id',
+        'area_id',
+        'name',
+        'contact_phone',
+        'address',
+        'latitude',
+        'longitude',
+        'note',
+        'status',
     ];
+
+    protected $casts = [
+        'latitude' => 'float',
+        'longitude' => 'float',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function area()
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class, 'area_id', 'area_id');
+    }
+
+    public function wasteDeliveries()
+    {
+        return $this->hasMany(WasteDelivery::class);
+    }
+
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
+    }
 }

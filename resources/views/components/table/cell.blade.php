@@ -9,6 +9,6 @@
   if($alignTop) $classes .= ' align-top';
   $textClass = $muted ? 'text-gray-600 dark:text-gray-300' : 'font-medium text-gray-800 dark:text-gray-100';
 @endphp
-<{{ $tag }} {{ $attributes->merge(['class' => $classes.' '.$class]) }}>
+<{{ $tag ?? 'td' }} {{ $attributes->merge(['class' => $classes.' '.$class]) }}>
   <span class="{{ $textClass }}">{!! $slot !!}</span>
-</{{ $tag }}>
+</{{ $tag ?? 'td' }}>

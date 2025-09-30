@@ -2,10 +2,19 @@
        class="sidebar fixed left-0 top-0 z-9998 flex h-screen w-[290px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 duration-300 ease-linear dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0"
        @click.outside="sidebarToggle = false">
   <div :class="sidebarToggle ? 'justify-center' : 'justify-between'" class="sidebar-header flex items-center gap-2 pb-7 pt-8">
+    @php
+      $resolvedLogo = null;
+      if(isset($appSettings) && $appSettings->app_logo_url) {
+        $resolvedLogo = \Illuminate\Support\Str::startsWith($appSettings->app_logo_url, ['http://', 'https://'])
+          ? $appSettings->app_logo_url
+          : asset($appSettings->app_logo_url);
+      }
+    @endphp
+
     <a href="{{ route('home') }}" class="flex items-center gap-3">
       <span class="logo" :class="sidebarToggle ? 'hidden' : ''">
-        @if(isset($appSettings) && $appSettings->app_logo_url)
-          <img class="h-8 w-auto max-w-[120px] object-contain" src="{{ $appSettings->app_logo_url }}" alt="{{ $appSettings->app_name }}" />
+        @if($resolvedLogo)
+          <img class="h-12 w-auto max-w-[120px] object-contain" src="{{ $resolvedLogo }}" alt="{{ $appSettings->app_name }}" />
         @else
           <img class="dark:hidden" src="{{ asset('assets/images/logo/logo.svg') }}" alt="Logo" />
           <img class="hidden dark:block" src="{{ asset('assets/images/logo/logo-dark.svg') }}" alt="Logo" />
@@ -14,10 +23,10 @@
 
       <img class="logo-icon h-8 w-8"
            :class="sidebarToggle ? 'lg:block' : 'hidden'"
-           src="{{ (isset($appSettings) && $appSettings->app_logo_url) ? $appSettings->app_logo_url : asset('assets/images/logo/logo-icon.svg') }}"
+           src="{{ $resolvedLogo ?? asset('assets/images/logo/logo-icon.svg') }}"
            alt="{{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'TailAdmin') }}" />
 
-      <span class="app-name font-semibold text-lg text-gray-800 dark:text-white truncate max-w-[160px]"
+      <span class="app-name font-semibold text-3xl text-gray-800 dark:text-white truncate max-w-[160px]"
             :class="sidebarToggle ? 'lg:hidden' : ''"
             title="{{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'TailAdmin') }}">
         {{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'TailAdmin') }}
