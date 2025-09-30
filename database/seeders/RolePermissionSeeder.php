@@ -29,6 +29,8 @@ class RolePermissionSeeder extends Seeder
             'read_pocket_size', 'create_pocket_size', 'update_pocket_size', 'delete_pocket_size',
             // waste pricings
             'read_waste_pricing', 'create_waste_pricing', 'update_waste_pricing', 'delete_waste_pricing',
+            // articles
+            'read_article', 'create_article', 'update_article', 'delete_article',
         ];
 
         // Create roles/permissions for both guards used by the app
