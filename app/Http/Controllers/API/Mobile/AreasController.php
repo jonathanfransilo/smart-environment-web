@@ -19,6 +19,10 @@ class AreasController extends Controller
             $query->where('level', $request->query('level'));
         }
 
+        if ($request->filled('parent_id')) {
+            $query->where('parent_id', $request->query('parent_id'));
+        }
+
         if ($search = $request->query('q')) {
             $query->where('name', 'like', "%{$search}%");
         }

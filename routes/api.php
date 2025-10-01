@@ -25,6 +25,7 @@ use App\Http\Controllers\API\AuditLogsController;
 use App\Http\Controllers\API\Mobile\AreasController as MobileAreasController;
 use App\Http\Controllers\API\Mobile\DashboardController as MobileDashboardController;
 use App\Http\Controllers\API\Mobile\ServiceAccountsController as MobileServiceAccountsController;
+use App\Http\Controllers\API\Mobile\AppSettingsController as MobileAppSettingsController;
 
 Route::prefix('v1')->group(function () {
     // Auth
@@ -38,6 +39,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('mobile')->group(function () {
             Route::get('/dashboard', MobileDashboardController::class);
             Route::get('/areas', [MobileAreasController::class, 'index']);
+            Route::get('/settings', MobileAppSettingsController::class);
             Route::apiResource('service-accounts', MobileServiceAccountsController::class)
                 ->parameters(['service-accounts' => 'id']);
         });
