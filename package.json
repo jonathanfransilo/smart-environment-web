@@ -2,8 +2,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "dev": "vite"
+        "build": "vite build && npm run copy-fonts",
+        "dev": "vite",
+        "copy-fonts": "node -e \"require('fs').cpSync('node_modules/@fortawesome/fontawesome-free/webfonts', 'public/build/webfonts', {recursive: true})\"",
+        "postinstall": "npm run copy-fonts"
     },
     "devDependencies": {
         "@babel/core": "^7.24.9",
