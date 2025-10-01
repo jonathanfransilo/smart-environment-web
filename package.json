@@ -2,8 +2,9 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "dev": "vite"
+        "build": "vite build && xcopy /E /I /Y node_modules\\@fortawesome\\fontawesome-free\\webfonts public\\build\\webfonts",
+        "dev": "vite",
+        "postinstall": "xcopy /E /I /Y node_modules\\@fortawesome\\fontawesome-free\\webfonts public\\build\\webfonts"
     },
     "devDependencies": {
         "@babel/core": "^7.24.9",
