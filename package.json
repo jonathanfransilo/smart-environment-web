@@ -4,7 +4,7 @@
     "scripts": {
         "build": "vite build && xcopy /E /I /Y node_modules\\@fortawesome\\fontawesome-free\\webfonts public\\build\\webfonts",
         "dev": "vite",
-        "postinstall": "xcopy /E /I /Y node_modules\\@fortawesome\\fontawesome-free\\webfonts public\\build\\webfonts"
+        "postinstall": "cp -r node_modules/@fortawesome/fontawesome-free/webfonts public/build/webfonts"
     },
     "devDependencies": {
         "@babel/core": "^7.24.9",
