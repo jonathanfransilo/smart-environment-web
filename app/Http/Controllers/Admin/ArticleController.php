@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Illuminate\Validation\Rule;
 
@@ -49,6 +50,7 @@ class ArticleController extends Controller
             'content' => ['required', 'string'],
             'status' => ['nullable', Rule::in(Article::STATUSES)],
             'published_at' => ['nullable', 'date'],
+            'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
         ]);
 
         $data['status'] = $data['status'] ?? 'draft';
@@ -60,6 +62,11 @@ class ArticleController extends Controller
         }
 
         $data['author_id'] = Auth::id();
+
+        // Handle image upload
+        if ($request->hasFile('featured_image')) {
+            $data['featured_image'] = $request->file('featured_image')->store('articles', 'public');
+        }
 
         Article::create($data);
 
@@ -82,6 +89,8 @@ class ArticleController extends Controller
             'content' => ['sometimes', 'string'],
             'status' => ['sometimes', 'nullable', Rule::in(Article::STATUSES)],
             'published_at' => ['nullable', 'date'],
+            'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
         ]);
 
         if (array_key_exists('status', $data)) {
@@ -101,6 +110,21 @@ class ArticleController extends Controller
 
         if (isset($data['status']) && $data['status'] === 'published' && empty($data['published_at']) && empty($article->published_at)) {
             $data['published_at'] = now();
+        }
+
+        // Handle image removal
+        if ($request->input('remove_image') && $article->featured_image) {
+            Storage::disk('public')->delete($article->featured_image);
+            $data['featured_image'] = null;
+        }
+
+        // Handle new image upload
+        if ($request->hasFile('featured_image')) {
+            // Delete old image if exists
+            if ($article->featured_image) {
+                Storage::disk('public')->delete($article->featured_image);
+            }
+            $data['featured_image'] = $request->file('featured_image')->store('articles', 'public');
         }
 
         $article->fill($data);

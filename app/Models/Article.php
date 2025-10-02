@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Article extends Model
@@ -17,6 +18,7 @@ class Article extends Model
         'slug',
         'summary',
         'content',
+        'featured_image',
         'author_id',
         'published_at',
         'status',
@@ -25,6 +27,32 @@ class Article extends Model
     protected $casts = [
         'published_at' => 'datetime',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Delete image when article is deleted
+        static::deleting(function ($article) {
+            if ($article->featured_image && Storage::disk('public')->exists($article->featured_image)) {
+                Storage::disk('public')->delete($article->featured_image);
+            }
+        });
+    }
+
+    /**
+     * Get the full URL for the featured image.
+     *
+     * @return string|null
+     */
+    public function getFeaturedImageUrlAttribute()
+    {
+        if (!$this->featured_image) {
+            return null;
+        }
+
+        return asset('storage/' . $this->featured_image);
+    }
 
     public function author()
     {
