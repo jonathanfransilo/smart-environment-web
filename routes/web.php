@@ -9,6 +9,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\View;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\WasteController;
+use App\Http\Controllers\Admin\CollectorAssignmentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -56,11 +57,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/notifications', fn() => View::make('admin.notifications.index'))->name('admin.notifications');
 
     // Schedules
-    Route::get('/schedules', fn() => View::make('admin.schedules.index'))->name('admin.schedules.index');
+    Route::get('/schedules/kelurahans', [\App\Http\Controllers\Admin\ScheduleController::class, 'getKelurahans'])->name('admin.schedules.kelurahans');
+    Route::resource('schedules', \App\Http\Controllers\Admin\ScheduleController::class, ['as' => 'admin'])->except(['show']);
     Route::get('/schedules/calendar', fn() => View::make('admin.schedules.calendar'))->name('admin.schedules.calendar');
 
-    // Collector Assignments
-    Route::get('/collector-assignments', fn() => View::make('admin.collector_assignments.index'))->name('admin.collector_assignments.index');
+    // Collector Assignments (custom routes MUST be before resource routes)
+    Route::prefix('collector-assignments')->name('admin.collector-assignments.')->controller(CollectorAssignmentController::class)->group(function () {
+        Route::get('/kelurahans', 'getKelurahans')->name('kelurahans');
+        Route::get('/schedules', 'getSchedules')->name('schedules');
+    });
+    Route::resource('collector-assignments', CollectorAssignmentController::class, ['as' => 'admin'])->except(['show']);
     Route::get('/collectors/workload', fn() => View::make('admin.notifications.index', ['title' => 'Workload Collector']))->name('admin.collectors.workload');
 
     // Complaints

@@ -12,7 +12,7 @@ class Schedule extends Model
     protected $fillable = ['area_id','day_of_week','pickup_time'];
 
     protected $casts = [
-        'pickup_time' => 'datetime:H:i',
+        'pickup_time' => 'datetime:H:i:s',
     ];
 
     public function area()

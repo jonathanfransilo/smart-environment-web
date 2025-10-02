@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Area;
+use App\Models\CollectorAssignment;
+use App\Models\Schedule;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CollectorAssignmentController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = CollectorAssignment::query()
+            ->with(['user', 'schedule.area', 'schedule.area.parent'])
+            ->orderBy('start_date', 'desc');
+
+        // Filter by collector
+        if ($userId = $request->input('user_id')) {
+            $query->where('user_id', $userId);
+        }
+
+        // Filter by kecamatan (parent area)
+        if ($kecamatanId = $request->input('kecamatan_id')) {
+            $query->whereHas('schedule.area', function($q) use ($kecamatanId) {
+                $q->where('parent_id', $kecamatanId);
+            });
+        }
+
+        // Filter by specific kelurahan (area)
+        if ($areaId = $request->input('area_id')) {
+            $query->whereHas('schedule', function($q) use ($areaId) {
+                $q->where('area_id', $areaId);
+            });
+        }
+
+        // Filter by day
+        if ($day = $request->input('day_of_week')) {
+            $query->whereHas('schedule', function($q) use ($day) {
+                $q->where('day_of_week', $day);
+            });
+        }
+
+        // Filter by status (aktif/selesai)
+        if ($status = $request->input('status')) {
+            $today = now()->toDateString();
+            if ($status === 'active') {
+                $query->where(function($q) use ($today) {
+                    $q->where('start_date', '<=', $today)
+                      ->where(function($sq) use ($today) {
+                          $sq->whereNull('end_date')
+                             ->orWhere('end_date', '>=', $today);
+                      });
+                });
+            } elseif ($status === 'ended') {
+                $query->where('end_date', '<', $today);
+            }
+        }
+
+        $assignments = $query->paginate(10)->withQueryString();
+
+        // Get collectors (users with collector role)
+        $collectors = User::role('collector')->orderBy('name')->get();
+
+        // Get kecamatans
+        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+
+        $dayOptions = $this->dayOptions();
+
+        $statusOptions = [
+            ['value' => 'active', 'label' => 'Aktif'],
+            ['value' => 'ended', 'label' => 'Selesai'],
+        ];
+
+        return view('admin.collector_assignments.index', compact(
+            'assignments',
+            'collectors',
+            'kecamatans',
+            'dayOptions',
+            'statusOptions'
+        ));
+    }
+
+    public function create(): View
+    {
+        $collectors = User::role('collector')->orderBy('name')->get();
+        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+
+        return view('admin.collector_assignments.create', compact('collectors', 'kecamatans'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'schedule_id' => ['required', 'exists:schedules,id'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        CollectorAssignment::create($data);
+
+        return redirect()->route('admin.collector-assignments.index')
+            ->with('success', 'Penugasan collector berhasil dibuat.');
+    }
+
+    public function edit(CollectorAssignment $collectorAssignment): View
+    {
+        $collectors = User::role('collector')->orderBy('name')->get();
+        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+
+        // Get kelurahans and schedules for the selected schedule
+        $selectedKecamatanId = null;
+        $kelurahans = collect();
+        $schedules = collect();
+        $selectedAreaId = null;
+
+        if ($collectorAssignment->schedule && $collectorAssignment->schedule->area) {
+            $area = $collectorAssignment->schedule->area;
+            $selectedAreaId = $area->id;
+
+            if ($area->level === 'Kelurahan' && $area->parent_id) {
+                $selectedKecamatanId = $area->parent_id;
+                $kelurahans = Area::where('parent_id', $selectedKecamatanId)
+                    ->where('level', 'Kelurahan')
+                    ->orderBy('name')
+                    ->get();
+
+                // Get schedules for this area
+                $schedules = Schedule::where('area_id', $selectedAreaId)
+                    ->orderBy('day_of_week')
+                    ->orderBy('pickup_time')
+                    ->get();
+            }
+        }
+
+        return view('admin.collector_assignments.edit', compact(
+            'collectorAssignment',
+            'collectors',
+            'kecamatans',
+            'kelurahans',
+            'schedules',
+            'selectedKecamatanId',
+            'selectedAreaId'
+        ));
+    }
+
+    public function update(Request $request, CollectorAssignment $collectorAssignment): RedirectResponse
+    {
+        $data = $request->validate([
+            'user_id' => ['sometimes', 'exists:users,id'],
+            'schedule_id' => ['sometimes', 'exists:schedules,id'],
+            'start_date' => ['sometimes', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        $collectorAssignment->update($data);
+
+        return redirect()->route('admin.collector-assignments.index')
+            ->with('success', 'Penugasan collector berhasil diperbarui.');
+    }
+
+    public function destroy(CollectorAssignment $collectorAssignment): RedirectResponse
+    {
+        $collectorAssignment->delete();
+
+        return redirect()->route('admin.collector-assignments.index')
+            ->with('success', 'Penugasan collector berhasil dihapus.');
+    }
+
+    public function getKelurahans(Request $request)
+    {
+        $kecamatanId = $request->input('kecamatan_id');
+
+        if (!$kecamatanId) {
+            return response()->json([]);
+        }
+
+        $kelurahans = Area::where('parent_id', $kecamatanId)
+            ->where('level', 'Kelurahan')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return response()->json($kelurahans);
+    }
+
+    public function getSchedules(Request $request)
+    {
+        $areaId = $request->input('area_id');
+
+        if (!$areaId) {
+            return response()->json([]);
+        }
+
+        $schedules = Schedule::where('area_id', $areaId)
+            ->orderBy('day_of_week')
+            ->orderBy('pickup_time')
+            ->get(['id', 'day_of_week', 'pickup_time']);
+
+        $dayLabels = [
+            'Monday' => 'Senin',
+            'Tuesday' => 'Selasa',
+            'Wednesday' => 'Rabu',
+            'Thursday' => 'Kamis',
+            'Friday' => 'Jumat',
+            'Saturday' => 'Sabtu',
+            'Sunday' => 'Minggu',
+        ];
+
+        $schedules = $schedules->map(function($schedule) use ($dayLabels) {
+            return [
+                'id' => $schedule->id,
+                'day' => $dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week,
+                'time' => \Carbon\Carbon::parse($schedule->pickup_time)->format('H:i'),
+                'label' => ($dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week) . ' - ' . \Carbon\Carbon::parse($schedule->pickup_time)->format('H:i'),
+            ];
+        });
+
+        return response()->json($schedules);
+    }
+
+    private function dayOptions(): array
+    {
+        return [
+            ['value' => 'Monday', 'label' => 'Senin'],
+            ['value' => 'Tuesday', 'label' => 'Selasa'],
+            ['value' => 'Wednesday', 'label' => 'Rabu'],
+            ['value' => 'Thursday', 'label' => 'Kamis'],
+            ['value' => 'Friday', 'label' => 'Jumat'],
+            ['value' => 'Saturday', 'label' => 'Sabtu'],
+            ['value' => 'Sunday', 'label' => 'Minggu'],
+        ];
+    }
+}
