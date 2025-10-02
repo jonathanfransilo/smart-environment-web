@@ -29,17 +29,16 @@ class WasteController extends Controller
             'waste_id' => 'required|exists:wastes,id',
             'pocket_size_id' => 'required|exists:pocket_sizes,id',
             'price' => 'required|numeric|min:0',
-            'effective_from' => 'required|date',
+            'effective_to' => 'nullable|date|after_or_equal:today',
         ]);
 
-        WastePricing::updateOrCreate(
-            [
-                'waste_id' => $request->waste_id,
-                'pocket_size_id' => $request->pocket_size_id,
-                'effective_from' => $request->effective_from,
-            ],
-            ['price' => $request->price]
-        );
+        WastePricing::create([
+            'waste_id' => $request->waste_id,
+            'pocket_size_id' => $request->pocket_size_id,
+            'price' => $request->price,
+            'effective_from' => now()->toDateString(),
+            'effective_to' => $request->effective_to,
+        ]);
 
         return redirect()->route('admin.wastes.index')->with('success', 'Harga sampah berhasil disimpan.');
     }
@@ -58,9 +57,10 @@ class WasteController extends Controller
             'pocket_size_id' => 'required|exists:pocket_sizes,id',
             'price' => 'required|numeric|min:0',
             'effective_from' => 'required|date',
+            'effective_to' => 'nullable|date|after_or_equal:effective_from',
         ]);
 
-        $waste->update($request->all());
+        $waste->update($request->only(['waste_id', 'pocket_size_id', 'price', 'effective_from', 'effective_to']));
 
         return redirect()->route('admin.wastes.index')->with('success', 'Harga sampah berhasil diperbarui.');
     }
@@ -71,17 +71,7 @@ class WasteController extends Controller
         return redirect()->route('admin.wastes.index')->with('success', 'Harga sampah berhasil dihapus.');
     }
 
-    public function storeWaste(Request $request)
-    {
-        $request->validate([
-            'category' => 'required|in:organic,inorganic',
-            'code' => 'nullable|string|max:255',
-        ]);
 
-        Waste::create($request->only('category', 'code'));
-
-        return back()->with('success', 'Jenis sampah berhasil ditambahkan.');
-    }
 
     public function storeSize(Request $request)
     {

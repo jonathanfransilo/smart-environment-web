@@ -13,10 +13,11 @@
       <form action="{{ route('admin.wastes.update', $waste->id) }}" method="POST" class="space-y-4">
         @csrf
         @method('PUT')
-        <x-form.select name="waste_id" label="Jenis Sampah" :options="$wastes->map(function($w) { return ['value' => $w->id, 'label' => $w->category . ($w->code ? ' ('.$w->code.')' : '')]; })" placeholder="Pilih Jenis Sampah" required :value="old('waste_id', $waste->waste_id)" />
+        <x-form.select name="waste_id" label="Jenis Sampah" :options="$wastes->map(function($w) { return ['value' => $w->id, 'label' => ucfirst($w->category) . ($w->code ? ' ('.$w->code.')' : '')]; })" placeholder="Pilih Jenis Sampah" required :value="old('waste_id', $waste->waste_id)" />
         <x-form.select name="pocket_size_id" label="Ukuran" :options="collect($sizes)->map(function($s) { return ['value' => $s->id, 'label' => $s->name]; })" placeholder="Pilih Ukuran" required :value="old('pocket_size_id', $waste->pocket_size_id)" />
-        <x-form.input type="number" name="price" label="Harga" step="0.01" min="0" placeholder="Masukkan harga" required :value="old('price', $waste->price)" />
+        <x-form.input type="number" name="price" label="Harga (Rp)" step="0.01" min="0" placeholder="Masukkan harga" required :value="old('price', $waste->price)" />
         <x-form.input type="date" name="effective_from" label="Berlaku Dari" required :value="old('effective_from', \Carbon\Carbon::parse($waste->effective_from)->toDateString())" />
+        <x-form.input type="date" name="effective_to" label="Berlaku Sampai (opsional)" help="Kosongkan jika harga berlaku selamanya" :value="old('effective_to', $waste->effective_to ? \Carbon\Carbon::parse($waste->effective_to)->toDateString() : '')" />
 
         <div class="flex justify-end">
           <x-button type="submit" variant="primary">Simpan Perubahan</x-button>

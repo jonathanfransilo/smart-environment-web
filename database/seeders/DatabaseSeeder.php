@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             MenuSeeder::class,
             AdminFeatureMenuSeeder::class,
+            WasteSeeder::class,
+            PocketSizeSeeder::class,
         ]);
 
         $admin = User::firstOrCreate(

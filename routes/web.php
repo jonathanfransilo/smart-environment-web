@@ -90,7 +90,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // Master Data
     Route::resource('areas', AreaController::class, ['as' => 'admin'])->except(['show']);
     Route::resource('wastes', \App\Http\Controllers\Admin\WasteController::class, ['as' => 'admin']);
-    Route::post('/sampah/waste', [\App\Http\Controllers\Admin\WasteController::class, 'storeWaste'])->name('admin.sampah.waste.store');
     Route::post('/sampah/size', [\App\Http\Controllers\Admin\WasteController::class, 'storeSize'])->name('admin.sampah.size.store');
 
     // Settings
