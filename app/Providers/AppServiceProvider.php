@@ -8,6 +8,7 @@ use App\Models\AppSetting;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Force HTTPS in production
+        if (config('app.env') === 'production' || str_contains(config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         View::composer(['layouts.sidebar', 'layouts.master'], function ($view) {
             $user = Auth::user();
             $menuTree = [];
@@ -76,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
             $appSettings = AppSetting::first();
             if (!$appSettings) {
                 $appSettings = (object) [
-                    'app_name' => config('app.name', 'TailAdmin'),
+                    'app_name' => config('app.name', 'Sirkular'),
                     'app_logo_url' => null
                 ];
             }
