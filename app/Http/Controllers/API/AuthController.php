@@ -68,6 +68,12 @@ class AuthController extends Controller
         $tokenName = $credentials['device_name'] ?? 'mobile';
         $token = $user->createToken($tokenName)->plainTextToken;
 
+        // Get user roles
+        $roles = [];
+        if (method_exists($user, 'getRoleNames')) {
+            $roles = $user->getRoleNames()->toArray();
+        }
+
         return $this->ok([
             'token' => $token,
             'token_type' => 'Bearer',
@@ -75,6 +81,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'roles' => $roles,
             ],
         ]);
     }
@@ -91,6 +98,20 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         $user = $request->user();
-        return $this->ok($user);
+
+        // Get user roles
+        $roles = [];
+        if ($user && method_exists($user, 'getRoleNames')) {
+            $roles = $user->getRoleNames()->toArray();
+        }
+
+        $userData = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'roles' => $roles,
+        ];
+
+        return $this->ok($userData);
     }
 }
