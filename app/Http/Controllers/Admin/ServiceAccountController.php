@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ServiceAccount;
+use App\Models\User;
+use App\Models\Area;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class ServiceAccountController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('permission:read_service_account')->only('index', 'show');
+        $this->middleware('permission:create_service_account')->only('create', 'store');
+        $this->middleware('permission:update_service_account')->only('edit', 'update');
+        $this->middleware('permission:delete_service_account')->only('destroy');
+    }
+
+    public function index(Request $request)
+    {
+        $query = ServiceAccount::query()
+            ->with(['user', 'area']);
+
+        // Search filter
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                  ->orWhere('address', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Status filter
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        // Area filter
+        if ($request->filled('area_id')) {
+            $query->where('area_id', $request->input('area_id'));
+        }
+
+        $serviceAccounts = $query->orderBy('created_at', 'desc')->paginate(15);
+        $areas = Area::orderBy('name')->get(['id', 'name']);
+
+        return view('admin.service_accounts.index', compact('serviceAccounts', 'areas'));
+    }
+
+    public function create()
+    {
+        $users = User::orderBy('name')->get(['id', 'name', 'email']);
+        $areas = Area::orderBy('name')->get(['id', 'name']);
+
+        return view('admin.service_accounts.create', compact('users', 'areas'));
+    }
+
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'user_id' => 'required|exists:users,id',
+            'area_id' => 'required|exists:areas,id',
+            'name' => 'required|string|max:255',
+            'contact_phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'note' => 'nullable|string',
+            'status' => 'required|in:active,inactive',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        ServiceAccount::create($request->all());
+
+        return redirect()->route('admin.service-accounts.index')
+            ->with('success', 'Akun layanan berhasil ditambahkan.');
+    }
+
+    public function show($id)
+    {
+        $serviceAccount = ServiceAccount::with(['user', 'area'])->findOrFail($id);
+        return view('admin.service_accounts.show', compact('serviceAccount'));
+    }
+
+    public function edit($id)
+    {
+        $serviceAccount = ServiceAccount::findOrFail($id);
+        $users = User::orderBy('name')->get(['id', 'name', 'email']);
+        $areas = Area::orderBy('name')->get(['id', 'name']);
+
+        return view('admin.service_accounts.edit', compact('serviceAccount', 'users', 'areas'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $serviceAccount = ServiceAccount::findOrFail($id);
+
+        $validator = Validator::make($request->all(), [
+            'user_id' => 'required|exists:users,id',
+            'area_id' => 'required|exists:areas,id',
+            'name' => 'required|string|max:255',
+            'contact_phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'note' => 'nullable|string',
+            'status' => 'required|in:active,inactive',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $serviceAccount->update($request->all());
+
+        return redirect()->route('admin.service-accounts.index')
+            ->with('success', 'Akun layanan berhasil diperbarui.');
+    }
+
+    public function destroy($id)
+    {
+        $serviceAccount = ServiceAccount::findOrFail($id);
+        $serviceAccount->delete();
+
+        return redirect()->route('admin.service-accounts.index')
+            ->with('success', 'Akun layanan berhasil dihapus.');
+    }
+}
