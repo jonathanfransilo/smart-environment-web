@@ -27,6 +27,19 @@ use App\Http\Controllers\API\Mobile\DashboardController as MobileDashboardContro
 use App\Http\Controllers\API\Mobile\ServiceAccountsController as MobileServiceAccountsController;
 use App\Http\Controllers\API\Mobile\AppSettingsController as MobileAppSettingsController;
 
+// Mobile Collector Controllers
+use App\Http\Controllers\API\Mobile\Collector\DashboardController as CollectorDashboardController;
+use App\Http\Controllers\API\Mobile\Collector\ScheduleController as CollectorScheduleController;
+use App\Http\Controllers\API\Mobile\Collector\WasteCollectionController as CollectorWasteCollectionController;
+use App\Http\Controllers\API\Mobile\Collector\DeliveryController as CollectorDeliveryController;
+
+// Mobile Resident Controllers
+use App\Http\Controllers\API\Mobile\Resident\WasteDeliveryController as ResidentWasteDeliveryController;
+use App\Http\Controllers\API\Mobile\Resident\ArticleController as ResidentArticleController;
+use App\Http\Controllers\API\Mobile\Resident\ComplaintController as ResidentComplaintController;
+use App\Http\Controllers\API\Mobile\Resident\ProfileController as ResidentProfileController;
+use App\Http\Controllers\API\Mobile\Resident\InvoiceController as ResidentInvoiceController;
+
 Route::prefix('v1')->group(function () {
     // Auth
     Route::post('/auth/register', [AuthController::class, 'register']);
@@ -36,12 +49,72 @@ Route::prefix('v1')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
+        // Mobile Routes
         Route::prefix('mobile')->group(function () {
+            // General mobile routes (for both resident & collector)
             Route::get('/dashboard', MobileDashboardController::class);
             Route::get('/areas', [MobileAreasController::class, 'index']);
             Route::get('/settings', MobileAppSettingsController::class);
             Route::apiResource('service-accounts', MobileServiceAccountsController::class)
-                ->parameters(['service-accounts' => 'id']);
+                ->parameters(['service-accounts' => 'id'])
+                ->names([
+                    'index' => 'mobile.service-accounts.index',
+                    'store' => 'mobile.service-accounts.store',
+                    'show' => 'mobile.service-accounts.show',
+                    'update' => 'mobile.service-accounts.update',
+                    'destroy' => 'mobile.service-accounts.destroy',
+                ]);
+
+            // Collector-specific routes
+            Route::prefix('collector')->group(function () {
+                Route::get('/dashboard', CollectorDashboardController::class);
+                Route::get('/schedules', [CollectorScheduleController::class, 'index']);
+                Route::get('/schedules/deliveries', [CollectorScheduleController::class, 'deliveries']);
+                
+                // Waste Collections
+                Route::get('/collections', [CollectorWasteCollectionController::class, 'index']);
+                Route::post('/collections', [CollectorWasteCollectionController::class, 'store']);
+                Route::get('/collections/{id}', [CollectorWasteCollectionController::class, 'show']);
+                Route::post('/collections/{id}', [CollectorWasteCollectionController::class, 'update']);
+                
+                // Delivery status updates
+                Route::get('/deliveries/{id}', [CollectorDeliveryController::class, 'show']);
+                Route::patch('/deliveries/{id}/status', [CollectorDeliveryController::class, 'updateStatus']);
+            });
+
+            // Resident-specific routes
+            Route::prefix('resident')->group(function () {
+                // Waste Deliveries
+                Route::get('/waste-deliveries', [ResidentWasteDeliveryController::class, 'index']);
+                Route::get('/waste-deliveries/{id}', [ResidentWasteDeliveryController::class, 'show']);
+                Route::get('/waste-deliveries/next/pickup', [ResidentWasteDeliveryController::class, 'nextPickup']);
+                Route::get('/waste-deliveries/statistics', [ResidentWasteDeliveryController::class, 'statistics']);
+                
+                // Articles
+                Route::get('/articles', [ResidentArticleController::class, 'index']);
+                Route::get('/articles/featured', [ResidentArticleController::class, 'featured']);
+                Route::get('/articles/{id}', [ResidentArticleController::class, 'show']);
+                
+                // Complaints
+                Route::get('/complaints', [ResidentComplaintController::class, 'index']);
+                Route::post('/complaints', [ResidentComplaintController::class, 'store']);
+                Route::get('/complaints/statistics', [ResidentComplaintController::class, 'statistics']);
+                Route::get('/complaints/{id}', [ResidentComplaintController::class, 'show']);
+                Route::put('/complaints/{id}', [ResidentComplaintController::class, 'update']);
+                Route::post('/complaints/{id}/cancel', [ResidentComplaintController::class, 'cancel']);
+                
+                // Profile
+                Route::get('/profile', [ResidentProfileController::class, 'show']);
+                Route::put('/profile', [ResidentProfileController::class, 'update']);
+                Route::post('/profile/change-password', [ResidentProfileController::class, 'changePassword']);
+                Route::delete('/profile', [ResidentProfileController::class, 'deleteAccount']);
+                
+                // Invoices
+                Route::get('/invoices', [ResidentInvoiceController::class, 'index']);
+                Route::get('/invoices/unpaid', [ResidentInvoiceController::class, 'unpaid']);
+                Route::get('/invoices/statistics', [ResidentInvoiceController::class, 'statistics']);
+                Route::get('/invoices/{id}', [ResidentInvoiceController::class, 'show']);
+            });
         });
 
         // Resourceful CRUD
