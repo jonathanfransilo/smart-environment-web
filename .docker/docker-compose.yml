@@ -10,4 +10,4 @@ services:
       - "4041:80"
     restart: always
     volumes:
-     - /home/app/smart-environment-web/storage:/var/www/storage/app/
+     - /home/ekosistemdesa/app/smart-environment-web/storage:/var/www/storage/app/
