@@ -28,4 +28,19 @@ class WasteDelivery extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function wasteDeliveryItems()
+    {
+        return $this->hasMany(WasteDeliveryItem::class);
+    }
+
+    public function wasteCollections()
+    {
+        return $this->hasMany(WasteCollection::class);
+    }
+
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
+    }
 }

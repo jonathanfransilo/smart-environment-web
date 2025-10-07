@@ -1,0 +1,252 @@
+<?php
+
+namespace App\Http\Controllers\API\Mobile\Resident;
+
+use App\Http\Controllers\Controller;
+use App\Models\WasteDelivery;
+use App\Support\ApiResponse;
+use Illuminate\Http\Request;
+
+class WasteDeliveryController extends Controller
+{
+    use ApiResponse;
+
+    /**
+     * Get list of waste deliveries for resident
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $query = WasteDelivery::query()
+            ->where('user_id', $user->id)
+            ->with(['serviceAccount.area', 'wasteCollections']);
+
+        // Filter by status
+        if ($status = $request->input('status')) {
+            $query->where('status', $status);
+        }
+
+        // Filter by service account
+        if ($serviceAccountId = $request->input('service_account_id')) {
+            $query->where('service_account_id', $serviceAccountId);
+        }
+
+        // Filter by date range
+        if ($startDate = $request->input('start_date')) {
+            $query->whereDate('scheduled_at', '>=', $startDate);
+        }
+
+        if ($endDate = $request->input('end_date')) {
+            $query->whereDate('scheduled_at', '<=', $endDate);
+        }
+
+        $perPage = $request->input('per_page', 15);
+        $deliveries = $query->orderByDesc('scheduled_at')->paginate($perPage);
+
+        $data = $deliveries->getCollection()->map(function ($delivery) {
+            return [
+                'id' => $delivery->id,
+                'status' => $delivery->status,
+                'scheduled_at' => $delivery->scheduled_at?->toIso8601String(),
+                'total_amount' => (float) $delivery->total_amount,
+                'note' => $delivery->note,
+                'service_account' => [
+                    'id' => $delivery->serviceAccount->id,
+                    'name' => $delivery->serviceAccount->name,
+                    'address' => $delivery->serviceAccount->address,
+                    'area' => $delivery->serviceAccount->area ? [
+                        'id' => $delivery->serviceAccount->area->id,
+                        'name' => $delivery->serviceAccount->area->name,
+                    ] : null,
+                ],
+                'collection_status' => $delivery->wasteCollections->first()?->status ?? null,
+                'collected_at' => $delivery->wasteCollections->first()?->collected_at?->toIso8601String() ?? null,
+                'created_at' => $delivery->created_at?->toIso8601String(),
+            ];
+        });
+
+        return $this->ok([
+            'deliveries' => $data,
+            'meta' => [
+                'current_page' => $deliveries->currentPage(),
+                'last_page' => $deliveries->lastPage(),
+                'per_page' => $deliveries->perPage(),
+                'total' => $deliveries->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Get single delivery detail
+     */
+    public function show(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        $delivery = WasteDelivery::with([
+            'serviceAccount.area.parent',
+            'wasteDeliveryItems.waste',
+            'wasteDeliveryItems.pocketSize',
+            'wasteCollections.collector',
+            'invoices'
+        ])
+        ->where('user_id', $user->id)
+        ->find($id);
+
+        if (!$delivery) {
+            return $this->error('Delivery not found.', 404);
+        }
+
+        $data = [
+            'id' => $delivery->id,
+            'status' => $delivery->status,
+            'scheduled_at' => $delivery->scheduled_at?->toIso8601String(),
+            'total_amount' => (float) $delivery->total_amount,
+            'note' => $delivery->note,
+            'service_account' => [
+                'id' => $delivery->serviceAccount->id,
+                'name' => $delivery->serviceAccount->name,
+                'address' => $delivery->serviceAccount->address,
+                'contact_phone' => $delivery->serviceAccount->contact_phone,
+                'area' => $delivery->serviceAccount->area ? [
+                    'id' => $delivery->serviceAccount->area->id,
+                    'name' => $delivery->serviceAccount->area->name,
+                    'level' => $delivery->serviceAccount->area->level,
+                    'parent' => $delivery->serviceAccount->area->parent ? [
+                        'id' => $delivery->serviceAccount->area->parent->id,
+                        'name' => $delivery->serviceAccount->area->parent->name,
+                    ] : null,
+                ] : null,
+            ],
+            'items' => $delivery->wasteDeliveryItems->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'quantity' => $item->quantity,
+                    'unit_price' => (float) $item->unit_price,
+                    'total_price' => (float) $item->total_price,
+                    'waste' => [
+                        'id' => $item->waste->id,
+                        'category' => $item->waste->category,
+                        'code' => $item->waste->code,
+                    ],
+                    'pocket_size' => [
+                        'id' => $item->pocketSize->id,
+                        'name' => $item->pocketSize->name,
+                        'capacity' => $item->pocketSize->capacity,
+                    ],
+                ];
+            })->values(),
+            'collection' => $delivery->wasteCollections->first() ? [
+                'id' => $delivery->wasteCollections->first()->id,
+                'status' => $delivery->wasteCollections->first()->status,
+                'collected_at' => $delivery->wasteCollections->first()->collected_at?->toIso8601String(),
+                'total_weight' => (float) $delivery->wasteCollections->first()->total_weight,
+                'note' => $delivery->wasteCollections->first()->note,
+                'collector' => $delivery->wasteCollections->first()->collector ? [
+                    'id' => $delivery->wasteCollections->first()->collector->id,
+                    'name' => $delivery->wasteCollections->first()->collector->name,
+                ] : null,
+            ] : null,
+            'invoice' => $delivery->invoices->first() ? [
+                'id' => $delivery->invoices->first()->id,
+                'invoice_number' => $delivery->invoices->first()->invoice_number,
+                'total_amount' => (float) $delivery->invoices->first()->total_amount,
+                'status' => $delivery->invoices->first()->status,
+                'issued_at' => $delivery->invoices->first()->issued_at?->toIso8601String(),
+            ] : null,
+            'created_at' => $delivery->created_at?->toIso8601String(),
+            'updated_at' => $delivery->updated_at?->toIso8601String(),
+        ];
+
+        return $this->ok($data);
+    }
+
+    /**
+     * Get next scheduled pickup
+     */
+    public function nextPickup(Request $request)
+    {
+        $user = $request->user();
+
+        $serviceAccountId = $request->input('service_account_id');
+
+        $query = WasteDelivery::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', ['scheduled', 'on_progress'])
+            ->with(['serviceAccount.area.parent', 'wasteCollections']);
+
+        if ($serviceAccountId) {
+            $query->where('service_account_id', $serviceAccountId);
+        }
+
+        $nextPickup = $query->orderBy('scheduled_at')->first();
+
+        if (!$nextPickup) {
+            return $this->ok([
+                'next_pickup' => null,
+                'message' => 'No scheduled pickup found.',
+            ]);
+        }
+
+        return $this->ok([
+            'next_pickup' => [
+                'id' => $nextPickup->id,
+                'status' => $nextPickup->status,
+                'scheduled_at' => $nextPickup->scheduled_at?->toIso8601String(),
+                'total_amount' => (float) $nextPickup->total_amount,
+                'service_account' => [
+                    'id' => $nextPickup->serviceAccount->id,
+                    'name' => $nextPickup->serviceAccount->name,
+                    'address' => $nextPickup->serviceAccount->address,
+                    'area' => $nextPickup->serviceAccount->area ? [
+                        'id' => $nextPickup->serviceAccount->area->id,
+                        'name' => $nextPickup->serviceAccount->area->name,
+                        'parent' => $nextPickup->serviceAccount->area->parent ? [
+                            'name' => $nextPickup->serviceAccount->area->parent->name,
+                        ] : null,
+                    ] : null,
+                ],
+                'collection_status' => $nextPickup->wasteCollections->first()?->status ?? null,
+            ],
+        ]);
+    }
+
+    /**
+     * Get delivery statistics for resident
+     */
+    public function statistics(Request $request)
+    {
+        $user = $request->user();
+
+        $serviceAccountId = $request->input('service_account_id');
+
+        $query = WasteDelivery::where('user_id', $user->id);
+
+        if ($serviceAccountId) {
+            $query->where('service_account_id', $serviceAccountId);
+        }
+
+        $totalDeliveries = $query->count();
+        $completedDeliveries = (clone $query)->where('status', 'completed')->count();
+        $scheduledDeliveries = (clone $query)->whereIn('status', ['scheduled', 'on_progress'])->count();
+        $cancelledDeliveries = (clone $query)->where('status', 'cancelled')->count();
+
+        // Get total weight collected
+        $totalWeight = \DB::table('waste_collections')
+            ->join('waste_deliveries', 'waste_collections.waste_delivery_id', '=', 'waste_deliveries.id')
+            ->where('waste_deliveries.user_id', $user->id)
+            ->where('waste_collections.status', 'verified')
+            ->sum('waste_collections.total_weight');
+
+        return $this->ok([
+            'statistics' => [
+                'total_deliveries' => $totalDeliveries,
+                'completed' => $completedDeliveries,
+                'scheduled' => $scheduledDeliveries,
+                'cancelled' => $cancelledDeliveries,
+                'total_weight_collected' => (float) $totalWeight,
+            ],
+        ]);
+    }
+}
