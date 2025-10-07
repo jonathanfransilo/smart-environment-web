@@ -19,8 +19,10 @@ class WasteDeliveryController extends Controller
         $user = $request->user();
 
         $query = WasteDelivery::query()
-            ->where('user_id', $user->id)
-            ->with(['serviceAccount.area', 'wasteCollections']);
+            ->whereHas('serviceAccount', function($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })
+            ->with(['serviceAccount.area']);
 
         // Filter by status
         if ($status = $request->input('status')) {
@@ -60,8 +62,8 @@ class WasteDeliveryController extends Controller
                         'name' => $delivery->serviceAccount->area->name,
                     ] : null,
                 ],
-                'collection_status' => $delivery->wasteCollections->first()?->status ?? null,
-                'collected_at' => $delivery->wasteCollections->first()?->collected_at?->toIso8601String() ?? null,
+                'confirmation_status' => $delivery->confirmation_status,
+                'collected_at' => $delivery->collected_at?->toIso8601String() ?? null,
                 'created_at' => $delivery->created_at?->toIso8601String(),
             ];
         });
@@ -88,10 +90,11 @@ class WasteDeliveryController extends Controller
             'serviceAccount.area.parent',
             'wasteDeliveryItems.waste',
             'wasteDeliveryItems.pocketSize',
-            'wasteCollections.collector',
-            'invoices'
+            'invoice'
         ])
-        ->where('user_id', $user->id)
+        ->whereHas('serviceAccount', function($q) use ($user) {
+            $q->where('user_id', $user->id);
+        })
         ->find($id);
 
         if (!$delivery) {
@@ -229,15 +232,13 @@ class WasteDeliveryController extends Controller
 
         $totalDeliveries = $query->count();
         $completedDeliveries = (clone $query)->where('status', 'completed')->count();
-        $scheduledDeliveries = (clone $query)->whereIn('status', ['scheduled', 'on_progress'])->count();
-        $cancelledDeliveries = (clone $query)->where('status', 'cancelled')->count();
+        $scheduledDeliveries = (clone $query)->whereIn('status', ['pending', 'confirmed', 'in_progress'])->count();
+        $cancelledDeliveries = (clone $query)->whereIn('status', ['cancelled', 'skipped'])->count();
 
-        // Get total weight collected
-        $totalWeight = \DB::table('waste_collections')
-            ->join('waste_deliveries', 'waste_collections.waste_delivery_id', '=', 'waste_deliveries.id')
-            ->where('waste_deliveries.user_id', $user->id)
-            ->where('waste_collections.status', 'verified')
-            ->sum('waste_collections.total_weight');
+        // Get total amount earned (dari completed deliveries)
+        $totalEarned = (clone $query)
+            ->where('status', 'completed')
+            ->sum('total_amount');
 
         return $this->ok([
             'statistics' => [
@@ -245,7 +246,7 @@ class WasteDeliveryController extends Controller
                 'completed' => $completedDeliveries,
                 'scheduled' => $scheduledDeliveries,
                 'cancelled' => $cancelledDeliveries,
-                'total_weight_collected' => (float) $totalWeight,
+                'total_earned' => (float) $totalEarned,
             ],
         ]);
     }

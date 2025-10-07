@@ -14,7 +14,6 @@ use App\Http\Controllers\API\PocketSizesController;
 use App\Http\Controllers\API\WastePricingsController;
 use App\Http\Controllers\API\WasteDeliveriesController;
 use App\Http\Controllers\API\WasteDeliveryItemsController;
-use App\Http\Controllers\API\WasteCollectionsController;
 use App\Http\Controllers\API\GarbageDumpsController;
 use App\Http\Controllers\API\WasteCarriesController;
 use App\Http\Controllers\API\InvoicesController;
@@ -30,8 +29,8 @@ use App\Http\Controllers\API\Mobile\AppSettingsController as MobileAppSettingsCo
 // Mobile Collector Controllers
 use App\Http\Controllers\API\Mobile\Collector\DashboardController as CollectorDashboardController;
 use App\Http\Controllers\API\Mobile\Collector\ScheduleController as CollectorScheduleController;
-use App\Http\Controllers\API\Mobile\Collector\WasteCollectionController as CollectorWasteCollectionController;
 use App\Http\Controllers\API\Mobile\Collector\DeliveryController as CollectorDeliveryController;
+use App\Http\Controllers\API\Mobile\Collector\PickupController as CollectorPickupController;
 
 // Mobile Resident Controllers
 use App\Http\Controllers\API\Mobile\Resident\WasteDeliveryController as ResidentWasteDeliveryController;
@@ -39,6 +38,7 @@ use App\Http\Controllers\API\Mobile\Resident\ArticleController as ResidentArticl
 use App\Http\Controllers\API\Mobile\Resident\ComplaintController as ResidentComplaintController;
 use App\Http\Controllers\API\Mobile\Resident\ProfileController as ResidentProfileController;
 use App\Http\Controllers\API\Mobile\Resident\InvoiceController as ResidentInvoiceController;
+use App\Http\Controllers\API\Mobile\Resident\PickupController as ResidentPickupController;
 
 Route::prefix('v1')->group(function () {
     // Auth
@@ -70,16 +70,20 @@ Route::prefix('v1')->group(function () {
                 Route::get('/dashboard', CollectorDashboardController::class);
                 Route::get('/schedules', [CollectorScheduleController::class, 'index']);
                 Route::get('/schedules/deliveries', [CollectorScheduleController::class, 'deliveries']);
-                
-                // Waste Collections
-                Route::get('/collections', [CollectorWasteCollectionController::class, 'index']);
-                Route::post('/collections', [CollectorWasteCollectionController::class, 'store']);
-                Route::get('/collections/{id}', [CollectorWasteCollectionController::class, 'show']);
-                Route::post('/collections/{id}', [CollectorWasteCollectionController::class, 'update']);
-                
-                // Delivery status updates
+
+                // Delivery status updates (LEGACY - for old system)
                 Route::get('/deliveries/{id}', [CollectorDeliveryController::class, 'show']);
                 Route::patch('/deliveries/{id}/status', [CollectorDeliveryController::class, 'updateStatus']);
+
+                // Schedule-based Pickups (NEW)
+                Route::get('/pickups/today', [CollectorPickupController::class, 'today']);
+                Route::get('/pickups/{id}', [CollectorPickupController::class, 'show']);
+                Route::put('/pickups/{id}/start', [CollectorPickupController::class, 'start']);
+                Route::put('/pickups/{id}/complete', [CollectorPickupController::class, 'complete']);
+                Route::put('/pickups/{id}/skip', [CollectorPickupController::class, 'skip']);
+
+                // Waste Items with Pricing
+                Route::get('/waste-items', [CollectorPickupController::class, 'wasteItems']);
             });
 
             // Resident-specific routes
@@ -89,12 +93,20 @@ Route::prefix('v1')->group(function () {
                 Route::get('/waste-deliveries/{id}', [ResidentWasteDeliveryController::class, 'show']);
                 Route::get('/waste-deliveries/next/pickup', [ResidentWasteDeliveryController::class, 'nextPickup']);
                 Route::get('/waste-deliveries/statistics', [ResidentWasteDeliveryController::class, 'statistics']);
-                
+
+                // Schedule-based Pickups (NEW)
+                Route::get('/pickups/upcoming', [ResidentPickupController::class, 'upcoming']);
+                Route::get('/pickups/history', [ResidentPickupController::class, 'history']);
+                Route::get('/pickups/statistics', [ResidentPickupController::class, 'statistics']);
+                Route::get('/pickups/{id}', [ResidentPickupController::class, 'show']);
+                Route::put('/pickups/{id}/confirm', [ResidentPickupController::class, 'confirm']);
+                Route::put('/pickups/{id}/note', [ResidentPickupController::class, 'updateNote']);
+
                 // Articles
                 Route::get('/articles', [ResidentArticleController::class, 'index']);
                 Route::get('/articles/featured', [ResidentArticleController::class, 'featured']);
                 Route::get('/articles/{id}', [ResidentArticleController::class, 'show']);
-                
+
                 // Complaints
                 Route::get('/complaints', [ResidentComplaintController::class, 'index']);
                 Route::post('/complaints', [ResidentComplaintController::class, 'store']);
@@ -102,13 +114,13 @@ Route::prefix('v1')->group(function () {
                 Route::get('/complaints/{id}', [ResidentComplaintController::class, 'show']);
                 Route::put('/complaints/{id}', [ResidentComplaintController::class, 'update']);
                 Route::post('/complaints/{id}/cancel', [ResidentComplaintController::class, 'cancel']);
-                
+
                 // Profile
                 Route::get('/profile', [ResidentProfileController::class, 'show']);
                 Route::put('/profile', [ResidentProfileController::class, 'update']);
                 Route::post('/profile/change-password', [ResidentProfileController::class, 'changePassword']);
                 Route::delete('/profile', [ResidentProfileController::class, 'deleteAccount']);
-                
+
                 // Invoices
                 Route::get('/invoices', [ResidentInvoiceController::class, 'index']);
                 Route::get('/invoices/unpaid', [ResidentInvoiceController::class, 'unpaid']);
@@ -131,7 +143,6 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('waste-pricings', WastePricingsController::class)->parameters(['waste-pricings' => 'id']);
         Route::apiResource('waste-deliveries', WasteDeliveriesController::class)->parameters(['waste-deliveries' => 'id']);
         Route::apiResource('waste-delivery-items', WasteDeliveryItemsController::class)->parameters(['waste-delivery-items' => 'id']);
-        Route::apiResource('waste-collections', WasteCollectionsController::class)->parameters(['waste-collections' => 'id']);
         Route::apiResource('garbage-dumps', GarbageDumpsController::class)->parameters(['garbage-dumps' => 'id']);
         Route::apiResource('waste-carries', WasteCarriesController::class)->parameters(['waste-carries' => 'id']);
         Route::apiResource('invoices', InvoicesController::class)->parameters(['invoices' => 'id']);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WasteDelivery;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class DeliveryController extends Controller
@@ -39,7 +40,7 @@ class DeliveryController extends Controller
         }
 
         // Verify collector is assigned to this area
-        $hasAssignment = \DB::table('collector_assignments as ca')
+        $hasAssignment = DB::table('collector_assignments as ca')
             ->join('schedules as s', 'ca.schedule_id', '=', 's.id')
             ->join('service_accounts as sa', 's.area_id', '=', 'sa.area_id')
             ->where('ca.user_id', $user->id)
@@ -61,7 +62,7 @@ class DeliveryController extends Controller
             'on_progress' => ['collected', 'cancelled'],
         ];
 
-        if (!isset($allowedTransitions[$delivery->status]) || 
+        if (!isset($allowedTransitions[$delivery->status]) ||
             !in_array($request->status, $allowedTransitions[$delivery->status])) {
             return $this->error(
                 "Cannot change status from '{$delivery->status}' to '{$request->status}'",
@@ -87,7 +88,7 @@ class DeliveryController extends Controller
                 'name' => $delivery->serviceAccount->name,
                 'address' => $delivery->serviceAccount->address,
             ],
-        ], 'Delivery status updated successfully.');
+        ], ['message' => 'Delivery status updated successfully.']);
     }
 
     /**
@@ -104,8 +105,7 @@ class DeliveryController extends Controller
         $delivery = WasteDelivery::with([
             'serviceAccount.area.parent',
             'wasteDeliveryItems.waste',
-            'wasteDeliveryItems.pocketSize',
-            'wasteCollections'
+            'wasteDeliveryItems.pocketSize'
         ])->find($id);
 
         if (!$delivery) {
@@ -151,12 +151,9 @@ class DeliveryController extends Controller
                     ],
                 ];
             })->values(),
-            'collection' => $delivery->wasteCollections->first() ? [
-                'id' => $delivery->wasteCollections->first()->id,
-                'status' => $delivery->wasteCollections->first()->status,
-                'collected_at' => $delivery->wasteCollections->first()->collected_at?->toIso8601String(),
-                'total_weight' => (float) $delivery->wasteCollections->first()->total_weight,
-            ] : null,
+            'confirmation_status' => $delivery->confirmation_status,
+            'collected_at' => $delivery->collected_at?->toIso8601String(),
+            'photo_url' => $delivery->photo_url ? url($delivery->photo_url) : null,
         ]);
     }
 }

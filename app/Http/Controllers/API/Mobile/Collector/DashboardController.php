@@ -4,7 +4,6 @@ namespace App\Http\Controllers\API\Mobile\Collector;
 
 use App\Http\Controllers\Controller;
 use App\Models\CollectorAssignment;
-use App\Models\WasteCollection;
 use App\Models\WasteDelivery;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -55,37 +54,39 @@ class DashboardController extends Controller
             ->with(['serviceAccount.area', 'user'])
             ->get();
 
-        // Statistics
+        // Statistics - using schedule-based system
+        $scheduleIds = $todayAssignments->pluck('schedule_id')->unique()->toArray();
+
         $stats = [
             'total_assignments' => $todayAssignments->count(),
             'total_deliveries' => $todayDeliveries->count(),
-            'completed_today' => WasteCollection::query()
-                ->where('collector_id', $user->id)
+            'completed_today' => WasteDelivery::query()
+                ->whereIn('schedule_id', $scheduleIds)
                 ->whereDate('collected_at', $today)
-                ->where('status', 'verified')
+                ->where('status', 'completed')
                 ->count(),
             'pending_collections' => $todayDeliveries->where('status', 'scheduled')->count(),
             'in_progress' => $todayDeliveries->where('status', 'on_progress')->count(),
         ];
 
-        // Recent collections (last 7 days)
-        $recentCollections = WasteCollection::query()
-            ->where('collector_id', $user->id)
-            ->with(['wasteDelivery.serviceAccount'])
+        // Recent deliveries (last 10 completed)
+        $recentCollections = WasteDelivery::query()
+            ->whereIn('schedule_id', $scheduleIds)
+            ->where('status', 'completed')
+            ->with(['serviceAccount'])
             ->orderByDesc('collected_at')
             ->limit(10)
             ->get()
-            ->map(function ($collection) {
+            ->map(function ($delivery) {
                 return [
-                    'id' => $collection->id,
-                    'waste_delivery_id' => $collection->waste_delivery_id,
-                    'status' => $collection->status,
-                    'collected_at' => $collection->collected_at?->toIso8601String(),
-                    'total_weight' => (float) $collection->total_weight,
-                    'service_account' => $collection->wasteDelivery?->serviceAccount ? [
-                        'id' => $collection->wasteDelivery->serviceAccount->id,
-                        'name' => $collection->wasteDelivery->serviceAccount->name,
-                        'address' => $collection->wasteDelivery->serviceAccount->address,
+                    'id' => $delivery->id,
+                    'status' => $delivery->status,
+                    'collected_at' => $delivery->collected_at?->toIso8601String(),
+                    'total_amount' => (float) $delivery->total_amount,
+                    'service_account' => $delivery->serviceAccount ? [
+                        'id' => $delivery->serviceAccount->id,
+                        'name' => $delivery->serviceAccount->name,
+                        'address' => $delivery->serviceAccount->address,
                     ] : null,
                 ];
             });

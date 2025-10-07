@@ -24,6 +24,8 @@ class RolePermissionSeeder extends Seeder
             'read_menu', 'create_menu', 'update_menu', 'delete_menu',
             'read_area', 'create_area', 'update_area', 'delete_area',
             'read_schedule', 'create_schedule', 'update_schedule', 'delete_schedule',
+            // service accounts
+            'read_service_account', 'create_service_account', 'update_service_account', 'delete_service_account',
             // wastes
             'read_waste', 'create_waste', 'update_waste', 'delete_waste',
             // pocket sizes

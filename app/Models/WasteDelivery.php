@@ -11,22 +11,37 @@ class WasteDelivery extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'service_account_id','user_id','status','scheduled_at','note','total_amount'
+        'service_account_id',
+        'schedule_id',
+        'pickup_date',
+        'status',
+        'confirmation_status',
+        'confirmed_at',
+        'collected_at',
+        'completed_at',
+        'resident_note',
+        'collector_notes',
+        'photo_url',
+        'total_amount'
     ];
 
     protected $casts = [
-        'scheduled_at' => 'datetime',
+        'pickup_date' => 'date',
+        'confirmed_at' => 'datetime',
+        'collected_at' => 'datetime',
+        'completed_at' => 'datetime',
         'total_amount' => 'float',
     ];
 
+    // Relations
     public function serviceAccount()
     {
         return $this->belongsTo(ServiceAccount::class);
     }
 
-    public function user()
+    public function schedule()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Schedule::class);
     }
 
     public function wasteDeliveryItems()
@@ -34,13 +49,34 @@ class WasteDelivery extends Model
         return $this->hasMany(WasteDeliveryItem::class);
     }
 
-    public function wasteCollections()
+    public function invoice()
     {
-        return $this->hasMany(WasteCollection::class);
+        return $this->hasOne(Invoice::class);
     }
 
-    public function invoices()
+    // Accessor untuk mendapatkan collector dari schedule assignment
+    public function getCollectorAttribute()
     {
-        return $this->hasMany(Invoice::class);
+        if (!$this->schedule) {
+            return null;
+        }
+
+        $assignment = $this->schedule
+            ->collectorAssignments()
+            ->where('start_date', '<=', $this->pickup_date)
+            ->where(function($q) {
+                $q->whereNull('end_date')
+                  ->orWhere('end_date', '>=', $this->pickup_date);
+            })
+            ->with('user')
+            ->first();
+
+        return $assignment?->user;
+    }
+
+    // Helper method untuk get collector_id
+    public function getCollectorIdAttribute()
+    {
+        return $this->collector?->id;
     }
 }

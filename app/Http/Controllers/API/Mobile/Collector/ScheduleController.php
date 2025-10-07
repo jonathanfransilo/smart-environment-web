@@ -177,13 +177,15 @@ class ScheduleController extends Controller
             ->whereHas('serviceAccount', function ($q) use ($areaId) {
                 $q->where('area_id', $areaId);
             })
-            ->with(['serviceAccount', 'user', 'wasteDeliveryItems', 'wasteCollections'])
+            ->with(['serviceAccount', 'wasteDeliveryItems'])
             ->get()
             ->map(function ($delivery) {
                 return [
                     'id' => $delivery->id,
                     'status' => $delivery->status,
+                    'confirmation_status' => $delivery->confirmation_status,
                     'scheduled_at' => $delivery->scheduled_at?->toIso8601String(),
+                    'collected_at' => $delivery->collected_at?->toIso8601String(),
                     'total_amount' => (float) $delivery->total_amount,
                     'note' => $delivery->note,
                     'service_account' => [
@@ -204,12 +206,6 @@ class ScheduleController extends Controller
                             'total_price' => (float) $item->total_price,
                         ];
                     }),
-                    'collection' => $delivery->wasteCollections->first() ? [
-                        'id' => $delivery->wasteCollections->first()->id,
-                        'status' => $delivery->wasteCollections->first()->status,
-                        'collected_at' => $delivery->wasteCollections->first()->collected_at?->toIso8601String(),
-                        'total_weight' => (float) $delivery->wasteCollections->first()->total_weight,
-                    ] : null,
                 ];
             });
 
