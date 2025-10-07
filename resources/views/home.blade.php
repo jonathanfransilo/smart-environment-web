@@ -505,6 +505,18 @@
                 });
             },
             createChart() {
+                // Destroy existing chart if it exists
+                if (this.chart) {
+                    this.chart.destroy();
+                    this.chart = null;
+                }
+
+                // Check if canvas exists
+                if (!this.$refs.canvas) {
+                    console.error('Canvas element not found');
+                    return;
+                }
+
                 const ctx = this.$refs.canvas.getContext('2d');
 
                 // Count role occurrences
@@ -576,6 +588,13 @@
                         }
                     }
                 });
+            },
+            destroy() {
+                // Clean up chart when Alpine component is destroyed
+                if (this.chart) {
+                    this.chart.destroy();
+                    this.chart = null;
+                }
             }
         }
     }
