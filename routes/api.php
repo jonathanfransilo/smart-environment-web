@@ -135,6 +135,8 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('garbage-dumps', GarbageDumpsController::class)->parameters(['garbage-dumps' => 'id']);
         Route::apiResource('waste-carries', WasteCarriesController::class)->parameters(['waste-carries' => 'id']);
         Route::apiResource('invoices', InvoicesController::class)->parameters(['invoices' => 'id']);
+        Route::post('invoices/{id}/confirm-payment', [InvoicesController::class, 'confirmPayment']);
+        Route::get('invoices/{id}/va-status', [InvoicesController::class, 'checkVAStatus']);
         Route::apiResource('payments', PaymentsController::class)->parameters(['payments' => 'id']);
         Route::apiResource('complaints', ComplaintsController::class)->parameters(['complaints' => 'id']);
         Route::apiResource('articles', ArticlesController::class)->parameters(['articles' => 'id']);

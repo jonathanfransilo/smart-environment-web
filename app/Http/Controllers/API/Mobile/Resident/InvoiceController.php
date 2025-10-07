@@ -4,12 +4,20 @@ namespace App\Http\Controllers\API\Mobile\Resident;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
+use App\Services\VirtualAccountService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 
 class InvoiceController extends Controller
 {
     use ApiResponse;
+
+    protected VirtualAccountService $vaService;
+
+    public function __construct(VirtualAccountService $vaService)
+    {
+        $this->vaService = $vaService;
+    }
 
     /**
      * Get list of invoices for current user
@@ -47,10 +55,15 @@ class InvoiceController extends Controller
         $invoices = $query->orderByDesc('issued_at')->paginate($perPage);
 
         $data = $invoices->getCollection()->map(function ($invoice) {
+            $bank = $invoice->va_number ? $this->vaService->getBankFromVA($invoice->va_number) : null;
+            $isExpired = $invoice->va_expiry_at && $invoice->va_expiry_at->isPast() && $invoice->status !== 'paid';
+            
             return [
                 'id' => $invoice->id,
                 'invoice_number' => $invoice->invoice_number,
                 'va_number' => $invoice->va_number,
+                'va_number_formatted' => $invoice->va_number ? $this->vaService->formatVADisplay($invoice->va_number) : null,
+                'va_bank' => $bank ? strtoupper($bank) : null,
                 'total_amount' => (float) $invoice->total_amount,
                 'status' => $invoice->status,
                 'issued_at' => $invoice->issued_at?->toIso8601String(),
@@ -62,7 +75,7 @@ class InvoiceController extends Controller
                     'address' => $invoice->serviceAccount->address,
                 ],
                 'payment_count' => $invoice->payments->count(),
-                'is_expired' => $invoice->va_expiry_at && $invoice->va_expiry_at->isPast() && $invoice->status !== 'paid',
+                'is_expired' => $isExpired,
             ];
         });
 
@@ -99,17 +112,22 @@ class InvoiceController extends Controller
             return $this->error('Invoice not found.', 404);
         }
 
+        $bank = $invoice->va_number ? $this->vaService->getBankFromVA($invoice->va_number) : null;
+        $isExpired = $invoice->va_expiry_at && $invoice->va_expiry_at->isPast() && $invoice->status !== 'paid';
+
         return $this->ok([
             'invoice' => [
                 'id' => $invoice->id,
                 'invoice_number' => $invoice->invoice_number,
                 'va_number' => $invoice->va_number,
+                'va_number_formatted' => $invoice->va_number ? $this->vaService->formatVADisplay($invoice->va_number) : null,
+                'va_bank' => $bank ? strtoupper($bank) : null,
                 'total_amount' => (float) $invoice->total_amount,
                 'status' => $invoice->status,
                 'issued_at' => $invoice->issued_at?->toIso8601String(),
                 'paid_at' => $invoice->paid_at?->toIso8601String(),
                 'va_expiry_at' => $invoice->va_expiry_at?->toIso8601String(),
-                'is_expired' => $invoice->va_expiry_at && $invoice->va_expiry_at->isPast() && $invoice->status !== 'paid',
+                'is_expired' => $isExpired,
                 'service_account' => [
                     'id' => $invoice->serviceAccount->id,
                     'name' => $invoice->serviceAccount->name,
@@ -171,14 +189,19 @@ class InvoiceController extends Controller
             ->orderByDesc('issued_at')
             ->get()
             ->map(function ($invoice) {
+                $bank = $invoice->va_number ? $this->vaService->getBankFromVA($invoice->va_number) : null;
+                $isExpired = $invoice->va_expiry_at && $invoice->va_expiry_at->isPast();
+                
                 return [
                     'id' => $invoice->id,
                     'invoice_number' => $invoice->invoice_number,
                     'va_number' => $invoice->va_number,
+                    'va_number_formatted' => $invoice->va_number ? $this->vaService->formatVADisplay($invoice->va_number) : null,
+                    'va_bank' => $bank ? strtoupper($bank) : null,
                     'total_amount' => (float) $invoice->total_amount,
                     'issued_at' => $invoice->issued_at?->toIso8601String(),
                     'va_expiry_at' => $invoice->va_expiry_at?->toIso8601String(),
-                    'is_expired' => $invoice->va_expiry_at && $invoice->va_expiry_at->isPast(),
+                    'is_expired' => $isExpired,
                     'service_account' => [
                         'id' => $invoice->serviceAccount->id,
                         'name' => $invoice->serviceAccount->name,
