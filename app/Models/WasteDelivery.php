@@ -14,6 +14,7 @@ class WasteDelivery extends Model
         'service_account_id',
         'schedule_id',
         'pickup_date',
+        'scheduled_at',
         'status',
         'confirmation_status',
         'confirmed_at',
@@ -27,6 +28,7 @@ class WasteDelivery extends Model
 
     protected $casts = [
         'pickup_date' => 'date',
+        'scheduled_at' => 'datetime',
         'confirmed_at' => 'datetime',
         'collected_at' => 'datetime',
         'completed_at' => 'datetime',

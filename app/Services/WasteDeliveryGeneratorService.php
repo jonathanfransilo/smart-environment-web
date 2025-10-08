@@ -122,6 +122,7 @@ class WasteDeliveryGeneratorService
                         'service_account_id' => $account->id,
                         'schedule_id' => $schedule->id,
                         'pickup_date' => $date,
+                        'scheduled_at' => $date->copy()->setTime(8, 0), // Default jam 08:00
                         'status' => 'pending',
                         'confirmation_status' => 'pending',
                         'total_amount' => 0,
