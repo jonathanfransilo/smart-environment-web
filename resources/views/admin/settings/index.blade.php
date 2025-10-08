@@ -99,11 +99,11 @@
               </label>
 
               <!-- Current Logo Preview -->
-              @if($settings->app_logo_url)
+              @if($settings->app_logo_url && $settings->app_logo_url !== 'storage/' && $settings->app_logo_url !== 'storage')
               <div class="mb-3">
                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Logo saat ini:</p>
                 <div class="w-24 h-24 border-2 border-gray-200 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700 flex items-center justify-center">
-                  <img src="{{ \Illuminate\Support\Str::startsWith($settings->app_logo_url, ['http://', 'https://']) ? $settings->app_logo_url : asset($settings->app_logo_url) }}" alt="Current Logo" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                  <img src="{{ \Illuminate\Support\Str::startsWith($settings->app_logo_url, ['http://', 'https://']) ? $settings->app_logo_url : secure_asset($settings->app_logo_url) }}" alt="Current Logo" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
                   <div class="hidden text-gray-400 text-xs text-center">
                     <svg class="w-6 h-6 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -150,11 +150,11 @@
               </label>
 
               <!-- Current Banner Preview -->
-              @if($settings->app_banner_url)
+              @if($settings->app_banner_url && $settings->app_banner_url !== 'storage/' && $settings->app_banner_url !== 'storage')
               <div class="mb-3">
                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Banner saat ini:</p>
                 <div class="w-full h-20 border-2 border-gray-200 dark:border-gray-600 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-700 flex items-center justify-center">
-                  <img src="{{ \Illuminate\Support\Str::startsWith($settings->app_banner_url, ['http://', 'https://']) ? $settings->app_banner_url : asset($settings->app_banner_url) }}" alt="Current Banner" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                  <img src="{{ \Illuminate\Support\Str::startsWith($settings->app_banner_url, ['http://', 'https://']) ? $settings->app_banner_url : secure_asset($settings->app_banner_url) }}" alt="Current Banner" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
                   <div class="hidden text-gray-400 text-xs text-center">
                     <svg class="w-6 h-6 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>

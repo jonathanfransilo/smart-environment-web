@@ -4,10 +4,12 @@
   <div :class="sidebarToggle ? 'justify-center' : 'justify-between'" class="sidebar-header flex items-center gap-2 pb-7 pt-8">
     @php
       $resolvedLogo = null;
-      if(isset($appSettings) && $appSettings->app_logo_url) {
+      if(isset($appSettings) && $appSettings->app_logo_url &&
+         $appSettings->app_logo_url !== 'storage/' &&
+         $appSettings->app_logo_url !== 'storage') {
         $resolvedLogo = \Illuminate\Support\Str::startsWith($appSettings->app_logo_url, ['http://', 'https://'])
           ? $appSettings->app_logo_url
-          : asset($appSettings->app_logo_url);
+          : secure_asset($appSettings->app_logo_url);
       }
     @endphp
 
