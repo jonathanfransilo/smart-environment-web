@@ -1,0 +1,341 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\WasteDelivery;
+use App\Models\User;
+use App\Models\Area;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
+
+class PickupMonitorController extends Controller
+{
+    /**
+     * Display the pickup monitoring dashboard
+     */
+    public function index()
+    {
+        $areas = Area::orderBy('name')->get();
+        $collectors = User::whereHas('roles', function($q) {
+            $q->where('name', 'collector');
+        })->orderBy('name')->get();
+
+        return view('admin.pickups.monitor', compact('areas', 'collectors'));
+    }
+
+    /**
+     * Get pickup data for monitoring (API endpoint)
+     *
+     * GET /api/v1/admin/pickups/monitor
+     */
+    public function monitor(Request $request)
+    {
+        $query = WasteDelivery::query()
+            ->with([
+                'serviceAccount.user',
+                'serviceAccount.area',
+                'schedule.collectorAssignments.user',
+                'wasteDeliveryItems.waste',
+                'wasteDeliveryItems.pocketSize',
+                'invoice'
+            ]);        // Filter by date
+        if ($request->has('date')) {
+            $date = Carbon::parse($request->date);
+            $query->whereDate('pickup_date', $date);
+        } else {
+            // Default: today
+            $query->whereDate('pickup_date', today());
+        }
+
+        // Filter by date range
+        if ($request->has('date_from') && $request->has('date_to')) {
+            $query->whereBetween('pickup_date', [
+                Carbon::parse($request->date_from),
+                Carbon::parse($request->date_to)
+            ]);
+        }
+
+        // Filter by status
+        if ($request->filled('status') && $request->status !== 'all' && $request->status !== '' && $request->status !== null) {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by confirmation status
+        if ($request->filled('confirmation_status') && $request->confirmation_status !== 'all' && $request->confirmation_status !== '' && $request->confirmation_status !== null) {
+            $query->where('confirmation_status', $request->confirmation_status);
+        }
+
+        // Filter by area
+        if ($request->filled('area_id') && $request->area_id !== 'all' && $request->area_id !== '' && $request->area_id !== null) {
+            $query->whereHas('serviceAccount', function($q) use ($request) {
+                $q->where('area_id', $request->area_id);
+            });
+        }
+
+        // Filter by collector
+        if ($request->filled('collector_id') && $request->collector_id !== 'all' && $request->collector_id !== '' && $request->collector_id !== null) {
+            $query->whereHas('schedule.collectorAssignments', function($q) use ($request) {
+                $q->where('user_id', $request->collector_id)
+                  ->where('start_date', '<=', now())
+                  ->where(function($q) {
+                      $q->whereNull('end_date')
+                        ->orWhere('end_date', '>=', now());
+                  });
+            });
+        }
+
+        // Search by resident name or account number
+        if ($request->has('search') && $request->search) {
+            $search = $request->search;
+            $query->whereHas('serviceAccount', function($q) use ($search) {
+                $q->where('account_number', 'like', "%{$search}%")
+                  ->orWhereHas('user', function($q) use ($search) {
+                      $q->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // Sort
+        $sortBy = $request->get('sort_by', 'pickup_date');
+        $sortOrder = $request->get('sort_order', 'asc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        // Paginate
+        $perPage = $request->get('per_page', 15);
+        $pickups = $query->paginate($perPage);        // Transform data for frontend
+        $pickups->getCollection()->transform(function($pickup) {
+            return [
+                'id' => $pickup->id,
+                'pickup_date' => $pickup->pickup_date ? $pickup->pickup_date->format('Y-m-d') : null,
+                'scheduled_at' => $pickup->scheduled_at ? $pickup->scheduled_at->format('Y-m-d H:i') : null,
+                'status' => $pickup->status,
+                'confirmation_status' => $pickup->confirmation_status,
+                'resident' => [
+                    'name' => optional(optional($pickup->serviceAccount)->user)->name ?? '-',
+                    'account_number' => optional($pickup->serviceAccount)->account_number ?? '-',
+                    'address' => optional(optional($pickup->serviceAccount)->user)->address ?? '-',
+                ],
+                'area' => [
+                    'id' => optional(optional($pickup->serviceAccount)->area)->id ?? null,
+                    'name' => optional(optional($pickup->serviceAccount)->area)->name ?? '-',
+                ],
+                'collector' => $this->getCollectorInfo($pickup),
+                'waste_items' => $pickup->wasteDeliveryItems->map(function($item) {
+                    return [
+                        'waste_name' => optional($item->waste)->category ?? '-',
+                        'pocket_size' => optional($item->pocketSize)->name ?? '-',
+                        'quantity' => $item->quantity,
+                        'unit_price' => $item->unit_price,
+                        'total_price' => $item->total_price,
+                    ];
+                }),
+                'total_amount' => $pickup->total_amount ?? 0,
+                'photo_url' => $pickup->photo_url,
+                'confirmed_at' => $pickup->confirmed_at ? $pickup->confirmed_at->format('Y-m-d H:i') : null,
+                'collected_at' => $pickup->collected_at ? $pickup->collected_at->format('Y-m-d H:i') : null,
+                'completed_at' => $pickup->completed_at ? $pickup->completed_at->format('Y-m-d H:i') : null,
+                'resident_note' => $pickup->resident_note,
+                'collector_notes' => $pickup->collector_notes,
+                'invoice' => $pickup->invoice ? [
+                    'invoice_number' => $pickup->invoice->invoice_number,
+                    'status' => $pickup->invoice->status,
+                    'total_amount' => $pickup->invoice->total_amount,
+                ] : null,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $pickups->items(),
+            'pagination' => [
+                'current_page' => $pickups->currentPage(),
+                'per_page' => $pickups->perPage(),
+                'total' => $pickups->total(),
+                'last_page' => $pickups->lastPage(),
+                'from' => $pickups->firstItem(),
+                'to' => $pickups->lastItem(),
+            ]
+        ]);
+    }
+
+    /**
+     * Get statistics for dashboard
+     *
+     * GET /api/v1/admin/pickups/statistics
+     */
+    public function statistics(Request $request)
+    {
+        $date = $request->has('date')
+            ? Carbon::parse($request->date)
+            : today();
+
+        $query = WasteDelivery::whereDate('pickup_date', $date);
+
+        // Apply filters if provided
+        if ($request->has('area_id') && $request->area_id != 'all') {
+            $query->whereHas('serviceAccount', function($q) use ($request) {
+                $q->where('area_id', $request->area_id);
+            });
+        }
+
+        if ($request->has('collector_id') && $request->collector_id != 'all') {
+            $query->whereHas('schedule.collectorAssignments', function($q) use ($request) {
+                $q->where('user_id', $request->collector_id)
+                  ->where('start_date', '<=', now())
+                  ->where(function($q) {
+                      $q->whereNull('end_date')
+                        ->orWhere('end_date', '>=', now());
+                  });
+            });
+        }
+
+        $total = $query->count();
+
+        $byStatus = $query->select('status', DB::raw('count(*) as count'))
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
+        $byConfirmation = $query->select('confirmation_status', DB::raw('count(*) as count'))
+            ->groupBy('confirmation_status')
+            ->pluck('count', 'confirmation_status');
+
+        $totalAmount = $query->sum('total_amount');
+        $totalCompleted = $query->where('status', 'collected')->count();
+        $completionRate = $total > 0 ? round(($totalCompleted / $total) * 100, 2) : 0;
+
+        // Get active collectors today (simplified - just count collectors with role)
+        $activeCollectors = User::whereHas('roles', function($q) {
+            $q->where('name', 'collector');
+        })->count();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'date' => $date->format('Y-m-d'),
+                'total_pickups' => $total,
+                'by_status' => [
+                    'pending' => $byStatus['pending'] ?? 0,
+                    'confirmed' => $byStatus['confirmed'] ?? 0,
+                    'in_progress' => $byStatus['in_progress'] ?? 0,
+                    'collected' => $byStatus['collected'] ?? 0,
+                    'skipped' => $byStatus['skipped'] ?? 0,
+                    'completed' => $byStatus['completed'] ?? 0,
+                    'cancelled' => $byStatus['cancelled'] ?? 0,
+                ],
+                'by_confirmation' => [
+                    'pending' => $byConfirmation['pending'] ?? 0,
+                    'confirmed' => $byConfirmation['confirmed'] ?? 0,
+                    'skipped' => $byConfirmation['skipped'] ?? 0,
+                    'no_waste' => $byConfirmation['no_waste'] ?? 0,
+                ],
+                'total_amount' => $totalAmount,
+                'completion_rate' => $completionRate,
+                'active_collectors' => $activeCollectors,
+            ]
+        ]);
+    }
+
+    /**
+     * Get collector information for a pickup
+     */
+    private function getCollectorInfo($pickup)
+    {
+        if (!$pickup->schedule) {
+            return [
+                'id' => null,
+                'name' => '-',
+                'email' => '-',
+                'phone' => '-',
+            ];
+        }
+
+        $assignment = $pickup->schedule->collectorAssignments()
+            ->with('user')
+            ->where('start_date', '<=', $pickup->pickup_date)
+            ->where(function($q) use ($pickup) {
+                $q->whereNull('end_date')
+                  ->orWhere('end_date', '>=', $pickup->pickup_date);
+            })
+            ->first();
+
+        if (!$assignment || !$assignment->user) {
+            return [
+                'id' => null,
+                'name' => '-',
+                'email' => '-',
+                'phone' => '-',
+            ];
+        }
+
+        return [
+            'id' => $assignment->user->id,
+            'name' => $assignment->user->name,
+            'email' => $assignment->user->email ?? '-',
+            'phone' => $assignment->user->phone ?? '-',
+        ];
+    }
+
+    /**
+     * Get pickup detail
+     *
+     * GET /api/v1/admin/pickups/{id}
+     */
+    public function show($id)
+    {
+        $pickup = WasteDelivery::with([
+            'serviceAccount.user',
+            'serviceAccount.area',
+            'schedule.collectorAssignments.user',
+            'wasteDeliveryItems.waste',
+            'wasteDeliveryItems.pocketSize',
+            'invoice'
+        ])->findOrFail($id);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $pickup->id,
+                'pickup_date' => $pickup->pickup_date->format('Y-m-d'),
+                'scheduled_at' => $pickup->scheduled_at ? $pickup->scheduled_at->format('Y-m-d H:i') : null,
+                'status' => $pickup->status,
+                'confirmation_status' => $pickup->confirmation_status,
+                'resident' => [
+                    'name' => optional(optional($pickup->serviceAccount)->user)->name ?? '-',
+                    'account_number' => optional($pickup->serviceAccount)->account_number ?? '-',
+                    'address' => optional(optional($pickup->serviceAccount)->user)->address ?? '-',
+                    'phone' => optional(optional($pickup->serviceAccount)->user)->phone ?? '-',
+                ],
+                'area' => [
+                    'name' => optional(optional($pickup->serviceAccount)->area)->name ?? '-',
+                ],
+                'collector' => $this->getCollectorInfo($pickup),
+                'waste_items' => $pickup->wasteDeliveryItems->map(function($item) {
+                    return [
+                        'waste_name' => optional($item->waste)->category ?? '-',
+                        'pocket_size' => optional($item->pocketSize)->name ?? '-',
+                        'quantity' => $item->quantity,
+                        'unit_price' => $item->unit_price,
+                        'total_price' => $item->total_price,
+                    ];
+                }),
+                'total_amount' => $pickup->total_amount,
+                'photo_url' => $pickup->photo_url,
+                'confirmed_at' => $pickup->confirmed_at ? $pickup->confirmed_at->format('Y-m-d H:i:s') : null,
+                'collected_at' => $pickup->collected_at ? $pickup->collected_at->format('Y-m-d H:i:s') : null,
+                'completed_at' => $pickup->completed_at ? $pickup->completed_at->format('Y-m-d H:i:s') : null,
+                'resident_note' => $pickup->resident_note,
+                'collector_notes' => $pickup->collector_notes,
+                'invoice' => $pickup->invoice ? [
+                    'invoice_number' => $pickup->invoice->invoice_number,
+                    'status' => $pickup->invoice->status,
+                    'total_amount' => $pickup->invoice->total_amount,
+                    'issued_at' => $pickup->invoice->issued_at->format('Y-m-d H:i'),
+                    'paid_at' => $pickup->invoice->paid_at ? $pickup->invoice->paid_at->format('Y-m-d H:i') : null,
+                ] : null,
+            ]
+        ]);
+    }
+}

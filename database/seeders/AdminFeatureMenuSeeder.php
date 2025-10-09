@@ -52,10 +52,9 @@ class AdminFeatureMenuSeeder extends Seeder
         $this->child($komplain, 'Inbox Komplain', 'admin/complaints', '', 1);
 
     $operasional = $this->child($root, 'Operasional', '#', 'fas fa-truck', 15);
-        $this->child($operasional, 'Deliveries', 'admin/waste-deliveries', '', 1);
-        $this->child($operasional, 'Verifikasi Koleksi', 'admin/waste-collections', '', 2);
-        $this->child($operasional, 'Pengangkutan ke TPS/TPA', 'admin/waste-carries', '', 3);
-        $this->child($operasional, 'Daftar TPS/TPA', 'admin/garbage-dumps', '', 4);
+        $this->child($operasional, 'Monitor Pengambilan', 'admin/pickups/monitor', '', 1);
+        $this->child($operasional, 'Pengangkutan ke TPS/TPA', 'admin/waste-carries', '', 2);
+        $this->child($operasional, 'Daftar TPS/TPA', 'admin/garbage-dumps', '', 3);
 
     $analitik = $this->child($root, 'Analitik', '#', 'fas fa-chart-line', 16);
         $this->child($analitik, 'Analitik Area', 'admin/analytics/areas', '', 1);

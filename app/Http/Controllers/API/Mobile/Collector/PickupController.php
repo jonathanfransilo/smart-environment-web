@@ -29,7 +29,8 @@ class PickupController extends Controller
             'serviceAccount.user',
             'serviceAccount.area',
             'schedule',
-            'wasteDeliveryItems.wasteType'
+            'wasteDeliveryItems.waste',
+            'wasteDeliveryItems.pocketSize'
         ])
         ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
             $q->where('user_id', $collector->id)
@@ -110,7 +111,8 @@ class PickupController extends Controller
             'serviceAccount.user',
             'serviceAccount.area',
             'schedule',
-            'wasteDeliveryItems.wasteType'
+            'wasteDeliveryItems.waste',
+            'wasteDeliveryItems.pocketSize'
         ])
         ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
             $q->where('user_id', $collector->id)
@@ -249,6 +251,8 @@ class PickupController extends Controller
             // Update delivery
             $delivery->update([
                 'status' => 'collected',
+                'confirmation_status' => 'confirmed', // Auto-confirm saat collected
+                'confirmed_at' => $delivery->confirmed_at ?? now(), // Set jika belum ada
                 'collected_at' => now(),
                 'photo_url' => $photoPath,
                 'collector_notes' => $validated['collector_notes'] ?? null,
@@ -309,6 +313,7 @@ class PickupController extends Controller
                     'total_amount' => $totalAmount,
                     'invoice_id' => $invoice->id,
                     'invoice_number' => $invoice->invoice_number,
+                    'photo_url' => $delivery->photo_url ? url($delivery->photo_url) : null,
                 ],
             ]);
 

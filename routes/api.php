@@ -152,5 +152,12 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('complaints', ComplaintsController::class)->parameters(['complaints' => 'id']);
         Route::apiResource('articles', ArticlesController::class)->parameters(['articles' => 'id']);
         Route::apiResource('audit-logs', AuditLogsController::class)->only(['index','show'])->parameters(['audit-logs' => 'id']);
+
+        // Admin - Pickup Monitoring
+        Route::prefix('admin')->group(function () {
+            Route::get('/pickups/monitor', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'monitor']);
+            Route::get('/pickups/statistics', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'statistics']);
+            Route::get('/pickups/{id}', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'show']);
+        });
     });
 });

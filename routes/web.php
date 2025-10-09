@@ -72,9 +72,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // Complaints
     Route::get('/complaints', fn() => View::make('admin.complaints.index'))->name('admin.complaints.index');
 
-    // Deliveries and Collections
-    Route::get('/waste-deliveries', fn() => View::make('admin.waste_deliveries.index'))->name('admin.waste_deliveries.index');
-    Route::get('/waste-collections', fn() => View::make('admin.waste_collections.index'))->name('admin.waste_collections.index');
+    // Pickup Monitoring (Schedule-based)
+    Route::get('/pickups/monitor', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'index'])->name('admin.pickups.monitor');
+    Route::get('/pickups/monitor-data', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'monitor'])->name('admin.pickups.monitor.data');
+    Route::get('/pickups/statistics', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'statistics'])->name('admin.pickups.statistics');
+    Route::get('/pickups/{id}/detail', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'show'])->name('admin.pickups.detail');
 
         // Analytics
     Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');
