@@ -201,6 +201,8 @@ class PickupController extends Controller
 
         $delivery->update([
             'status' => 'in_progress',
+            'confirmation_status' => 'confirmed', // Auto-confirm when collector starts pickup
+            'confirmed_at' => now(),
         ]);
 
         return response()->json([
@@ -381,7 +383,7 @@ class PickupController extends Controller
 
         Storage::disk('public')->put('pickups/' . $imageName, base64_decode($image));
 
-        return 'storage/pickups/' . $imageName;
+        return 'pickups/' . $imageName; // Return relative path without 'storage/' prefix
     }
 
     /**
@@ -395,6 +397,89 @@ class PickupController extends Controller
         $sequence = $lastInvoice ? (intval(substr($lastInvoice->invoice_number, -4)) + 1) : 1;
 
         return $prefix . '-' . $date . '-' . str_pad($sequence, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Riwayat pengambilan yang sudah completed untuk collector
+     *
+     * GET /api/mobile/collector/pickups/history
+     */
+    public function history(Request $request)
+    {
+        $collector = $request->user();
+        $limit = $request->input('limit', 20);
+
+        // Get completed pickups untuk collector ini
+        $pickups = WasteDelivery::with([
+            'serviceAccount.user',
+            'serviceAccount.area',
+            'schedule',
+            'wasteDeliveryItems.waste',
+            'wasteDeliveryItems.pocketSize'
+        ])
+        ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
+            $q->where('user_id', $collector->id);
+        })
+        ->whereIn('status', ['collected', 'completed'])
+        ->orderBy('pickup_date', 'desc')
+        ->limit($limit)
+        ->get()
+        ->map(function($delivery) {
+            $wasteItems = $delivery->wasteDeliveryItems->map(function($item) {
+                return [
+                    'waste_category' => $item->waste->category ?? 'Unknown',
+                    'pocket_size' => $item->pocketSize->name ?? 'N/A',
+                    'quantity' => $item->quantity,
+                    'unit_price' => (float) $item->unit_price,
+                    'total_price' => (float) $item->total_price,
+                ];
+            });
+
+            return [
+                'id' => $delivery->id,
+                'service_account_id' => $delivery->service_account_id,
+                'pickup_date' => $delivery->pickup_date ? $delivery->pickup_date->format('Y-m-d') : null,
+                'day_name' => $delivery->pickup_date ? $this->getDayName($delivery->pickup_date->dayOfWeek) : null,
+
+                'house_info' => [
+                    'account_number' => $delivery->serviceAccount->name ?? 'N/A',
+                    'address' => $delivery->serviceAccount->address ?? 'N/A',
+                    'resident_name' => $delivery->serviceAccount->user->name ?? 'N/A',
+                    'area' => $delivery->serviceAccount->area->name ?? 'N/A',
+                ],
+
+                'status' => $delivery->status,
+                'confirmation_status' => $delivery->confirmation_status,
+                'total_amount' => (float) $delivery->total_amount,
+
+                'waste_items' => $wasteItems,
+                'photo_url' => $delivery->photo_url ? Storage::url($delivery->photo_url) : null,
+                'collector_notes' => $delivery->collector_notes,
+                'resident_note' => $delivery->resident_note,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $pickups,
+        ]);
+    }
+
+    /**
+     * Helper: Get day name in Indonesian
+     */
+    private function getDayName($dayOfWeek)
+    {
+        $days = [
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+            0 => 'Minggu',
+        ];
+        return $days[$dayOfWeek] ?? 'N/A';
     }
 
     /**

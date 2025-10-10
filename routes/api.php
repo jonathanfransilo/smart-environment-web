@@ -77,6 +77,7 @@ Route::prefix('v1')->group(function () {
 
                 // Schedule-based Pickups (NEW)
                 Route::get('/pickups/today', [CollectorPickupController::class, 'today']);
+                Route::get('/pickups/history', [CollectorPickupController::class, 'history']);
                 Route::get('/pickups/{id}', [CollectorPickupController::class, 'show']);
                 Route::put('/pickups/{id}/start', [CollectorPickupController::class, 'start']);
                 Route::put('/pickups/{id}/complete', [CollectorPickupController::class, 'complete']);
