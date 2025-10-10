@@ -19,10 +19,21 @@ class PickupController extends Controller
     {
         $resident = $request->user();
 
-        // Get service account untuk resident ini
-        $serviceAccount = ServiceAccount::where('user_id', $resident->id)
-            ->where('status', 'active')
-            ->first();
+        // Jika ada parameter service_account_id, gunakan itu
+        // Jika tidak, ambil service account pertama yang active
+        $serviceAccountId = $request->input('service_account_id');
+
+        if ($serviceAccountId) {
+            // Verifikasi service account milik user ini
+            $serviceAccount = ServiceAccount::where('user_id', $resident->id)
+                ->where('id', $serviceAccountId)
+                ->first();
+        } else {
+            // Fallback: ambil service account pertama yang active
+            $serviceAccount = ServiceAccount::where('user_id', $resident->id)
+                ->where('status', 'active')
+                ->first();
+        }
 
         if (!$serviceAccount) {
             return response()->json([
@@ -79,9 +90,21 @@ class PickupController extends Controller
     {
         $resident = $request->user();
 
-        $serviceAccount = ServiceAccount::where('user_id', $resident->id)
-            ->where('status', 'active')
-            ->first();
+        // Jika ada parameter service_account_id, gunakan itu
+        // Jika tidak, ambil service account pertama yang active
+        $serviceAccountId = $request->input('service_account_id');
+
+        if ($serviceAccountId) {
+            // Verifikasi service account milik user ini
+            $serviceAccount = ServiceAccount::where('user_id', $resident->id)
+                ->where('id', $serviceAccountId)
+                ->first();
+        } else {
+            // Fallback: ambil service account pertama yang active
+            $serviceAccount = ServiceAccount::where('user_id', $resident->id)
+                ->where('status', 'active')
+                ->first();
+        }
 
         if (!$serviceAccount) {
             return response()->json([
@@ -94,7 +117,7 @@ class PickupController extends Controller
 
         $pickups = WasteDelivery::with(['wasteDeliveryItems.waste', 'wasteDeliveryItems.pocketSize'])
             ->where('service_account_id', $serviceAccount->id)
-            ->whereIn('status', ['completed', 'cancelled', 'skipped'])
+            ->whereIn('status', ['collected', 'completed', 'cancelled', 'skipped'])
             ->orderBy('pickup_date', 'desc')
             ->paginate($perPage);
 
