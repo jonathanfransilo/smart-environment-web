@@ -9,6 +9,7 @@ use App\Models\Area;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 
 class PickupMonitorController extends Controller
@@ -133,7 +134,7 @@ class PickupMonitorController extends Controller
                     ];
                 }),
                 'total_amount' => $pickup->total_amount ?? 0,
-                'photo_url' => $pickup->photo_url,
+                'photo_url' => $pickup->photo_url ? Storage::url($pickup->photo_url) : null,
                 'confirmed_at' => $pickup->confirmed_at ? $pickup->confirmed_at->format('Y-m-d H:i') : null,
                 'collected_at' => $pickup->collected_at ? $pickup->collected_at->format('Y-m-d H:i') : null,
                 'completed_at' => $pickup->completed_at ? $pickup->completed_at->format('Y-m-d H:i') : null,
@@ -322,7 +323,7 @@ class PickupMonitorController extends Controller
                     ];
                 }),
                 'total_amount' => $pickup->total_amount,
-                'photo_url' => $pickup->photo_url,
+                'photo_url' => $pickup->photo_url ? Storage::url($pickup->photo_url) : null,
                 'confirmed_at' => $pickup->confirmed_at ? $pickup->confirmed_at->format('Y-m-d H:i:s') : null,
                 'collected_at' => $pickup->collected_at ? $pickup->collected_at->format('Y-m-d H:i:s') : null,
                 'completed_at' => $pickup->completed_at ? $pickup->completed_at->format('Y-m-d H:i:s') : null,

@@ -431,23 +431,70 @@ function showDetail(id) {
 
                     <div>
                         <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Informasi User</h4>
-                        <p class="text-sm text-gray-600 dark:text-gray-400"><span class="font-medium">Nama:</span> ${pickup.service_account?.user?.name || '-'}</p>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1"><span class="font-medium">Alamat:</span> ${pickup.service_account?.user?.address || '-'}</p>
-                        <p class="text-sm text-gray-500 mt-1"><span class="font-medium">Area:</span> ${pickup.service_account?.area?.name || '-'}</p>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">#:</dt>
+                                <dd class="font-medium">${pickup.resident?.account_number || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Nama:</dt>
+                                <dd class="font-medium">${pickup.resident?.name || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Telepon:</dt>
+                                <dd class="font-medium">${pickup.resident?.phone || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Alamat:</dt>
+                                <dd class="font-medium">${pickup.resident?.address || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Area:</dt>
+                                <dd class="font-medium">${pickup.area?.name || '-'}</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
             `;
+
+            // Add collector info if available
+            if (pickup.collector && pickup.collector.name !== '-') {
+                html += `
+                    <div class="mt-6">
+                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Informasi Collector</h4>
+                        <dl class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Nama:</dt>
+                                <dd class="font-medium">${pickup.collector.name}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Email:</dt>
+                                <dd class="font-medium">${pickup.collector.email || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Telepon:</dt>
+                                <dd class="font-medium">${pickup.collector.phone || '-'}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                `;
+            }
 
             if (pickup.photo_url) {
                 html += `
                     <div class="mt-6">
                         <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Foto Sampah</h4>
-                        <img src="${pickup.photo_url}" alt="Photo" class="rounded-lg max-w-full h-auto">
+                        <div class="relative">
+                            <img src="${pickup.photo_url}" 
+                                 alt="Foto Sampah" 
+                                 class="rounded-lg max-w-full h-auto shadow-md border border-gray-200 dark:border-gray-700"
+                                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'text-center py-8 text-gray-500 bg-gray-50 dark:bg-gray-900 rounded-lg\\'>Foto tidak tersedia</div>';">
+                        </div>
                     </div>
                 `;
             }
 
-            if (pickup.waste_delivery_items && pickup.waste_delivery_items.length > 0) {
+            if (pickup.waste_items && pickup.waste_items.length > 0) {
                 html += `
                     <div class="mt-6">
                         <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Detail Sampah</h4>
@@ -464,14 +511,14 @@ function showDetail(id) {
                             <tbody class="divide-y">
                 `;
 
-                pickup.waste_delivery_items.forEach(item => {
+                pickup.waste_items.forEach(item => {
                     html += `
                         <tr>
-                            <td class="py-2">${item.waste?.name || '-'}</td>
-                            <td class="text-center py-2">${item.pocket_size?.name || '-'}</td>
+                            <td class="py-2">${item.waste_name || '-'}</td>
+                            <td class="text-center py-2">${item.pocket_size || '-'}</td>
                             <td class="text-center py-2">${item.quantity}</td>
-                            <td class="text-right py-2">Rp ${parseFloat(item.price || 0).toLocaleString('id-ID')}</td>
-                            <td class="text-right py-2 font-semibold">Rp ${parseFloat(item.subtotal || 0).toLocaleString('id-ID')}</td>
+                            <td class="text-right py-2">Rp ${parseFloat(item.unit_price || 0).toLocaleString('id-ID')}</td>
+                            <td class="text-right py-2 font-semibold">Rp ${parseFloat(item.total_price || 0).toLocaleString('id-ID')}</td>
                         </tr>
                     `;
                 });
@@ -490,12 +537,57 @@ function showDetail(id) {
             }
 
             if (pickup.invoice) {
+                const invoiceStatusColor = pickup.invoice.status === 'paid' ? 'green' : 'yellow';
                 html += `
-                    <div class="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Invoice</h4>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Invoice #${pickup.invoice.id} - Status: ${pickup.invoice.status}</p>
+                    <div class="mt-6 p-4 bg-${invoiceStatusColor}-50 dark:bg-${invoiceStatusColor}-900/20 rounded-lg border border-${invoiceStatusColor}-200 dark:border-${invoiceStatusColor}-800">
+                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Invoice</h4>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Invoice #:</dt>
+                                <dd class="font-medium">${pickup.invoice.invoice_number || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Status:</dt>
+                                <dd class="font-medium capitalize">${pickup.invoice.status || '-'}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Diterbitkan:</dt>
+                                <dd class="font-medium">${pickup.invoice.issued_at || '-'}</dd>
+                            </div>
+                            ${pickup.invoice.paid_at ? `
+                            <div class="flex justify-between">
+                                <dt class="text-gray-500">Dibayar:</dt>
+                                <dd class="font-medium">${pickup.invoice.paid_at}</dd>
+                            </div>
+                            ` : ''}
+                        </dl>
                     </div>
                 `;
+            }
+
+            // Add notes if available
+            if (pickup.resident_note || pickup.collector_notes) {
+                html += `<div class="mt-6">`;
+                
+                if (pickup.resident_note) {
+                    html += `
+                        <div class="mb-4">
+                            <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Catatan Resident</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg">${pickup.resident_note}</p>
+                        </div>
+                    `;
+                }
+                
+                if (pickup.collector_notes) {
+                    html += `
+                        <div>
+                            <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Catatan Collector</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg">${pickup.collector_notes}</p>
+                        </div>
+                    `;
+                }
+                
+                html += `</div>`;
             }
 
             document.getElementById('modalContent').innerHTML = html;
