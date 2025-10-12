@@ -164,17 +164,23 @@
 </div>
 
 <!-- Detail Modal -->
-<div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-50">
-    <div class="max-w-4xl w-full mx-4 bg-white rounded-2xl shadow-xl dark:bg-gray-800 max-h-[90vh] overflow-y-auto">
-        <div class="sticky top-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
-            <h3 class="text-xl font-bold text-gray-800 dark:text-white">Detail Pengambilan</h3>
-            <button id="closeModal" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+<div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-25 p-4 backdrop-blur-sm">
+    <div class="max-w-6xl w-full bg-white rounded-2xl shadow-2xl dark:bg-gray-800 max-h-[95vh] overflow-hidden flex flex-col">
+        <div class="sticky top-0 bg-gradient-to-r from-primary to-primary/80 dark:from-primary/90 dark:to-primary/70 px-6 py-4 flex items-center justify-between z-10 shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                    <i class="fas fa-info-circle text-white text-xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Detail Pengambilan Sampah</h3>
+            </div>
+            <button id="closeModal" class="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-2 transition-all">
                 <i class="fas fa-times text-xl"></i>
             </button>
         </div>
-        <div id="modalContent" class="p-6">
-            <div class="text-center py-8">
-                <i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i>
+        <div id="modalContent" class="p-6 overflow-y-auto flex-1 scroll-smooth">
+            <div class="text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-primary mb-3"></i>
+                <p class="text-gray-500 dark:text-gray-400">Memuat data...</p>
             </div>
         </div>
     </div>
@@ -242,20 +248,37 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Close modal
+    // Close modal with animation
     document.getElementById('closeModal').addEventListener('click', function() {
-        const modal = document.getElementById('detailModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        closeModalWithAnimation();
     });
 
     document.getElementById('detailModal').addEventListener('click', function(e) {
         if (e.target === this) {
-            this.classList.add('hidden');
-            this.classList.remove('flex');
+            closeModalWithAnimation();
+        }
+    });
+    
+    // Handle ESC key to close modal
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('detailModal');
+            if (!modal.classList.contains('hidden')) {
+                closeModalWithAnimation();
+            }
         }
     });
 });
+
+function closeModalWithAnimation() {
+    const modal = document.getElementById('detailModal');
+    modal.style.opacity = '0';
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.style.opacity = '1';
+    }, 200);
+}
 
 function loadStatistics() {
     const params = new URLSearchParams(getFilterParams());
@@ -397,192 +420,307 @@ function renderPagination(response) {
 
 function showDetail(id) {
     const modal = document.getElementById('detailModal');
+    modal.style.opacity = '0';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    document.getElementById('modalContent').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i></div>';
+    
+    // Smooth fade in
+    setTimeout(() => {
+        modal.style.transition = 'opacity 0.2s ease-in-out';
+        modal.style.opacity = '1';
+    }, 10);
+    
+    document.getElementById('modalContent').innerHTML = '<div class="text-center py-12"><i class="fas fa-spinner fa-spin text-4xl text-primary mb-3"></i><p class="text-gray-500 dark:text-gray-400">Memuat data...</p></div>';
 
     fetch(`/admin/pickups/${id}/detail`)
         .then(response => response.json())
         .then(response => {
             const pickup = response.data;
             let html = `
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Informasi Umum</h4>
-                        <dl class="space-y-2 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">ID Pickup:</dt>
-                                <dd class="font-medium">#${pickup.id}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Status:</dt>
-                                <dd>${getStatusBadge(pickup.status)}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Konfirmasi:</dt>
-                                <dd>${getConfirmBadge(pickup.confirmation_status)}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Tanggal:</dt>
-                                <dd class="font-medium">${formatDateTime(pickup.pickup_date)}</dd>
-                            </div>
-                        </dl>
+                <!-- Status Badges Section -->
+                <div class="flex flex-wrap gap-3 mb-6 pb-6 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm text-gray-500">Status:</span>
+                        ${getStatusBadge(pickup.status)}
                     </div>
-
-                    <div>
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Informasi User</h4>
-                        <dl class="space-y-2 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">#:</dt>
-                                <dd class="font-medium">${pickup.resident?.account_number || '-'}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Nama:</dt>
-                                <dd class="font-medium">${pickup.resident?.name || '-'}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Telepon:</dt>
-                                <dd class="font-medium">${pickup.resident?.phone || '-'}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Alamat:</dt>
-                                <dd class="font-medium">${pickup.resident?.address || '-'}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Area:</dt>
-                                <dd class="font-medium">${pickup.area?.name || '-'}</dd>
-                            </div>
-                        </dl>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm text-gray-500">Konfirmasi:</span>
+                        ${getConfirmBadge(pickup.confirmation_status)}
+                    </div>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <i class="fas fa-calendar text-gray-400"></i>
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">${formatDateTime(pickup.pickup_date)}</span>
                     </div>
                 </div>
-            `;
 
-            // Add collector info if available
-            if (pickup.collector && pickup.collector.name !== '-') {
-                html += `
-                    <div class="mt-6">
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Informasi Collector</h4>
-                        <dl class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Nama:</dt>
-                                <dd class="font-medium">${pickup.collector.name}</dd>
+                <!-- Main Info Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- User Info Card -->
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl p-5 border border-blue-200 dark:border-blue-800">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center">
+                                <i class="fas fa-user text-white"></i>
                             </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Email:</dt>
-                                <dd class="font-medium">${pickup.collector.email || '-'}</dd>
+                            <h4 class="text-lg font-bold text-gray-800 dark:text-white">Informasi User</h4>
+                        </div>
+                        <dl class="space-y-3 text-sm">
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">No. Akun:</dt>
+                                <dd class="font-semibold text-gray-800 dark:text-white">${pickup.resident?.account_number || '-'}</dd>
                             </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Telepon:</dt>
-                                <dd class="font-medium">${pickup.collector.phone || '-'}</dd>
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Nama:</dt>
+                                <dd class="font-semibold text-gray-800 dark:text-white">${pickup.resident?.name || '-'}</dd>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Telepon:</dt>
+                                <dd class="font-medium text-gray-700 dark:text-gray-300">
+                                    ${pickup.resident?.phone ? `<a href="tel:${pickup.resident.phone}" class="hover:text-blue-600">${pickup.resident.phone}</a>` : '-'}
+                                </dd>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Alamat:</dt>
+                                <dd class="font-medium text-gray-700 dark:text-gray-300">${pickup.resident?.address || '-'}</dd>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Area:</dt>
+                                <dd class="font-medium text-gray-700 dark:text-gray-300">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                        <i class="fas fa-map-marker-alt mr-1.5"></i>${pickup.area?.name || '-'}
+                                    </span>
+                                </dd>
                             </div>
                         </dl>
                     </div>
-                `;
-            }
 
-            if (pickup.photo_url) {
-                html += `
-                    <div class="mt-6">
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Foto Sampah</h4>
-                        <div class="relative">
+                    <!-- Collector Info Card -->
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-xl p-5 border border-green-200 dark:border-green-800">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center">
+                                <i class="fas fa-user-tie text-white"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-gray-800 dark:text-white">Informasi Collector</h4>
+                        </div>
+                        ${pickup.collector && pickup.collector.name !== '-' ? `
+                        <dl class="space-y-3 text-sm">
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Nama:</dt>
+                                <dd class="font-semibold text-gray-800 dark:text-white">${pickup.collector.name}</dd>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Email:</dt>
+                                <dd class="font-medium text-gray-700 dark:text-gray-300">
+                                    ${pickup.collector.email && pickup.collector.email !== '-' ? `<a href="mailto:${pickup.collector.email}" class="hover:text-green-600">${pickup.collector.email}</a>` : '-'}
+                                </dd>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <dt class="text-gray-600 dark:text-gray-400 min-w-[80px]">Telepon:</dt>
+                                <dd class="font-medium text-gray-700 dark:text-gray-300">
+                                    ${pickup.collector.phone && pickup.collector.phone !== '-' ? `<a href="tel:${pickup.collector.phone}" class="hover:text-green-600">${pickup.collector.phone}</a>` : '-'}
+                                </dd>
+                            </div>
+                        </dl>
+                        ` : `
+                        <p class="text-sm text-gray-500 dark:text-gray-400 italic">Belum ada collector yang ditugaskan</p>
+                        `}
+                    </div>
+                </div>
+
+                <!-- Photo Section -->
+                ${pickup.photo_url ? `
+                <div class="mb-6">
+                    <div class="bg-gray-50 dark:bg-gray-900/50 rounded-xl p-5 border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-purple-500 flex items-center justify-center">
+                                <i class="fas fa-camera text-white"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-gray-800 dark:text-white">Foto Sampah</h4>
+                        </div>
+                        <div class="relative rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
                             <img src="${pickup.photo_url}" 
                                  alt="Foto Sampah" 
-                                 class="rounded-lg max-w-full h-auto shadow-md border border-gray-200 dark:border-gray-700"
-                                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'text-center py-8 text-gray-500 bg-gray-50 dark:bg-gray-900 rounded-lg\\'>Foto tidak tersedia</div>';">
+                                 class="w-full h-auto object-contain max-h-96"
+                                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'flex items-center justify-center h-48 text-gray-400\\'>
+                                    <div class=\\'text-center\\'>
+                                        <i class=\\'fas fa-image text-4xl mb-2\\\'></i>
+                                        <p class=\\'text-sm\\'>Foto tidak tersedia</p>
+                                    </div>
+                                 </div>';">
                         </div>
                     </div>
-                `;
-            }
+                </div>
+                ` : ''}
 
             if (pickup.waste_items && pickup.waste_items.length > 0) {
                 html += `
-                    <div class="mt-6">
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Detail Sampah</h4>
-                        <table class="w-full text-sm">
-                            <thead class="border-b">
-                                <tr>
-                                    <th class="text-left py-2">Jenis</th>
-                                    <th class="text-center py-2">Ukuran</th>
-                                    <th class="text-center py-2">Jumlah</th>
-                                    <th class="text-right py-2">Harga</th>
-                                    <th class="text-right py-2">Subtotal</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y">
+                    <!-- Waste Items Section -->
+                    <div class="mb-6">
+                        <div class="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/20 rounded-xl p-5 border border-amber-200 dark:border-amber-800">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center">
+                                    <i class="fas fa-trash-alt text-white"></i>
+                                </div>
+                                <h4 class="text-lg font-bold text-gray-800 dark:text-white">Detail Sampah</h4>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b-2 border-amber-300 dark:border-amber-700">
+                                            <th class="text-left py-3 px-2 font-semibold text-gray-700 dark:text-gray-300">Jenis</th>
+                                            <th class="text-center py-3 px-2 font-semibold text-gray-700 dark:text-gray-300">Ukuran</th>
+                                            <th class="text-center py-3 px-2 font-semibold text-gray-700 dark:text-gray-300">Jumlah</th>
+                                            <th class="text-right py-3 px-2 font-semibold text-gray-700 dark:text-gray-300">Harga Satuan</th>
+                                            <th class="text-right py-3 px-2 font-semibold text-gray-700 dark:text-gray-300">Subtotal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-amber-200 dark:divide-amber-800">
                 `;
 
-                pickup.waste_items.forEach(item => {
+                pickup.waste_items.forEach((item, index) => {
                     html += `
-                        <tr>
-                            <td class="py-2">${item.waste_name || '-'}</td>
-                            <td class="text-center py-2">${item.pocket_size || '-'}</td>
-                            <td class="text-center py-2">${item.quantity}</td>
-                            <td class="text-right py-2">Rp ${parseFloat(item.unit_price || 0).toLocaleString('id-ID')}</td>
-                            <td class="text-right py-2 font-semibold">Rp ${parseFloat(item.total_price || 0).toLocaleString('id-ID')}</td>
+                        <tr class="hover:bg-amber-50/50 dark:hover:bg-amber-900/10">
+                            <td class="py-3 px-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="flex items-center justify-center w-6 h-6 rounded-full bg-amber-200 dark:bg-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200">
+                                        ${index + 1}
+                                    </span>
+                                    <span class="font-medium text-gray-800 dark:text-white">${item.waste_name || '-'}</span>
+                                </div>
+                            </td>
+                            <td class="text-center py-3 px-2">
+                                <span class="inline-flex items-center px-2 py-1 rounded-md bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 text-xs font-medium">
+                                    ${item.pocket_size || '-'}
+                                </span>
+                            </td>
+                            <td class="text-center py-3 px-2">
+                                <span class="font-bold text-gray-800 dark:text-white">${item.quantity}</span>
+                            </td>
+                            <td class="text-right py-3 px-2 text-gray-700 dark:text-gray-300">
+                                Rp ${parseFloat(item.unit_price || 0).toLocaleString('id-ID')}
+                            </td>
+                            <td class="text-right py-3 px-2 font-semibold text-gray-800 dark:text-white">
+                                Rp ${parseFloat(item.total_price || 0).toLocaleString('id-ID')}
+                            </td>
                         </tr>
                     `;
                 });
 
                 html += `
-                            </tbody>
-                            <tfoot class="border-t-2">
-                                <tr>
-                                    <td colspan="4" class="text-right py-2 font-semibold">Total:</td>
-                                    <td class="text-right py-2 font-bold text-lg">Rp ${parseFloat(pickup.total_amount || 0).toLocaleString('id-ID')}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="border-t-2 border-amber-400 dark:border-amber-600">
+                                            <td colspan="4" class="text-right py-4 px-2 font-bold text-gray-700 dark:text-gray-300 text-base">
+                                                Total Pembayaran:
+                                            </td>
+                                            <td class="text-right py-4 px-2">
+                                                <span class="text-xl font-bold text-amber-600 dark:text-amber-400">
+                                                    Rp ${parseFloat(pickup.total_amount || 0).toLocaleString('id-ID')}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 `;
             }
 
-            if (pickup.invoice) {
-                const invoiceStatusColor = pickup.invoice.status === 'paid' ? 'green' : 'yellow';
-                html += `
-                    <div class="mt-6 p-4 bg-${invoiceStatusColor}-50 dark:bg-${invoiceStatusColor}-900/20 rounded-lg border border-${invoiceStatusColor}-200 dark:border-${invoiceStatusColor}-800">
-                        <h4 class="font-semibold text-gray-800 dark:text-white mb-3">Invoice</h4>
-                        <dl class="space-y-2 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Invoice #:</dt>
-                                <dd class="font-medium">${pickup.invoice.invoice_number || '-'}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Status:</dt>
-                                <dd class="font-medium capitalize">${pickup.invoice.status || '-'}</dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Diterbitkan:</dt>
-                                <dd class="font-medium">${pickup.invoice.issued_at || '-'}</dd>
-                            </div>
-                            ${pickup.invoice.paid_at ? `
-                            <div class="flex justify-between">
-                                <dt class="text-gray-500">Dibayar:</dt>
-                                <dd class="font-medium">${pickup.invoice.paid_at}</dd>
-                            </div>
-                            ` : ''}
-                        </dl>
-                    </div>
-                `;
-            }
-
-            // Add notes if available
-            if (pickup.resident_note || pickup.collector_notes) {
-                html += `<div class="mt-6">`;
+            // Invoice and Notes Section
+            const hasInvoice = pickup.invoice;
+            const hasNotes = pickup.resident_note || pickup.collector_notes;
+            
+            if (hasInvoice || hasNotes) {
+                html += `<div class="grid grid-cols-1 ${hasInvoice && hasNotes ? 'lg:grid-cols-2' : ''} gap-6 mb-6">`;
                 
-                if (pickup.resident_note) {
+                // Invoice Card
+                if (hasInvoice) {
+                    const isPaid = pickup.invoice.status === 'paid';
+                    const statusColor = isPaid ? 'green' : 'orange';
+                    const statusIcon = isPaid ? 'fa-check-circle' : 'fa-clock';
+                    
                     html += `
-                        <div class="mb-4">
-                            <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Catatan Resident</h4>
-                            <p class="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg">${pickup.resident_note}</p>
+                        <div class="bg-gradient-to-br from-${statusColor}-50 to-${statusColor}-100 dark:from-${statusColor}-900/20 dark:to-${statusColor}-800/20 rounded-xl p-5 border-2 border-${statusColor}-300 dark:border-${statusColor}-700">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-full bg-${statusColor}-500 flex items-center justify-center">
+                                    <i class="fas fa-file-invoice text-white"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="text-lg font-bold text-gray-800 dark:text-white">Invoice</h4>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400">${pickup.invoice.invoice_number || '-'}</p>
+                                </div>
+                                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-${statusColor}-200 dark:bg-${statusColor}-800">
+                                    <i class="fas ${statusIcon} text-${statusColor}-700 dark:text-${statusColor}-300"></i>
+                                    <span class="text-sm font-bold text-${statusColor}-800 dark:text-${statusColor}-200 capitalize">${pickup.invoice.status || '-'}</span>
+                                </div>
+                            </div>
+                            <dl class="space-y-3 text-sm">
+                                <div class="flex justify-between items-center py-2 border-b border-${statusColor}-200 dark:border-${statusColor}-800">
+                                    <dt class="text-gray-600 dark:text-gray-400">
+                                        <i class="fas fa-money-bill-wave mr-2"></i>Total Amount:
+                                    </dt>
+                                    <dd class="font-bold text-lg text-${statusColor}-700 dark:text-${statusColor}-300">
+                                        Rp ${parseFloat(pickup.invoice.total_amount || 0).toLocaleString('id-ID')}
+                                    </dd>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <dt class="text-gray-600 dark:text-gray-400">
+                                        <i class="fas fa-calendar-plus mr-2"></i>Diterbitkan:
+                                    </dt>
+                                    <dd class="font-medium text-gray-800 dark:text-white">${pickup.invoice.issued_at || '-'}</dd>
+                                </div>
+                                ${pickup.invoice.paid_at ? `
+                                <div class="flex justify-between items-center">
+                                    <dt class="text-gray-600 dark:text-gray-400">
+                                        <i class="fas fa-calendar-check mr-2"></i>Dibayar:
+                                    </dt>
+                                    <dd class="font-medium text-gray-800 dark:text-white">${pickup.invoice.paid_at}</dd>
+                                </div>
+                                ` : ''}
+                            </dl>
                         </div>
                     `;
                 }
                 
-                if (pickup.collector_notes) {
+                // Notes Card
+                if (hasNotes) {
                     html += `
-                        <div>
-                            <h4 class="font-semibold text-gray-800 dark:text-white mb-2">Catatan Collector</h4>
-                            <p class="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg">${pickup.collector_notes}</p>
+                        <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 rounded-xl p-5 border border-indigo-200 dark:border-indigo-800">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center">
+                                    <i class="fas fa-sticky-note text-white"></i>
+                                </div>
+                                <h4 class="text-lg font-bold text-gray-800 dark:text-white">Catatan</h4>
+                            </div>
+                            <div class="space-y-4">
+                    `;
+                    
+                    if (pickup.resident_note) {
+                        html += `
+                            <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border-l-4 border-blue-500">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i class="fas fa-user text-blue-500"></i>
+                                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Catatan Resident</span>
+                                </div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">${pickup.resident_note}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    if (pickup.collector_notes) {
+                        html += `
+                            <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border-l-4 border-green-500">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i class="fas fa-user-tie text-green-500"></i>
+                                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Catatan Collector</span>
+                                </div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">${pickup.collector_notes}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    html += `
+                            </div>
                         </div>
                     `;
                 }
@@ -649,5 +787,56 @@ function debounce(func, wait) {
     };
 }
 </script>
+
+<style>
+/* Custom scrollbar for modal */
+#modalContent::-webkit-scrollbar {
+    width: 8px;
+}
+
+#modalContent::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 10px;
+}
+
+#modalContent::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+}
+
+#modalContent::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+/* Dark mode scrollbar */
+.dark #modalContent::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark #modalContent::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.dark #modalContent::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Modal animation */
+#detailModal {
+    transition: opacity 0.2s ease-in-out;
+}
+
+/* Responsive table */
+@media (max-width: 640px) {
+    #modalContent table {
+        font-size: 0.75rem;
+    }
+    
+    #modalContent th,
+    #modalContent td {
+        padding: 0.5rem 0.25rem;
+    }
+}
+</style>
 @endpush
 @endsection
