@@ -540,12 +540,7 @@ function showDetail(id) {
                             <img src="${pickup.photo_url}" 
                                  alt="Foto Sampah" 
                                  class="w-full h-auto object-contain max-h-96"
-                                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'flex items-center justify-center h-48 text-gray-400\\'>
-                                    <div class=\\'text-center\\'>
-                                        <i class=\\'fas fa-image text-4xl mb-2\\\'></i>
-                                        <p class=\\'text-sm\\'>Foto tidak tersedia</p>
-                                    </div>
-                                 </div>';">
+                                 onerror="this.onerror=null; this.parentElement.innerHTML='<div class=&quot;flex items-center justify-center h-48 text-gray-400&quot;><div class=&quot;text-center&quot;><i class=&quot;fas fa-image text-4xl mb-2&quot;></i><p class=&quot;text-sm&quot;>Foto tidak tersedia</p></div></div>';">
                         </div>
                     </div>
                 </div>
