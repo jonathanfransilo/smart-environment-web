@@ -545,6 +545,7 @@ function showDetail(id) {
                     </div>
                 </div>
                 ` : ''}
+            `;
 
             if (pickup.waste_items && pickup.waste_items.length > 0) {
                 html += `
