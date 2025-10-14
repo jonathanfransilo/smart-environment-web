@@ -127,6 +127,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('/invoices/unpaid', [ResidentInvoiceController::class, 'unpaid']);
                 Route::get('/invoices/statistics', [ResidentInvoiceController::class, 'statistics']);
                 Route::get('/invoices/{id}', [ResidentInvoiceController::class, 'show']);
+                Route::post('/invoices/{id}/dummy-pay', [ResidentInvoiceController::class, 'dummyPay']);
             });
         });
 

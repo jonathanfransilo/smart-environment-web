@@ -251,4 +251,51 @@ class InvoiceController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Dummy payment endpoint - marks invoice as paid when VA is copied
+     * This is for development/testing only
+     */
+    public function dummyPay(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        $serviceAccountIds = $user->serviceAccounts()->pluck('id');
+
+        $invoice = Invoice::with('serviceAccount')
+            ->whereIn('service_account_id', $serviceAccountIds)
+            ->find($id);
+
+        if (!$invoice) {
+            return $this->error('Invoice not found.', 404);
+        }
+
+        if ($invoice->status === 'paid') {
+            return $this->error('Invoice already paid.', 400);
+        }
+
+        // Mark as paid
+        $invoice->update([
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        // Create dummy payment record
+        $invoice->payments()->create([
+            'amount' => $invoice->total_amount,
+            'payment_method' => 'va_' . strtolower($this->vaService->getBankFromVA($invoice->va_number ?? '')),
+            'provider_transaction_id' => 'DUMMY_' . strtoupper(uniqid()),
+        ]);
+
+        return $this->ok([
+            'message' => 'Payment successful',
+            'invoice' => [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'total_amount' => (float) $invoice->total_amount,
+                'status' => $invoice->status,
+                'paid_at' => $invoice->paid_at?->toIso8601String(),
+            ],
+        ]);
+    }
 }
