@@ -5,6 +5,10 @@ namespace App\Providers;
 use App\Models\Menu;
 use App\Models\User;
 use App\Models\AppSetting;
+use App\Models\ServiceAccount;
+use App\Models\Invoice;
+use App\Observers\ServiceAccountObserver;
+use App\Observers\InvoiceObserver;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
@@ -26,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register observers for auto-generating waste deliveries
+        ServiceAccount::observe(ServiceAccountObserver::class);
+        Invoice::observe(InvoiceObserver::class);
+
         // Force HTTPS in production
         if (config('app.env') === 'production' || str_contains(config('app.url'), 'https://')) {
             URL::forceScheme('https');
