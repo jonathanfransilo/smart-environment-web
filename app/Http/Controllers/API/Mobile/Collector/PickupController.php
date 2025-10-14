@@ -22,28 +22,47 @@ class PickupController extends Controller
      */
     public function today(Request $request)
     {
-        $collector = $request->user();
+        try {
+            $collector = $request->user();
+            
+            if (!$collector) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 401);
+            }
 
-        // Get waste deliveries untuk collector ini berdasarkan assignment
-        $pickups = WasteDelivery::with([
-            'serviceAccount.user',
-            'serviceAccount.area',
-            'schedule',
-            'wasteDeliveryItems.waste',
-            'wasteDeliveryItems.pocketSize'
-        ])
-        ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
-            $q->where('user_id', $collector->id)
-              ->where('start_date', '<=', now())
-              ->where(function($q) {
-                  $q->whereNull('end_date')
-                    ->orWhere('end_date', '>=', now());
-              });
-        })
-        ->where('pickup_date', today())
-        ->whereNotIn('status', ['completed', 'cancelled'])
-        ->get()
-        ->map(function($delivery) use ($request) {
+            Log::info("Fetching today pickups for collector {$collector->id}");
+
+            // Get waste deliveries untuk collector ini berdasarkan assignment
+            $pickups = WasteDelivery::with([
+                'serviceAccount.user',
+                'serviceAccount.area',
+                'schedule',
+                'wasteDeliveryItems.waste',
+                'wasteDeliveryItems.pocketSize'
+            ])
+            ->whereNotNull('schedule_id') // Pastikan ada schedule
+            ->whereHas('schedule', function($q) {
+                $q->whereNotNull('id'); // Schedule exists
+            })
+            ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
+                $q->where('user_id', $collector->id)
+                  ->where('start_date', '<=', now())
+                  ->where(function($q) {
+                      $q->whereNull('end_date')
+                        ->orWhere('end_date', '>=', now());
+                  });
+            })
+            ->where('pickup_date', today())
+            ->whereNotIn('status', ['completed', 'cancelled'])
+            ->get()
+            ->map(function($delivery) use ($request) {
+                // Safety check untuk relasi
+                if (!$delivery->serviceAccount || !$delivery->schedule) {
+                    Log::warning("Delivery {$delivery->id} missing serviceAccount or schedule");
+                    return null;
+                }
             return [
                 'id' => $delivery->id,
                 'service_account_id' => $delivery->service_account_id,
@@ -53,11 +72,11 @@ class PickupController extends Controller
                 'house_info' => [
                     'account_number' => $delivery->serviceAccount->name ?? 'N/A',
                     'address' => $delivery->serviceAccount->address ?? 'Alamat tidak tersedia',
-                    'resident_name' => $delivery->serviceAccount->user->name ?? 'N/A',
-                    'phone_number' => $delivery->serviceAccount->contact_phone ?? $delivery->serviceAccount->user->phone_number ?? 'N/A',
-                    'area' => $delivery->serviceAccount->area->name ?? 'N/A',
-                    'latitude' => $delivery->serviceAccount->latitude,
-                    'longitude' => $delivery->serviceAccount->longitude,
+                    'resident_name' => optional($delivery->serviceAccount->user)->name ?? 'N/A',
+                    'phone_number' => $delivery->serviceAccount->contact_phone ?? optional($delivery->serviceAccount->user)->phone_number ?? 'N/A',
+                    'area' => optional($delivery->serviceAccount->area)->name ?? 'N/A',
+                    'latitude' => $delivery->serviceAccount->latitude ?? 0,
+                    'longitude' => $delivery->serviceAccount->longitude ?? 0,
                 ],
 
                 'status' => $delivery->status,
@@ -80,22 +99,35 @@ class PickupController extends Controller
                 'resident_note' => $delivery->resident_note,
             ];
         })
+        ->filter() // Remove null entries
         ->sortBy('distance')
         ->values();
 
-        $summary = [
-            'total' => $pickups->count(),
-            'confirmed' => $pickups->where('confirmation_status', 'confirmed')->count(),
-            'pending' => $pickups->where('confirmation_status', 'pending')->count(),
-            'skipped' => $pickups->where('confirmation_status', 'skipped')->count(),
-            'no_waste' => $pickups->where('confirmation_status', 'no_waste')->count(),
-        ];
+            $summary = [
+                'total' => $pickups->count(),
+                'confirmed' => $pickups->where('confirmation_status', 'confirmed')->count(),
+                'pending' => $pickups->where('confirmation_status', 'pending')->count(),
+                'skipped' => $pickups->where('confirmation_status', 'skipped')->count(),
+                'no_waste' => $pickups->where('confirmation_status', 'no_waste')->count(),
+            ];
 
-        return response()->json([
-            'success' => true,
-            'summary' => $summary,
-            'items' => $pickups,
-        ]);
+            Log::info("Found {$pickups->count()} pickups for collector {$collector->id}");
+
+            return response()->json([
+                'success' => true,
+                'summary' => $summary,
+                'items' => $pickups,
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error("Error fetching today pickups: " . $e->getMessage());
+            Log::error("Stack trace: " . $e->getTraceAsString());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil data pickup: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
