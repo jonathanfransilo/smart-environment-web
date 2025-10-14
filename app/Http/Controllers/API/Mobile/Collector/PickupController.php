@@ -452,38 +452,46 @@ class PickupController extends Controller
 
             Log::info("Fetching pickup history for collector {$collector->id}, limit: {$limit}");
 
-            // Get completed pickups untuk collector ini dengan validasi tanggal assignment
+            // Get completed pickups untuk collector ini
             $pickups = WasteDelivery::with([
                 'serviceAccount.user',
                 'serviceAccount.area',
-                'schedule',
+                'schedule.collectorAssignments',
                 'wasteDeliveryItems.waste',
                 'wasteDeliveryItems.pocketSize'
             ])
             ->whereNotNull('schedule_id')
-            ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
-                $q->where('user_id', $collector->id)
-                  ->where(function($q2) {
-                      // Assignment aktif pada saat pickup dilakukan
-                      $q2->where(function($q3) {
-                          $q3->whereColumn('start_date', '<=', 'waste_deliveries.pickup_date')
-                             ->where(function($q4) {
-                                 $q4->whereNull('end_date')
-                                    ->orWhereColumn('end_date', '>=', 'waste_deliveries.pickup_date');
-                             });
-                      });
-                  });
-            })
             ->whereIn('status', ['collected', 'completed'])
             ->orderBy('pickup_date', 'desc')
-            ->limit($limit)
+            ->limit($limit * 2) // Ambil lebih banyak untuk filtering
             ->get()
-            ->map(function($delivery) {
+            ->filter(function($delivery) use ($collector) {
                 // Safety check
                 if (!$delivery->serviceAccount || !$delivery->schedule) {
                     Log::warning("Delivery {$delivery->id} in history missing serviceAccount or schedule");
-                    return null;
+                    return false;
                 }
+                
+                // Check apakah ada assignment untuk collector ini pada tanggal pickup
+                $hasAssignment = $delivery->schedule->collectorAssignments
+                    ->where('user_id', $collector->id)
+                    ->filter(function($assignment) use ($delivery) {
+                        $pickupDate = $delivery->pickup_date;
+                        $startDate = \Carbon\Carbon::parse($assignment->start_date);
+                        $endDate = $assignment->end_date ? \Carbon\Carbon::parse($assignment->end_date) : null;
+                        
+                        // Check if assignment was active on pickup date
+                        $afterStart = $pickupDate >= $startDate;
+                        $beforeEnd = $endDate === null || $pickupDate <= $endDate;
+                        
+                        return $afterStart && $beforeEnd;
+                    })
+                    ->isNotEmpty();
+                
+                return $hasAssignment;
+            })
+            ->take($limit)
+            ->map(function($delivery) {
             $wasteItems = $delivery->wasteDeliveryItems->map(function($item) {
                 return [
                     'waste_category' => $item->waste->category ?? 'Unknown',
