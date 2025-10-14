@@ -438,25 +438,52 @@ class PickupController extends Controller
      */
     public function history(Request $request)
     {
-        $collector = $request->user();
-        $limit = $request->input('limit', 20);
+        try {
+            $collector = $request->user();
+            
+            if (!$collector) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 401);
+            }
 
-        // Get completed pickups untuk collector ini
-        $pickups = WasteDelivery::with([
-            'serviceAccount.user',
-            'serviceAccount.area',
-            'schedule',
-            'wasteDeliveryItems.waste',
-            'wasteDeliveryItems.pocketSize'
-        ])
-        ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
-            $q->where('user_id', $collector->id);
-        })
-        ->whereIn('status', ['collected', 'completed'])
-        ->orderBy('pickup_date', 'desc')
-        ->limit($limit)
-        ->get()
-        ->map(function($delivery) {
+            $limit = $request->input('limit', 20);
+
+            Log::info("Fetching pickup history for collector {$collector->id}, limit: {$limit}");
+
+            // Get completed pickups untuk collector ini dengan validasi tanggal assignment
+            $pickups = WasteDelivery::with([
+                'serviceAccount.user',
+                'serviceAccount.area',
+                'schedule',
+                'wasteDeliveryItems.waste',
+                'wasteDeliveryItems.pocketSize'
+            ])
+            ->whereNotNull('schedule_id')
+            ->whereHas('schedule.collectorAssignments', function($q) use ($collector) {
+                $q->where('user_id', $collector->id)
+                  ->where(function($q2) {
+                      // Assignment aktif pada saat pickup dilakukan
+                      $q2->where(function($q3) {
+                          $q3->whereColumn('start_date', '<=', 'waste_deliveries.pickup_date')
+                             ->where(function($q4) {
+                                 $q4->whereNull('end_date')
+                                    ->orWhereColumn('end_date', '>=', 'waste_deliveries.pickup_date');
+                             });
+                      });
+                  });
+            })
+            ->whereIn('status', ['collected', 'completed'])
+            ->orderBy('pickup_date', 'desc')
+            ->limit($limit)
+            ->get()
+            ->map(function($delivery) {
+                // Safety check
+                if (!$delivery->serviceAccount || !$delivery->schedule) {
+                    Log::warning("Delivery {$delivery->id} in history missing serviceAccount or schedule");
+                    return null;
+                }
             $wasteItems = $delivery->wasteDeliveryItems->map(function($item) {
                 return [
                     'waste_category' => $item->waste->category ?? 'Unknown',
@@ -476,8 +503,8 @@ class PickupController extends Controller
                 'house_info' => [
                     'account_number' => $delivery->serviceAccount->name ?? 'N/A',
                     'address' => $delivery->serviceAccount->address ?? 'N/A',
-                    'resident_name' => $delivery->serviceAccount->user->name ?? 'N/A',
-                    'area' => $delivery->serviceAccount->area->name ?? 'N/A',
+                    'resident_name' => optional($delivery->serviceAccount->user)->name ?? 'N/A',
+                    'area' => optional($delivery->serviceAccount->area)->name ?? 'N/A',
                 ],
 
                 'status' => $delivery->status,
@@ -489,12 +516,26 @@ class PickupController extends Controller
                 'collector_notes' => $delivery->collector_notes,
                 'resident_note' => $delivery->resident_note,
             ];
-        });
+        })
+        ->filter() // Remove null entries
+        ->values();
 
-        return response()->json([
-            'success' => true,
-            'data' => $pickups,
-        ]);
+            Log::info("Found {$pickups->count()} history pickups for collector {$collector->id}");
+
+            return response()->json([
+                'success' => true,
+                'data' => $pickups,
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error("Error fetching pickup history: " . $e->getMessage());
+            Log::error("Stack trace: " . $e->getTraceAsString());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil riwayat pickup: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
