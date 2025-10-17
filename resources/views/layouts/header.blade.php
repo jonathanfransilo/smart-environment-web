@@ -32,9 +32,28 @@
             </button>
             <!-- Hamburger Toggle BTN -->
 
-            <a href="index.html" class="lg:hidden">
-                <img class="dark:hidden" src="{{ asset('assets/images/logo/logo.svg') }}" alt="Logo" />
-                <img class="hidden dark:block" src="{{ asset('assets/images/logo/logo-dark.svg') }}" alt="Logo" />
+            <a href="{{ route('home') }}" class="lg:hidden flex items-center gap-2">
+                @php
+                    $logoUrl = null;
+                    if(isset($appSettings) && $appSettings->app_logo_url &&
+                       $appSettings->app_logo_url !== 'storage/' &&
+                       $appSettings->app_logo_url !== 'storage') {
+                        $logoUrl = \Illuminate\Support\Str::startsWith($appSettings->app_logo_url, ['http://', 'https://'])
+                            ? $appSettings->app_logo_url
+                            : asset($appSettings->app_logo_url);
+                    }
+                @endphp
+
+                @if($logoUrl)
+                    <img class="h-12 w-12 object-contain" src="{{ $logoUrl }}" alt="{{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'Sirkular') }}" />
+                @else
+                    <img class="dark:hidden h-12 w-auto object-contain" src="{{ asset('assets/images/logo/logo.svg') }}" alt="Logo" />
+                    <img class="hidden dark:block h-12 w-auto object-contain" src="{{ asset('assets/images/logo/logo-dark.svg') }}" alt="Logo" />
+                @endif
+                
+                <span class="font-semibold text-lg text-gray-800 dark:text-white">
+                    {{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'Sirkular') }}
+                </span>
             </a>
 
             <!-- Application nav menu button -->

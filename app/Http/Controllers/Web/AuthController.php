@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\AppSetting;
 use App\Http\Requests\Web\LoginRequest;
 use App\Http\Requests\Web\RegisterRequest;
 use Illuminate\Http\Request;
@@ -16,7 +17,8 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        return view('auth.login');
+        $appSettings = AppSetting::first();
+        return view('auth.login', compact('appSettings'));
     }
 
     public function login(LoginRequest $request)

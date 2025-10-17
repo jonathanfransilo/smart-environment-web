@@ -18,10 +18,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 Route::get('/', function () {
-    if (Auth::check()) {
-        return redirect()->route('home');
-    }
-    return view('auth.login');
+    // if (Auth::check()) {
+    //     return redirect()->route('home');
+    // }
+    // return view('auth.login');
+    return redirect()->route('login');
 });
 
 // Authentication routes
