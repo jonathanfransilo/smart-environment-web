@@ -613,10 +613,10 @@
           @click.prevent="dropdownOpen = ! dropdownOpen"
         >
           <span class="mr-3 h-11 w-11 overflow-hidden rounded-full">
-            <img src="./images/user/owner.jpg" alt="User" />
+            <img src="{{ asset('images/user/owner.jpg') }}" alt="User" />
           </span>
 
-          <span class="text-theme-sm mr-1 block font-medium"> Musharof </span>
+          <span class="text-theme-sm mr-1 block font-medium"> {{ Auth::user()->name ?? 'User' }} </span>
 
           <svg
             :class="dropdownOpen && 'rotate-180'"
@@ -646,12 +646,12 @@
             <span
               class="text-theme-sm block font-medium text-gray-700 dark:text-gray-400"
             >
-              Musharof Chowdhury
+              {{ Auth::user()->name ?? 'User' }}
             </span>
             <span
               class="text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400"
             >
-              randomuser@pimjo.com
+              {{ Auth::user()->email ?? 'user@example.com' }}
             </span>
           </div>
 
@@ -660,7 +660,7 @@
           >
             <li>
               <a
-                href="profile.html"
+                href="{{ route('profile.edit') }}"
                 class="group text-theme-sm flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
               >
                 <svg
@@ -683,7 +683,7 @@
             </li>
             <li>
               <a
-                href="messages.html"
+                href="{{ route('profile.change-password') }}"
                 class="group text-theme-sm flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
               >
                 <svg
@@ -701,12 +701,12 @@
                     fill=""
                   />
                 </svg>
-                Account settings
+                Change password
               </a>
             </li>
             <li>
               <a
-                href="settings.html"
+                href="{{ route('admin.settings.index') }}"
                 class="group text-theme-sm flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
               >
                 <svg
@@ -724,13 +724,16 @@
                     fill=""
                   />
                 </svg>
-                Support
+                App Settings
               </a>
             </li>
           </ul>
-          <button
-            class="group text-theme-sm mt-3 flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
-          >
+          <form action="{{ route('logout') }}" method="POST" class="m-0">
+            @csrf
+            <button
+              type="submit"
+              class="group text-theme-sm mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
+            >
             <svg
               class="fill-gray-500 group-hover:fill-gray-700 dark:group-hover:fill-gray-300"
               width="24"
@@ -746,9 +749,9 @@
                 fill=""
               />
             </svg>
-
             Sign out
           </button>
+          </form>
         </div>
         <!-- Dropdown End -->
       </div>

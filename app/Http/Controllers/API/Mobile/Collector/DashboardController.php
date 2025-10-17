@@ -46,8 +46,8 @@ class DashboardController extends Controller
         $areaIds = $todayAssignments->pluck('schedule.area_id')->filter()->unique()->toArray();
 
         $todayDeliveries = WasteDelivery::query()
-            ->whereIn('status', ['scheduled', 'on_progress'])
-            ->whereDate('scheduled_at', $today)
+            ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
+            ->where('pickup_date', $today)
             ->whereHas('serviceAccount', function ($q) use ($areaIds) {
                 $q->whereIn('area_id', $areaIds);
             })
