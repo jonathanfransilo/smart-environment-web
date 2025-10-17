@@ -85,8 +85,10 @@
       ]" empty="Belum ada penugasan collector.">
         @foreach($assignments as $assignment)
           @php
-            $today = now()->toDateString();
-            $isActive = $assignment->start_date <= $today && (is_null($assignment->end_date) || $assignment->end_date >= $today);
+            $today = now()->startOfDay();
+            $startDate = \Carbon\Carbon::parse($assignment->start_date)->startOfDay();
+            $endDate = $assignment->end_date ? \Carbon\Carbon::parse($assignment->end_date)->startOfDay() : null;
+            $isActive = $startDate <= $today && (is_null($endDate) || $endDate >= $today);
           @endphp
           <x-table.row>
             <x-table.cell class="align-top">

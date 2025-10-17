@@ -84,6 +84,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/pickups/monitor-data', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'monitor'])->name('admin.pickups.monitor.data');
     Route::get('/pickups/statistics', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'statistics'])->name('admin.pickups.statistics');
     Route::get('/pickups/{id}/detail', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'show'])->name('admin.pickups.detail');
+    Route::get('/pickups/kelurahan', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'getKelurahan'])->name('admin.pickups.kelurahan');
 
         // Analytics
     Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');

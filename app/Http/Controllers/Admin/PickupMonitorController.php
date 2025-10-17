@@ -19,12 +19,32 @@ class PickupMonitorController extends Controller
      */
     public function index()
     {
-        $areas = Area::orderBy('name')->get();
+        // Get Kecamatan (parent areas)
+        $kecamatans = Area::whereNull('parent_id')->orderBy('name')->get();
+        
         $collectors = User::whereHas('roles', function($q) {
             $q->where('name', 'collector');
         })->orderBy('name')->get();
 
-        return view('admin.pickups.monitor', compact('areas', 'collectors'));
+        return view('admin.pickups.monitor', compact('kecamatans', 'collectors'));
+    }
+    
+    /**
+     * Get Kelurahan by Kecamatan
+     */
+    public function getKelurahan(Request $request)
+    {
+        $kecamatanId = $request->kecamatan_id;
+        
+        if (!$kecamatanId) {
+            return response()->json(['data' => []]);
+        }
+        
+        $kelurahans = Area::where('parent_id', $kecamatanId)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        
+        return response()->json(['data' => $kelurahans]);
     }
 
     /**

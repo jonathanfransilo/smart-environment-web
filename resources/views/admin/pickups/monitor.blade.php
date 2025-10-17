@@ -83,20 +83,28 @@
             </div>
 
             <!-- Filters -->
-            <form method="GET" id="filterForm" class="mb-6 grid grid-cols-1 md:grid-cols-5 gap-3">
+            <form method="GET" id="filterForm" class="mb-6 grid grid-cols-1 md:grid-cols-6 gap-3">
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-black dark:text-white">Tanggal</label>
                     <input type="date" name="date" id="filterDate" value="{{ date('Y-m-d') }}"
                         class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                 </div>
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-black dark:text-white">Area</label>
-                    <select name="area_id" id="filterArea"
+                    <label class="mb-1.5 block text-sm font-medium text-black dark:text-white">Kecamatan</label>
+                    <select name="kecamatan_id" id="filterKecamatan"
                         class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                        <option value="">Semua Area</option>
-                        @foreach($areas as $area)
-                            <option value="{{ $area->id }}">{{ $area->name }}</option>
+                        <option value="">Semua Kecamatan</option>
+                        @foreach($kecamatans as $kecamatan)
+                            <option value="{{ $kecamatan->id }}">{{ $kecamatan->name }}</option>
                         @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-black dark:text-white">Kelurahan</label>
+                    <select name="area_id" id="filterKelurahan"
+                        class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                        disabled>
+                        <option value="">Pilih Kecamatan dulu</option>
                     </select>
                 </div>
                 <div>
@@ -195,8 +203,51 @@ document.addEventListener('DOMContentLoaded', function() {
     loadStatistics();
     loadPickups();
 
+    // Kecamatan change event - load Kelurahan dynamically
+    document.getElementById('filterKecamatan').addEventListener('change', function() {
+        const kecamatanId = this.value;
+        const kelurahanSelect = document.getElementById('filterKelurahan');
+        
+        if (!kecamatanId) {
+            kelurahanSelect.innerHTML = '<option value="">Pilih Kecamatan dulu</option>';
+            kelurahanSelect.disabled = true;
+            kelurahanSelect.value = '';
+            loadStatistics();
+            loadPickups();
+            return;
+        }
+        
+        // Show loading state
+        kelurahanSelect.innerHTML = '<option value="">Memuat...</option>';
+        kelurahanSelect.disabled = true;
+        
+        // Fetch Kelurahan data
+        fetch(`{{ route('admin.pickups.kelurahan') }}?kecamatan_id=${kecamatanId}`)
+            .then(response => response.json())
+            .then(response => {
+                const kelurahans = response.data || [];
+                let options = '<option value="">Semua Kelurahan</option>';
+                
+                kelurahans.forEach(kelurahan => {
+                    options += `<option value="${kelurahan.id}">${kelurahan.name}</option>`;
+                });
+                
+                kelurahanSelect.innerHTML = options;
+                kelurahanSelect.disabled = false;
+                
+                // Reload data with kecamatan filter
+                loadStatistics();
+                loadPickups();
+            })
+            .catch(error => {
+                console.error('Error loading kelurahan:', error);
+                kelurahanSelect.innerHTML = '<option value="">Error loading data</option>';
+                kelurahanSelect.disabled = false;
+            });
+    });
+
     // Filter changes
-    ['filterDate', 'filterArea', 'filterCollector', 'filterStatus'].forEach(id => {
+    ['filterDate', 'filterKelurahan', 'filterCollector', 'filterStatus'].forEach(id => {
         document.getElementById(id).addEventListener('change', function() {
             loadStatistics();
             loadPickups();
@@ -342,8 +393,8 @@ function renderTable(pickups) {
     if (!pickups || pickups.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                    <i class="fas fa-inbox text-2xl mb-2"></i>
+                <td colspan="9" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    <i class="fas fa-inbox text-2xl mb-2 text-gray-400 dark:text-gray-600"></i>
                     <p>Tidak ada data</p>
                 </td>
             </tr>
@@ -361,16 +412,16 @@ function renderTable(pickups) {
 
         html += `
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                <td class="px-4 py-3 font-medium">#${pickup.id}</td>
-                <td class="px-4 py-3">${userName}</td>
-                <td class="px-4 py-3">${area}</td>
-                <td class="px-4 py-3">${collector}</td>
-                <td class="px-4 py-3">${formatDate(pickup.pickup_date)}</td>
+                <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">#${pickup.id}</td>
+                <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${userName}</td>
+                <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${area}</td>
+                <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${collector}</td>
+                <td class="px-4 py-3 text-gray-700 dark:text-gray-300">${formatDate(pickup.pickup_date)}</td>
                 <td class="px-4 py-3">${statusBadge}</td>
                 <td class="px-4 py-3">${confirmBadge}</td>
-                <td class="px-4 py-3 font-semibold">Rp ${parseFloat(pickup.total_amount || 0).toLocaleString('id-ID')}</td>
+                <td class="px-4 py-3 font-semibold text-gray-900 dark:text-gray-100">Rp ${parseFloat(pickup.total_amount || 0).toLocaleString('id-ID')}</td>
                 <td class="px-4 py-3">
-                    <button onclick="showDetail(${pickup.id})" class="text-primary hover:text-primary/80">
+                    <button onclick="showDetail(${pickup.id})" class="text-primary hover:text-primary/80 dark:text-primary-400 dark:hover:text-primary-300">
                         <i class="fas fa-eye"></i>
                     </button>
                 </td>
@@ -734,7 +785,7 @@ function showDetail(id) {
 function getFilterParams() {
     return {
         date: document.getElementById('filterDate').value,
-        area_id: document.getElementById('filterArea').value,
+        area_id: document.getElementById('filterKelurahan').value,
         collector_id: document.getElementById('filterCollector').value,
         status: document.getElementById('filterStatus').value,
         search: document.getElementById('filterSearch').value

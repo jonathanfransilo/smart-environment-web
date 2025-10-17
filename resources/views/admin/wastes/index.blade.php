@@ -12,7 +12,7 @@
           <p class="text-sm text-gray-500 mt-1">Kelola harga sampah berdasarkan jenis dan ukurannya.</p>
         </div>
         <div class="flex items-center gap-3">
-          <x-button as="a" href="{{ route('admin.wastes.create') }}" variant="primary" size="md">Tambah Harga Sampah</x-button>
+          <x-button as="a" href="{{ route('admin.wastes.create') }}" variant="primary" size="md">Tambah Data Sampah</x-button>
         </div>
       </div>
 

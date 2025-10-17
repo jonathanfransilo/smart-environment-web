@@ -134,10 +134,10 @@
               </div>
 
               <!-- URL Alternative -->
-              <div class="mt-3">
+              <!-- <div class="mt-3">
                 <label class="text-xs text-gray-500 dark:text-gray-400">Atau gunakan URL:</label>
                 <x-form.input type="url" name="app_logo_url" :value="old('app_logo_url', $settings->app_logo_url)" placeholder="https://example.com/logo.png" class="mt-1" />
-              </div>
+              </div> -->
             </div>
 
             <!-- Banner Upload Section -->
@@ -185,10 +185,10 @@
               </div>
 
               <!-- URL Alternative -->
-              <div class="mt-3">
+              <!-- <div class="mt-3">
                 <label class="text-xs text-gray-500 dark:text-gray-400">Atau gunakan URL:</label>
                 <x-form.input type="url" name="app_banner_url" :value="old('app_banner_url', $settings->app_banner_url)" placeholder="https://example.com/banner.png" class="mt-1" />
-              </div>
+              </div> -->
             </div>
           </div>
         </div>
