@@ -66,8 +66,14 @@ class CollectorAssignmentController extends Controller
         // Get collectors (users with collector role)
         $collectors = User::role('collector')->orderBy('name')->get();
 
-        // Get kecamatans
-        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+        // Get kecamatans that have kelurahans with schedules
+        $kecamatans = Area::where('level', 'Kecamatan')
+            ->whereHas('children', function($q) {
+                $q->where('level', 'Kelurahan')
+                  ->whereHas('schedules');
+            })
+            ->orderBy('name')
+            ->get();
 
         $dayOptions = $this->dayOptions();
 
@@ -88,7 +94,15 @@ class CollectorAssignmentController extends Controller
     public function create(): View
     {
         $collectors = User::role('collector')->orderBy('name')->get();
-        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+        
+        // Only get kecamatans that have kelurahans with schedules
+        $kecamatans = Area::where('level', 'Kecamatan')
+            ->whereHas('children', function($q) {
+                $q->where('level', 'Kelurahan')
+                  ->whereHas('schedules');
+            })
+            ->orderBy('name')
+            ->get();
 
         return view('admin.collector_assignments.create', compact('collectors', 'kecamatans'));
     }
@@ -111,7 +125,15 @@ class CollectorAssignmentController extends Controller
     public function edit(CollectorAssignment $collectorAssignment): View
     {
         $collectors = User::role('collector')->orderBy('name')->get();
-        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+        
+        // Only get kecamatans that have kelurahans with schedules
+        $kecamatans = Area::where('level', 'Kecamatan')
+            ->whereHas('children', function($q) {
+                $q->where('level', 'Kelurahan')
+                  ->whereHas('schedules');
+            })
+            ->orderBy('name')
+            ->get();
 
         // Get kelurahans and schedules for the selected schedule
         $selectedKecamatanId = null;
@@ -125,8 +147,11 @@ class CollectorAssignmentController extends Controller
 
             if ($area->level === 'Kelurahan' && $area->parent_id) {
                 $selectedKecamatanId = $area->parent_id;
+                
+                // Only get kelurahans that have schedules
                 $kelurahans = Area::where('parent_id', $selectedKecamatanId)
                     ->where('level', 'Kelurahan')
+                    ->whereHas('schedules')
                     ->orderBy('name')
                     ->get();
 
@@ -180,8 +205,10 @@ class CollectorAssignmentController extends Controller
             return response()->json([]);
         }
 
+        // Only get kelurahans that have schedules
         $kelurahans = Area::where('parent_id', $kecamatanId)
             ->where('level', 'Kelurahan')
+            ->whereHas('schedules')
             ->orderBy('name')
             ->get(['id', 'name']);
 

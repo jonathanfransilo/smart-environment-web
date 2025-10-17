@@ -41,8 +41,8 @@
               >
                 Hapus gambar
               </button>
-              <input type="hidden" name="remove_image" x-model="removeImage" value="0">
             </div>
+            <input type="hidden" name="remove_image" x-bind:value="removeImage ? '1' : '0'">
           @endif
 
           <input

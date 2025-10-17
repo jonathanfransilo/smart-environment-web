@@ -72,7 +72,7 @@
               :value="old('pickup_time', '07:00')"
               required
             />
-            <p class="mt-1 text-xs text-gray-500">Format: HH:MM (contoh: 07:00)</p>
+            <p class="mt-1 text-xs text-gray-500">Format: HH:MM (contoh: 07:00 AM/PM)</p>
           </div>
         </div>
 

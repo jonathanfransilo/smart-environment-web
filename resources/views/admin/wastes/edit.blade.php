@@ -19,7 +19,8 @@
         <x-form.input type="date" name="effective_from" label="Berlaku Dari" required :value="old('effective_from', \Carbon\Carbon::parse($waste->effective_from)->toDateString())" />
         <x-form.input type="date" name="effective_to" label="Berlaku Sampai (opsional)" help="Kosongkan jika harga berlaku selamanya" :value="old('effective_to', $waste->effective_to ? \Carbon\Carbon::parse($waste->effective_to)->toDateString() : '')" />
 
-        <div class="flex justify-end">
+        <div class="flex justify-end gap-3">
+          <x-button as="a" href="{{ route('admin.wastes.index') }}" variant="secondary">Batal</x-button>
           <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
         </div>
       </form>
