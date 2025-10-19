@@ -17,6 +17,7 @@
             token: null,
         };
     </script>
+    <link href="{{ asset('assets/images/logo/sirkular.png') }}" rel="icon">
     @stack('head:after')
 </head>
 

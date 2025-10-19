@@ -18,14 +18,14 @@
         @if($resolvedLogo)
           <img class="h-12 w-auto max-w-[120px] object-contain" src="{{ $resolvedLogo }}" alt="{{ $appSettings->app_name }}" />
         @else
-          <img class="dark:hidden h-12 w-auto object-contain" src="{{ asset('assets/images/logo/logo.svg') }}" alt="Logo" />
-          <img class="hidden dark:block h-12 w-auto object-contain" src="{{ asset('assets/images/logo/logo-dark.svg') }}" alt="Logo" />
+          <img class="dark:hidden h-12 w-auto object-contain" src="{{ asset('assets/images/logo/sirkular.png') }}" alt="Logo" />
+          <img class="hidden dark:block h-12 w-auto object-contain" src="{{ asset('assets/images/logo/sirkular.png') }}" alt="Logo" />
         @endif
       </span>
 
       <img class="logo-icon h-12 w-12 object-contain"
            :class="sidebarToggle ? 'lg:block' : 'hidden'"
-           src="{{ $resolvedLogo ?? asset('assets/images/logo/logo-icon.svg') }}"
+           src="{{ $resolvedLogo ?? asset('assets/images/logo/sirkular.png') }}"
            alt="{{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'Sirkular') }}" />
 
       <span class="app-name font-semibold text-3xl text-gray-800 dark:text-white truncate max-w-[160px]"

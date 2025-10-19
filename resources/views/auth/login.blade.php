@@ -7,10 +7,11 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <title>Login | {{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'Sirkular') }}</title>
     <link href="https://cdn.tailwindcss.com" rel="stylesheet">
+    <link href="{{ asset('assets/images/logo/sirkular.png') }}" rel="icon">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body class="min-h-screen bg-gradient-to-br from-green-600 via-emerald-600 to-teal-600">
+<body class="min-h-screen" style="background-color: #0b1f3a">
     <div class="relative flex min-h-screen items-center justify-center px-4 py-10">
         <!-- Decorative background elements with environmental theme -->
         <div class="absolute inset-0 overflow-hidden opacity-20">
@@ -41,7 +42,7 @@
                 @if($logoUrl)
                     <img class="h-16 w-16 object-contain drop-shadow-lg" src="{{ $logoUrl }}" alt="Logo" />
                 @else
-                    <img class="h-16 w-16 drop-shadow-lg" src="{{ asset('assets/images/logo/logo-icon.svg') }}" alt="Logo" />
+                    <img class="h-16 w-16 drop-shadow-lg" src="{{ asset('assets/images/logo/sirkular.png') }}" alt="Logo" />
                 @endif
 
                 <div class="text-white">
@@ -78,7 +79,7 @@
                         <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
                         <div class="relative">
                             <input type="email" name="email" value="{{ old('email') }}" required
-                                   class="peer w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pl-11 text-gray-900 outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-green-400" 
+                                   class="peer w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pl-11 text-gray-900 outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-green-400"
                                    placeholder="you@example.com">
                             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/>
@@ -91,12 +92,12 @@
                         <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
                         <div class="relative">
                             <input id="password" type="password" name="password" required
-                                   class="peer w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pl-11 pr-11 text-gray-900 outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-green-400" 
+                                   class="peer w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pl-11 pr-11 text-gray-900 outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-green-400"
                                    placeholder="••••••••" />
                             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                             </svg>
-                            <button type="button" onclick="const el=document.getElementById('password'); el.type = el.type==='password' ? 'text' : 'password'; this.querySelector('svg').classList.toggle('hidden'); this.querySelectorAll('svg')[1].classList.toggle('hidden');" 
+                            <button type="button" onclick="const el=document.getElementById('password'); el.type = el.type==='password' ? 'text' : 'password'; this.querySelector('svg').classList.toggle('hidden'); this.querySelectorAll('svg')[1].classList.toggle('hidden');"
                                     class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" aria-label="Toggle password">
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -133,7 +134,7 @@
                 <!-- Register Link -->
                 <div class="mt-6 text-center">
                     <p class="text-sm text-gray-600 dark:text-gray-400">
-                        Don't have an account? 
+                        Don't have an account?
                         <a href="{{ route('register') }}" class="font-medium text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300">
                             Create account
                         </a>
