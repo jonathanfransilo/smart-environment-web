@@ -47,10 +47,10 @@
                 @if($logoUrl)
                     <img class="h-12 w-12 object-contain" src="{{ $logoUrl }}" alt="{{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'Sirkular') }}" />
                 @else
-                    <img class="dark:hidden h-12 w-auto object-contain" src="{{ asset('assets/images/logo/logo.svg') }}" alt="Logo" />
-                    <img class="hidden dark:block h-12 w-auto object-contain" src="{{ asset('assets/images/logo/logo-dark.svg') }}" alt="Logo" />
+                    <img class="dark:hidden h-12 w-auto object-contain" src="{{ asset('assets/images/logo/sirkular.png') }}" alt="Logo" />
+                    <img class="hidden dark:block h-12 w-auto object-contain" src="{{ asset('assets/images/logo/sirkular.png') }}" alt="Logo" />
                 @endif
-                
+
                 <span class="font-semibold text-lg text-gray-800 dark:text-white">
                     {{ isset($appSettings) ? $appSettings->app_name : config('app.name', 'Sirkular') }}
                 </span>
