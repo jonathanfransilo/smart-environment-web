@@ -10,6 +10,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     @stack('head:before')
     @vite(['resources/css/app.css', 'resources/js/index.js'])
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         window.APP = {
             apiBase: '{{ url('/api/v1') }}',

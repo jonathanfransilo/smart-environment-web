@@ -13,6 +13,9 @@
                     <p class="text-sm text-gray-500 mt-1">Pantau status pengambilan sampah real-time</p>
                 </div>
                 <div class="flex gap-2">
+                    <button id="btnGenerateDeliveries" class="rounded-lg border border-green-500 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 hover:bg-green-100 dark:border-green-600 dark:bg-green-900/20 dark:text-green-400 dark:hover:bg-green-900/30">
+                        <i class="fas fa-magic mr-2"></i>Generate Deliveries
+                    </button>
                     <button id="btnAutoRefresh" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300">
                         <i class="fas fa-sync-alt mr-2"></i>Auto: <span id="autoRefreshStatus">OFF</span>
                     </button>
@@ -172,7 +175,7 @@
 </div>
 
 <!-- Detail Modal -->
-<div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-25 p-4 backdrop-blur-sm">
+<div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="max-w-6xl w-full bg-white rounded-2xl shadow-2xl dark:bg-gray-800 max-h-[95vh] overflow-hidden flex flex-col">
         <div class="sticky top-0 bg-gradient-to-r from-primary to-primary/80 dark:from-primary/90 dark:to-primary/70 px-6 py-4 flex items-center justify-between z-10 shadow-lg">
             <div class="flex items-center gap-3">
@@ -189,6 +192,59 @@
             <div class="text-center py-12">
                 <i class="fas fa-spinner fa-spin text-4xl text-primary mb-3"></i>
                 <p class="text-gray-500 dark:text-gray-400">Memuat data...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Generate Deliveries Modal -->
+<div id="generateModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl dark:bg-gray-800 overflow-hidden">
+        <div class="bg-gradient-to-r from-green-600 to-green-500 dark:from-green-700 dark:to-green-600 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                    <i class="fas fa-magic text-white text-xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Generate Deliveries</h3>
+            </div>
+            <button id="closeGenerateModal" class="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-2 transition-all">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="p-6">
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                Generate waste deliveries untuk beberapa hari ke depan berdasarkan jadwal yang aktif.
+            </p>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Jumlah Hari Ke Depan
+                </label>
+                <input type="number" id="daysAheadInput" value="7" min="1" max="30" 
+                    class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-2 text-gray-900 dark:text-white focus:border-green-500 focus:outline-none">
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <i class="fas fa-info-circle mr-1"></i>Maksimal 30 hari
+                </p>
+            </div>
+            
+            <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
+                <div class="flex gap-3">
+                    <div class="text-blue-600 dark:text-blue-400 mt-0.5">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div class="text-sm text-blue-800 dark:text-blue-300">
+                        <strong>Info:</strong> Sistem akan membuat deliveries baru untuk semua service account yang aktif, berdasarkan jadwal yang memiliki auto-generate aktif.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-3">
+                <button id="btnCancelGenerate" class="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    Batal
+                </button>
+                <button id="btnConfirmGenerate" class="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700">
+                    <i class="fas fa-magic mr-2"></i>Generate
+                </button>
             </div>
         </div>
     </div>
@@ -298,6 +354,141 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
+    
+    // Generate deliveries
+    document.getElementById('btnGenerateDeliveries').addEventListener('click', function() {
+        // Show modal
+        const modal = document.getElementById('generateModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    });
+    
+    // Close generate modal
+    document.getElementById('closeGenerateModal').addEventListener('click', function() {
+        closeGenerateModal();
+    });
+    
+    document.getElementById('btnCancelGenerate').addEventListener('click', function() {
+        closeGenerateModal();
+    });
+    
+    document.getElementById('generateModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeGenerateModal();
+        }
+    });
+    
+    // Confirm generate
+    document.getElementById('btnConfirmGenerate').addEventListener('click', function() {
+        const daysAhead = parseInt(document.getElementById('daysAheadInput').value) || 7;
+        const btn = this;
+        const originalHtml = btn.innerHTML;
+        
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...';
+        document.getElementById('btnCancelGenerate').disabled = true;
+        
+        fetch('{{ route('admin.pickups.generate') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            body: JSON.stringify({
+                days_ahead: daysAhead
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Close modal first
+                closeGenerateModal();
+                
+                // Build HTML message
+                let htmlMessage = `
+                    <div class="text-left">
+                        <div class="mb-4">
+                            <p class="text-lg font-semibold text-gray-800">${data.message}</p>
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center gap-2 p-2 bg-blue-50 rounded">
+                                <span class="text-2xl">📋</span>
+                                <span><strong>Schedules Processed:</strong> ${data.data.schedules_processed}</span>
+                            </div>
+                            <div class="flex items-center gap-2 p-2 bg-green-50 rounded">
+                                <span class="text-2xl">📦</span>
+                                <span><strong>Deliveries Created:</strong> ${data.data.deliveries_created}</span>
+                            </div>
+                            <div class="flex items-center gap-2 p-2 bg-gray-50 rounded">
+                                <span class="text-2xl">⏭️</span>
+                                <span><strong>Deliveries Skipped:</strong> ${data.data.deliveries_skipped}</span>
+                            </div>
+                `;
+                
+                if (data.data.errors.length > 0) {
+                    htmlMessage += `
+                            <div class="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="text-2xl">⚠️</span>
+                                    <strong class="text-yellow-800">Errors: ${data.data.errors.length}</strong>
+                                </div>
+                                <ul class="list-disc list-inside text-xs text-yellow-700 space-y-1">
+                    `;
+                    data.data.errors.forEach(e => {
+                        htmlMessage += `<li>Schedule ${e.schedule_id}: ${e.error}</li>`;
+                    });
+                    htmlMessage += `
+                                </ul>
+                            </div>
+                    `;
+                }
+                
+                htmlMessage += `
+                        </div>
+                    </div>
+                `;
+                
+                // Show SweetAlert
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    html: htmlMessage,
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#10b981',
+                    width: '600px'
+                }).then(() => {
+                    // Reload data
+                    loadStatistics();
+                    loadPickups();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops...',
+                    text: data.message,
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: 'Gagal generate deliveries. Silakan coba lagi.',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#ef4444'
+            });
+        })
+        .finally(() => {
+            // Re-enable buttons
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            document.getElementById('btnCancelGenerate').disabled = false;
+        });
+    });
 
     // Close modal with animation
     document.getElementById('closeModal').addEventListener('click', function() {
@@ -329,6 +520,14 @@ function closeModalWithAnimation() {
         modal.classList.remove('flex');
         modal.style.opacity = '1';
     }, 200);
+}
+
+function closeGenerateModal() {
+    const modal = document.getElementById('generateModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    // Reset input
+    document.getElementById('daysAheadInput').value = 7;
 }
 
 function loadStatistics() {

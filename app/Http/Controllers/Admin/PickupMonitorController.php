@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WasteDelivery;
 use App\Models\User;
 use App\Models\Area;
+use App\Services\WasteDeliveryGeneratorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -45,6 +46,38 @@ class PickupMonitorController extends Controller
             ->get(['id', 'name']);
         
         return response()->json(['data' => $kelurahans]);
+    }
+    
+    /**
+     * Generate waste deliveries
+     */
+    public function generateDeliveries(Request $request, WasteDeliveryGeneratorService $generatorService)
+    {
+        try {
+            $daysAhead = $request->input('days_ahead', 7); // Default 7 hari ke depan
+            
+            $summary = $generatorService->generateAllSchedules($daysAhead);
+            
+            $message = "Berhasil generate deliveries: {$summary['deliveries_created']} deliveries dibuat";
+            
+            if (count($summary['errors']) > 0) {
+                $message .= ", dengan " . count($summary['errors']) . " error";
+            }
+            
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $summary
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error generating deliveries: ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal generate deliveries: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
