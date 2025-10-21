@@ -34,6 +34,10 @@ class RolePermissionSeeder extends Seeder
             'read_waste_pricing', 'create_waste_pricing', 'update_waste_pricing', 'delete_waste_pricing',
             // articles
             'read_article', 'create_article', 'update_article', 'delete_article',
+            // invoices
+            'read_invoice', 'create_invoice', 'update_invoice', 'delete_invoice',
+            // payments
+            'read_payment', 'create_payment', 'update_payment', 'delete_payment',
         ];
 
         // Create roles/permissions for both guards used by the app

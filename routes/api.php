@@ -39,6 +39,10 @@ use App\Http\Controllers\API\Mobile\Resident\ComplaintController as ResidentComp
 use App\Http\Controllers\API\Mobile\Resident\ProfileController as ResidentProfileController;
 use App\Http\Controllers\API\Mobile\Resident\InvoiceController as ResidentInvoiceController;
 use App\Http\Controllers\API\Mobile\Resident\PickupController as ResidentPickupController;
+use App\Http\Controllers\API\Mobile\Resident\PaymentController as ResidentPaymentController;
+
+// Webhook Controllers
+use App\Http\Controllers\API\MidtransWebhookController;
 
 Route::prefix('v1')->group(function () {
     // Auth
@@ -128,6 +132,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('/invoices/statistics', [ResidentInvoiceController::class, 'statistics']);
                 Route::get('/invoices/{id}', [ResidentInvoiceController::class, 'show']);
                 Route::post('/invoices/{id}/dummy-pay', [ResidentInvoiceController::class, 'dummyPay']);
+
+                // Payments (Midtrans)
+                Route::post('/payments/create', [ResidentPaymentController::class, 'createPayment']);
+                Route::get('/payments/{orderId}', [ResidentPaymentController::class, 'getPaymentDetail']);
+                Route::get('/payments/{orderId}/status', [ResidentPaymentController::class, 'checkPaymentStatus']);
             });
         });
 
@@ -162,4 +171,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/pickups/{id}', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'show']);
         });
     });
+
+    // Midtrans Webhook (No Auth Required)
+    Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handleNotification']);
+    Route::get('/midtrans/webhook/test', [MidtransWebhookController::class, 'test']);
 });

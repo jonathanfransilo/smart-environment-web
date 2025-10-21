@@ -95,8 +95,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/garbage-dumps', fn() => View::make('admin.garbage_dumps.index'))->name('admin.garbage_dumps.index');
 
     // Billing
-    Route::get('/invoices', fn() => View::make('admin.invoices.index'))->name('admin.invoices.index');
-    Route::get('/payments', fn() => View::make('admin.payments.index'))->name('admin.payments.index');
+    Route::resource('invoices', \App\Http\Controllers\Admin\InvoiceController::class, ['as' => 'admin']);
+    Route::resource('payments', \App\Http\Controllers\Admin\PaymentController::class, ['as' => 'admin']);
 
     // Master Data
     Route::resource('areas', AreaController::class, ['as' => 'admin'])->except(['show']);
