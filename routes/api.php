@@ -134,7 +134,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('/invoices/{id}/dummy-pay', [ResidentInvoiceController::class, 'dummyPay']);
 
                 // Payments (Midtrans)
+                Route::get('/payments', [ResidentPaymentController::class, 'index']);
                 Route::post('/payments/create', [ResidentPaymentController::class, 'createPayment']);
+                Route::post('/payments/{orderId}/cancel', [ResidentPaymentController::class, 'cancelPayment']);
                 Route::get('/payments/{orderId}', [ResidentPaymentController::class, 'getPaymentDetail']);
                 Route::get('/payments/{orderId}/status', [ResidentPaymentController::class, 'checkPaymentStatus']);
             });
@@ -173,6 +175,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Midtrans Webhook (No Auth Required)
-    Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handleNotification']);
+    Route::post('/payments/webhook', [ResidentPaymentController::class, 'webhook']);
+    Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handleNotification']); // Legacy
     Route::get('/midtrans/webhook/test', [MidtransWebhookController::class, 'test']);
 });

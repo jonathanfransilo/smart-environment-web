@@ -111,7 +111,10 @@ class MidtransService
             // Add channel-specific parameters
             $channel = $params['payment_channel'];
             
-            if (str_ends_with($channel, '_va')) {
+            // Determine if it's a VA channel
+            $isVA = in_array($channel, ['bca', 'bni', 'bri', 'permata']) || str_ends_with($channel, '_va');
+            
+            if ($isVA) {
                 // Bank Transfer (VA)
                 $bank = str_replace('_va', '', $channel);
                 $transaction['bank_transfer'] = ['bank' => $bank];
@@ -169,8 +172,11 @@ class MidtransService
             'payment_type' => $response->payment_type,
         ];
 
+        // Determine if it's a VA channel
+        $isVA = in_array($channel, ['bca', 'bni', 'bri', 'permata']) || str_ends_with($channel, '_va');
+        
         // VA Response
-        if (str_ends_with($channel, '_va')) {
+        if ($isVA) {
             $result['va_number'] = $response->va_numbers[0]->va_number ?? null;
             $result['bank'] = $response->va_numbers[0]->bank ?? str_replace('_va', '', $channel);
         }
