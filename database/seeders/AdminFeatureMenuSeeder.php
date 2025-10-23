@@ -78,7 +78,7 @@ class AdminFeatureMenuSeeder extends Seeder
         $this->child($konten, 'Audit Logs', 'admin/audit-logs', '', 2);
 
         // Attach minimal permissions by domain for visibility
-        $permissions = [];
+        // Use givePermissionTo instead of syncPermissions to avoid overwriting existing permissions
         foreach ([
             'schedule','collector_assignment','complaint','waste_delivery','waste_collection','waste_carry','garbage_dump','invoice','payment','area','service_account','waste','pocket_size','waste_pricing','article','audit_log'
         ] as $entity) {
@@ -87,12 +87,13 @@ class AdminFeatureMenuSeeder extends Seeder
                     'name' => $action . '_' . $entity,
                     'guard_name' => 'web'
                 ]);
-                $permissions[] = $perm;
+                
+                // Give permission to admin role if not already assigned
+                if (!$adminRole->hasPermissionTo($perm)) {
+                    $adminRole->givePermissionTo($perm);
+                }
             }
         }
-
-        // Assign all permissions to admin role
-        $adminRole->syncPermissions($permissions);
 
         // Attach created/updated menus (new sections under Menu Manajemen) to admin role
         $sections = collect([$jadwal->id, $tugas->id, $komplain->id, $operasional->id, $analitik->id, $billing->id, $master->id, $konten->id]);
