@@ -19,25 +19,46 @@ class RolePermissionSeeder extends Seeder
 
         // Base permissions for core entities + areas
         $basePermissions = [
+            // User Management
             'read_user', 'create_user', 'update_user', 'delete_user',
+            // Role Management
             'read_role', 'create_role', 'update_role', 'delete_role',
+            // Menu Management
             'read_menu', 'create_menu', 'update_menu', 'delete_menu',
+            // Permission Management
+            'read_permission', 'create_permission', 'update_permission', 'delete_permission',
+            // Areas
             'read_area', 'create_area', 'update_area', 'delete_area',
+            // Schedules
             'read_schedule', 'create_schedule', 'update_schedule', 'delete_schedule',
-            // service accounts
+            // Service Accounts
             'read_service_account', 'create_service_account', 'update_service_account', 'delete_service_account',
-            // wastes
+            // Wastes
             'read_waste', 'create_waste', 'update_waste', 'delete_waste',
-            // pocket sizes
+            // Pocket Sizes
             'read_pocket_size', 'create_pocket_size', 'update_pocket_size', 'delete_pocket_size',
-            // waste pricings
+            // Waste Pricings
             'read_waste_pricing', 'create_waste_pricing', 'update_waste_pricing', 'delete_waste_pricing',
-            // articles
+            // Articles
             'read_article', 'create_article', 'update_article', 'delete_article',
-            // invoices
+            // Invoices
             'read_invoice', 'create_invoice', 'update_invoice', 'delete_invoice',
-            // payments
+            // Payments
             'read_payment', 'create_payment', 'update_payment', 'delete_payment',
+            // Collector Assignments
+            'read_collector_assignment', 'create_collector_assignment', 'update_collector_assignment', 'delete_collector_assignment',
+            // Complaints
+            'read_complaint', 'create_complaint', 'update_complaint', 'delete_complaint',
+            // Waste Deliveries
+            'read_waste_delivery', 'create_waste_delivery', 'update_waste_delivery', 'delete_waste_delivery',
+            // Waste Collections
+            'read_waste_collection', 'create_waste_collection', 'update_waste_collection', 'delete_waste_collection',
+            // Waste Carries
+            'read_waste_carry', 'create_waste_carry', 'update_waste_carry', 'delete_waste_carry',
+            // Garbage Dumps
+            'read_garbage_dump', 'create_garbage_dump', 'update_garbage_dump', 'delete_garbage_dump',
+            // Audit Logs
+            'read_audit_log', 'create_audit_log', 'update_audit_log', 'delete_audit_log',
         ];
 
         // Create roles/permissions for both guards used by the app

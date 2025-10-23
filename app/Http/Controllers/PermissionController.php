@@ -11,10 +11,10 @@ class PermissionController extends Controller
 {
     function __construct()
     {
-        $this->middleware('permission:read_menu')->only('index', 'show');
-        $this->middleware('permission:create_menu')->only('create', 'store');
-        $this->middleware('permission:update_menu')->only('edit', 'update');
-        $this->middleware('permission:delete_menu')->only('destroy');
+        $this->middleware('permission:read_permission')->only('index', 'show');
+        $this->middleware('permission:create_permission')->only('create', 'store');
+        $this->middleware('permission:update_permission')->only('edit', 'update');
+        $this->middleware('permission:delete_permission')->only('destroy');
     }
 
     /**
