@@ -10,8 +10,23 @@ class Complaint extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id','service_account_id','assignee_id','type','description','evidence_photo_url','status'
+        'user_id',
+        'service_account_id',
+        'assignee_id',
+        'type',
+        'description',
+        'status'
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Delete all photos when complaint is deleted
+        static::deleting(function ($complaint) {
+            $complaint->photos()->delete();
+        });
+    }
 
     public function user()
     {
@@ -26,5 +41,13 @@ class Complaint extends Model
     public function assignee()
     {
         return $this->belongsTo(User::class, 'assignee_id');
+    }
+
+    /**
+     * Get the photos for the complaint.
+     */
+    public function photos()
+    {
+        return $this->hasMany(ComplaintPhoto::class)->orderBy('order');
     }
 }

@@ -51,4 +51,12 @@ class ServiceAccount extends Model
     {
         return $this->hasMany(Invoice::class);
     }
+
+    /**
+     * Get complaints related to this service account
+     */
+    public function complaints()
+    {
+        return $this->hasMany(Complaint::class);
+    }
 }

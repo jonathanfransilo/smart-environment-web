@@ -22,7 +22,7 @@ class ComplaintController extends Controller
 
         $query = Complaint::query()
             ->where('user_id', $user->id)
-            ->with(['serviceAccount', 'assignee:id,name']);
+            ->with(['serviceAccount', 'assignee:id,name', 'photos']);
 
         // Filter by status
         if ($status = $request->input('status')) {
@@ -48,7 +48,13 @@ class ComplaintController extends Controller
                 'type' => $complaint->type,
                 'description' => $complaint->description,
                 'status' => $complaint->status,
-                'evidence_photo_url' => $complaint->evidence_photo_url ? Storage::url($complaint->evidence_photo_url) : null,
+                'photos' => $complaint->photos->map(function ($photo) {
+                    return [
+                        'id' => $photo->id,
+                        'url' => Storage::url($photo->photo_url),
+                        'order' => $photo->order,
+                    ];
+                }),
                 'service_account' => $complaint->serviceAccount ? [
                     'id' => $complaint->serviceAccount->id,
                     'name' => $complaint->serviceAccount->name,
@@ -85,7 +91,8 @@ class ComplaintController extends Controller
             'service_account_id' => 'nullable|exists:service_accounts,id',
             'type' => 'required|string|max:100',
             'description' => 'required|string|max:1000',
-            'evidence_photo' => 'nullable|image|max:5120', // 5MB max
+            'evidence_photos' => 'nullable|array|max:5', // Max 5 photos
+            'evidence_photos.*' => 'image|max:5120', // Each photo max 5MB
         ]);
 
         if ($validator->fails()) {
@@ -108,21 +115,34 @@ class ComplaintController extends Controller
             'status' => 'open',
         ];
 
-        // Handle photo upload
-        if ($request->hasFile('evidence_photo')) {
-            $file = $request->file('evidence_photo');
-            $path = $file->store('complaints', 'public');
-            $data['evidence_photo_url'] = $path;
+        $complaint = Complaint::create($data);
+
+        // Handle multiple photo uploads
+        if ($request->hasFile('evidence_photos')) {
+            foreach ($request->file('evidence_photos') as $index => $file) {
+                $path = $file->store('complaints', 'public');
+                $complaint->photos()->create([
+                    'photo_url' => $path,
+                    'order' => $index,
+                ]);
+            }
         }
 
-        $complaint = Complaint::create($data);
+        // Load photos relationship
+        $complaint->load('photos');
 
         return $this->created([
             'id' => $complaint->id,
             'type' => $complaint->type,
             'description' => $complaint->description,
             'status' => $complaint->status,
-            'evidence_photo_url' => $complaint->evidence_photo_url ? Storage::url($complaint->evidence_photo_url) : null,
+            'photos' => $complaint->photos->map(function ($photo) {
+                return [
+                    'id' => $photo->id,
+                    'url' => Storage::url($photo->photo_url),
+                    'order' => $photo->order,
+                ];
+            }),
             'service_account' => $complaint->serviceAccount ? [
                 'id' => $complaint->serviceAccount->id,
                 'name' => $complaint->serviceAccount->name,
@@ -139,7 +159,7 @@ class ComplaintController extends Controller
     {
         $user = $request->user();
 
-        $complaint = Complaint::with(['serviceAccount.area', 'assignee'])
+        $complaint = Complaint::with(['serviceAccount.area', 'assignee', 'photos'])
             ->where('user_id', $user->id)
             ->find($id);
 
@@ -153,7 +173,13 @@ class ComplaintController extends Controller
                 'type' => $complaint->type,
                 'description' => $complaint->description,
                 'status' => $complaint->status,
-                'evidence_photo_url' => $complaint->evidence_photo_url ? Storage::url($complaint->evidence_photo_url) : null,
+                'photos' => $complaint->photos->map(function ($photo) {
+                    return [
+                        'id' => $photo->id,
+                        'url' => Storage::url($photo->photo_url),
+                        'order' => $photo->order,
+                    ];
+                }),
                 'service_account' => $complaint->serviceAccount ? [
                     'id' => $complaint->serviceAccount->id,
                     'name' => $complaint->serviceAccount->name,
@@ -195,7 +221,10 @@ class ComplaintController extends Controller
         $validator = Validator::make($request->all(), [
             'type' => 'sometimes|string|max:100',
             'description' => 'sometimes|string|max:1000',
-            'evidence_photo' => 'nullable|image|max:5120',
+            'evidence_photos' => 'nullable|array|max:5', // Max 5 photos
+            'evidence_photos.*' => 'image|max:5120',
+            'delete_photo_ids' => 'nullable|array',
+            'delete_photo_ids.*' => 'integer|exists:complaint_photos,id',
         ]);
 
         if ($validator->fails()) {
@@ -212,26 +241,40 @@ class ComplaintController extends Controller
             $data['description'] = $request->description;
         }
 
-        // Handle photo upload
-        if ($request->hasFile('evidence_photo')) {
-            // Delete old photo if exists
-            if ($complaint->evidence_photo_url && Storage::disk('public')->exists($complaint->evidence_photo_url)) {
-                Storage::disk('public')->delete($complaint->evidence_photo_url);
-            }
+        $complaint->update($data);
 
-            $file = $request->file('evidence_photo');
-            $path = $file->store('complaints', 'public');
-            $data['evidence_photo_url'] = $path;
+        // Handle photo deletion
+        if ($request->has('delete_photo_ids') && is_array($request->delete_photo_ids)) {
+            $complaint->photos()->whereIn('id', $request->delete_photo_ids)->delete();
         }
 
-        $complaint->update($data);
+        // Handle new photo uploads
+        if ($request->hasFile('evidence_photos')) {
+            $maxOrder = $complaint->photos()->max('order') ?? -1;
+            foreach ($request->file('evidence_photos') as $index => $file) {
+                $path = $file->store('complaints', 'public');
+                $complaint->photos()->create([
+                    'photo_url' => $path,
+                    'order' => $maxOrder + $index + 1,
+                ]);
+            }
+        }
+
+        // Reload complaint with photos
+        $complaint->load('photos');
 
         return $this->ok([
             'id' => $complaint->id,
             'type' => $complaint->type,
             'description' => $complaint->description,
             'status' => $complaint->status,
-            'evidence_photo_url' => $complaint->evidence_photo_url ? Storage::url($complaint->evidence_photo_url) : null,
+            'photos' => $complaint->photos->map(function ($photo) {
+                return [
+                    'id' => $photo->id,
+                    'url' => Storage::url($photo->photo_url),
+                    'order' => $photo->order,
+                ];
+            }),
             'updated_at' => $complaint->updated_at?->toIso8601String(),
         ], 'Complaint updated successfully.');
     }

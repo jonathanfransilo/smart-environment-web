@@ -66,4 +66,20 @@ class User extends Authenticatable
     {
         return $this->hasManyThrough(Invoice::class, ServiceAccount::class);
     }
+
+    /**
+     * Get complaints created by this user
+     */
+    public function complaints()
+    {
+        return $this->hasMany(Complaint::class);
+    }
+
+    /**
+     * Get complaints assigned to this user (as assignee)
+     */
+    public function assignedComplaints()
+    {
+        return $this->hasMany(Complaint::class, 'assignee_id');
+    }
 }
