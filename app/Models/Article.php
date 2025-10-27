@@ -19,7 +19,7 @@ class Article extends Model
         'summary',
         'content',
         'featured_image',
-        'author_id',
+        'author',
         'published_at',
         'status',
     ];
@@ -54,9 +54,16 @@ class Article extends Model
         return asset('storage/' . $this->featured_image);
     }
 
-    public function author()
+    /**
+     * Get estimated reading time in minutes.
+     *
+     * @return int
+     */
+    public function getEstimatedReadingTimeAttribute()
     {
-        return $this->belongsTo(User::class, 'author_id');
+        $wordCount = str_word_count(strip_tags($this->content));
+        $minutes = ceil($wordCount / 200); // Assuming 200 words per minute
+        return max(1, $minutes);
     }
 
     public static function generateUniqueSlug(?string $value, ?int $ignoreId = null): string

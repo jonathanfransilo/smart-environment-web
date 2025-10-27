@@ -14,7 +14,16 @@
           <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Edit Artikel</h2>
           <p class="text-sm text-gray-500 mt-1">Perbarui konten artikel berikut dan atur status publikasinya.</p>
         </div>
-        <x-button as="a" href="{{ route('admin.articles.index') }}" variant="secondary" size="sm">Kembali</x-button>
+        <div class="flex gap-2">
+          <x-button as="a" href="{{ route('admin.articles.preview', $article) }}" variant="secondary" size="sm">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+            </svg>
+            Preview
+          </x-button>
+          <x-button as="a" href="{{ route('admin.articles.index') }}" variant="secondary" size="sm">Kembali</x-button>
+        </div>
       </div>
 
       @include('partials.flash')
@@ -24,8 +33,28 @@
         @method('PUT')
         <x-form.input name="title" label="Judul" required>{{ old('title', $article->title) }}</x-form.input>
         <x-form.input name="slug" label="Slug (opsional)" help="Biarkan kosong untuk dibuat otomatis.">{{ old('slug', $article->slug) }}</x-form.input>
-        <x-form.textarea name="summary" label="Ringkasan" rows="3" help="Opsional, maksimal beberapa kalimat.">{{ old('summary', $article->summary) }}</x-form.textarea>
-        <x-form.textarea name="content" label="Konten" rows="10" required>{{ old('content', $article->content) }}</x-form.textarea>
+        
+        <x-form.input 
+          name="author" 
+          label="Penulis" 
+          placeholder="Masukkan nama penulis..."
+          help="Nama penulis artikel."
+        >{{ old('author', $article->author) }}</x-form.input>
+        
+        <x-form.richtext 
+          name="summary" 
+          label="Ringkasan" 
+          editorType="summary"
+          placeholder="Tulis ringkasan artikel (opsional)..."
+          help="Opsional, maksimal beberapa kalimat."
+        >{{ old('summary', $article->summary) }}</x-form.richtext>
+        <x-form.richtext 
+          name="content" 
+          label="Konten" 
+          editorType="full"
+          placeholder="Tulis konten artikel di sini..."
+          required
+        >{{ old('content', $article->content) }}</x-form.richtext>
 
         <div x-data="{ preview: null, currentImage: {{ $article->featured_image ? 'true' : 'false' }}, removeImage: false }">
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Gambar Utama</label>

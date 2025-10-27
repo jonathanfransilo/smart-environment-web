@@ -20,8 +20,28 @@
         @csrf
         <x-form.input name="title" label="Judul" required>{{ old('title') }}</x-form.input>
         <x-form.input name="slug" label="Slug (opsional)" help="Biarkan kosong untuk dibuat otomatis.">{{ old('slug') }}</x-form.input>
-        <x-form.textarea name="summary" label="Ringkasan" rows="3" help="Opsional, maksimal beberapa kalimat.">{{ old('summary') }}</x-form.textarea>
-        <x-form.textarea name="content" label="Konten" rows="10" required>{{ old('content') }}</x-form.textarea>
+        
+        <x-form.input 
+          name="author" 
+          label="Penulis" 
+          placeholder="Masukkan nama penulis..."
+          help="Biarkan kosong untuk menggunakan nama Anda sebagai penulis."
+        >{{ old('author', auth()->user()->name) }}</x-form.input>
+        
+        <x-form.richtext 
+          name="summary" 
+          label="Ringkasan" 
+          editorType="summary"
+          placeholder="Tulis ringkasan artikel (opsional)..."
+          help="Opsional, maksimal beberapa kalimat."
+        >{{ old('summary') }}</x-form.richtext>
+        <x-form.richtext 
+          name="content" 
+          label="Konten" 
+          editorType="full"
+          placeholder="Tulis konten artikel di sini..."
+          required
+        >{{ old('content') }}</x-form.richtext>
 
         <div x-data="{ preview: null }">
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Gambar Utama (opsional)</label>

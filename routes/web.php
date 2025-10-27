@@ -109,7 +109,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/settings', [\App\Http\Controllers\Admin\AppSettingsController::class, 'store'])->name('admin.settings.store');
 
     // Content & Logs
-    Route::resource('articles', \App\Http\Controllers\Admin\ArticleController::class, ['as' => 'admin'])->except(['show']);
+        // Articles
+    Route::get('/articles/{article}/preview', [\App\Http\Controllers\Admin\ArticleController::class, 'preview'])->name('admin.articles.preview');
+    Route::resource('articles', \App\Http\Controllers\Admin\ArticleController::class, ['as' => 'admin']);
     Route::get('/audit-logs', fn() => View::make('admin.audit_logs.index'))->name('admin.audit_logs.index');
     });
 });

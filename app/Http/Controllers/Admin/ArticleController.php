@@ -16,7 +16,7 @@ class ArticleController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Article::query()->with('author')->latest('published_at')->latest();
+        $query = Article::query()->latest('published_at')->latest();
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where('title', 'like', "%{$search}%");
@@ -51,6 +51,7 @@ class ArticleController extends Controller
             'status' => ['nullable', Rule::in(Article::STATUSES)],
             'published_at' => ['nullable', 'date'],
             'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'author' => ['nullable', 'string', 'max:255'],
         ]);
 
         $data['status'] = $data['status'] ?? 'draft';
@@ -61,7 +62,9 @@ class ArticleController extends Controller
             $data['published_at'] = now();
         }
 
-        $data['author_id'] = Auth::id();
+        if (empty($data['author'])) {
+            $data['author'] = Auth::user()->name;
+        }
 
         // Handle image upload
         if ($request->hasFile('featured_image')) {
@@ -91,6 +94,7 @@ class ArticleController extends Controller
             'published_at' => ['nullable', 'date'],
             'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
+            'author' => ['nullable', 'string', 'max:255'],
         ]);
 
         if (array_key_exists('status', $data)) {
@@ -128,8 +132,8 @@ class ArticleController extends Controller
         }
 
         $article->fill($data);
-        if (! $article->author_id) {
-            $article->author_id = Auth::id();
+        if (empty($article->author)) {
+            $article->author = Auth::user()->name;
         }
         $article->save();
 
@@ -143,9 +147,14 @@ class ArticleController extends Controller
         return redirect()->route('admin.articles.index')->with('success', 'Artikel berhasil dihapus.');
     }
 
-    public function show(Article $article): RedirectResponse
+    public function show(Article $article): View
     {
-        return redirect()->route('admin.articles.edit', $article);
+        return view('admin.articles.preview', compact('article'));
+    }
+
+    public function preview(Article $article): View
+    {
+        return view('admin.articles.preview', compact('article'));
     }
 
     private function statusOptions(): array

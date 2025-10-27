@@ -60,7 +60,9 @@
             <x-table.cell class="align-top">
               <span class="block text-base font-semibold text-gray-900 dark:text-white">{{ $article->title }}</span>
               @if($article->summary)
-                <span class="mt-1 block text-sm text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Str::limit($article->summary, 120) }}</span>
+                <div class="mt-1 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
+                  {!! \Illuminate\Support\Str::limit(strip_tags($article->summary), 120) !!}
+                </div>
               @endif
               <span class="mt-1 block text-xs text-gray-400">Slug: {{ $article->slug }}</span>
             </x-table.cell>
@@ -75,9 +77,15 @@
                 <span class="block text-xs text-gray-400">Publikasi: {{ $article->published_at->translatedFormat('d M Y H:i') }}</span>
               @endif
             </x-table.cell>
-            <x-table.cell muted>{{ $article->author->name ?? '—' }}</x-table.cell>
+            <x-table.cell muted>{{ $article->author ?? '—' }}</x-table.cell>
             <x-table.cell class="text-right" muted>
               <div class="flex justify-end gap-2">
+                <x-button as="a" href="{{ route('admin.articles.preview', $article) }}" variant="secondary" size="sm" title="Preview">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                  </svg>
+                </x-button>
                 <x-button as="a" href="{{ route('admin.articles.edit', $article) }}" variant="secondary" size="sm">Edit</x-button>
                 <form action="{{ route('admin.articles.destroy', $article) }}" method="POST" onsubmit="return confirm('Hapus artikel ini?')">
                   @csrf

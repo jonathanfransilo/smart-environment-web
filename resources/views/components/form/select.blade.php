@@ -4,6 +4,7 @@
   'required' => false,
   'options' => [], // [['value'=>'','label'=>'']]
   'placeholder' => null,
+  'help' => null,
 ])
 @php
   $base = 'w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 pr-10 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300';
@@ -22,6 +23,9 @@
     @endforeach
     {{ $slot }}
   </select>
+  @if($help)
+    <p class="mt-1 text-xs text-gray-500">{{ $help }}</p>
+  @endif
   @error($name)
     <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
   @enderror
