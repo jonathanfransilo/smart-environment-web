@@ -52,7 +52,7 @@ class AdminFeatureMenuSeeder extends Seeder
         $this->child($tugas, 'Workload Collector', 'admin/collectors/workload', '', 2);
 
     $komplain = $this->child($root, 'Komplain', '#', 'fas fa-exclamation-triangle', 14);
-        $this->child($komplain, 'Inbox Komplain', 'admin/complaints', '', 1);
+        $this->child($komplain, 'Komplain', 'admin/complaints', '', 1);
 
     $operasional = $this->child($root, 'Operasional', '#', 'fas fa-truck', 15);
         $this->child($operasional, 'Monitor Pengambilan', 'admin/pickups/monitor', '', 1);

@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Complaint;
+use App\Models\ComplaintPhoto;
+use App\Models\User;
+use App\Models\ServiceAccount;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class ComplaintController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Complaint::with(['user', 'serviceAccount', 'assignee', 'photos'])
+            ->latest();
+
+        // Filter by status
+        if ($status = $request->input('status')) {
+            $query->where('status', $status);
+        }
+
+        // Filter by type
+        if ($type = $request->input('type')) {
+            $query->where('type', $type);
+        }
+
+        // Search
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('description', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($q) use ($search) {
+                      $q->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $complaints = $query->paginate(15)->withQueryString();
+
+        // Get filter options
+        $statusOptions = $this->getStatusOptions();
+        $typeOptions = $this->getTypeOptions();
+
+        return view('admin.complaints.index', compact('complaints', 'statusOptions', 'typeOptions'));
+    }
+
+    public function create()
+    {
+        $users = User::orderBy('name')->get();
+        $serviceAccounts = ServiceAccount::with('area')->orderBy('account_number')->get();
+        // Only get users with collector role
+        $assignees = User::role('collector')->orderBy('name')->get();
+        
+        $statusOptions = $this->getStatusOptions();
+        $typeOptions = $this->getTypeOptions();
+
+        return view('admin.complaints.create', compact('users', 'serviceAccounts', 'assignees', 'statusOptions', 'typeOptions'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'service_account_id' => ['nullable', 'exists:service_accounts,id'],
+            'assignee_id' => ['nullable', 'exists:users,id'],
+            'type' => ['required', 'string', 'max:100'],
+            'description' => ['required', 'string'],
+            'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
+            'photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
+        ]);
+
+        $complaint = Complaint::create($data);
+
+        // Handle photo uploads
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $index => $photo) {
+                $path = $photo->store('complaints', 'public');
+                
+                ComplaintPhoto::create([
+                    'complaint_id' => $complaint->id,
+                    'photo_url' => $path,
+                    'order' => $index + 1,
+                ]);
+            }
+        }
+
+        return redirect()->route('admin.complaints.index')
+            ->with('success', 'Pengaduan berhasil ditambahkan.');
+    }
+
+    public function show(Complaint $complaint)
+    {
+        $complaint->load(['user', 'serviceAccount', 'assignee', 'photos']);
+        
+        return view('admin.complaints.show', compact('complaint'));
+    }
+
+    public function edit(Complaint $complaint)
+    {
+        $complaint->load('photos');
+        
+        $users = User::orderBy('name')->get();
+        $serviceAccounts = ServiceAccount::with('area')->orderBy('account_number')->get();
+        // Only get users with collector role
+        $assignees = User::role('collector')->orderBy('name')->get();
+        
+        $statusOptions = $this->getStatusOptions();
+        $typeOptions = $this->getTypeOptions();
+
+        return view('admin.complaints.edit', compact('complaint', 'users', 'serviceAccounts', 'assignees', 'statusOptions', 'typeOptions'));
+    }
+
+    public function update(Request $request, Complaint $complaint)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'service_account_id' => ['nullable', 'exists:service_accounts,id'],
+            'assignee_id' => ['nullable', 'exists:users,id'],
+            'type' => ['required', 'string', 'max:100'],
+            'description' => ['required', 'string'],
+            'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
+            'photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
+            'remove_photos' => ['nullable', 'array'],
+            'remove_photos.*' => ['exists:complaint_photos,id'],
+        ]);
+
+        // Remove selected photos
+        if ($request->has('remove_photos')) {
+            $photosToRemove = ComplaintPhoto::whereIn('id', $request->remove_photos)
+                ->where('complaint_id', $complaint->id)
+                ->get();
+            
+            foreach ($photosToRemove as $photo) {
+                if (Storage::disk('public')->exists($photo->photo_url)) {
+                    Storage::disk('public')->delete($photo->photo_url);
+                }
+                $photo->delete();
+            }
+        }
+
+        // Handle new photo uploads
+        if ($request->hasFile('photos')) {
+            $lastOrder = $complaint->photos()->max('order') ?? 0;
+            
+            foreach ($request->file('photos') as $index => $photo) {
+                $path = $photo->store('complaints', 'public');
+                
+                ComplaintPhoto::create([
+                    'complaint_id' => $complaint->id,
+                    'photo_url' => $path,
+                    'order' => $lastOrder + $index + 1,
+                ]);
+            }
+        }
+
+        $complaint->update($data);
+
+        return redirect()->route('admin.complaints.index')
+            ->with('success', 'Pengaduan berhasil diperbarui.');
+    }
+
+    public function destroy(Complaint $complaint)
+    {
+        // Photos will be deleted automatically via model boot method
+        $complaint->delete();
+
+        return redirect()->route('admin.complaints.index')
+            ->with('success', 'Pengaduan berhasil dihapus.');
+    }
+
+    private function getStatusOptions()
+    {
+        return [
+            ['value' => 'open', 'label' => 'Terbuka'],
+            ['value' => 'in_progress', 'label' => 'Dalam Proses'],
+            ['value' => 'resolved', 'label' => 'Selesai'],
+            ['value' => 'rejected', 'label' => 'Ditolak'],
+        ];
+    }
+
+    private function getTypeOptions()
+    {
+        return [
+            ['value' => 'jadwal', 'label' => 'Jadwal Pengambilan'],
+            ['value' => 'layanan', 'label' => 'Kualitas Layanan'],
+            ['value' => 'petugas', 'label' => 'Petugas'],
+            ['value' => 'sampah', 'label' => 'Pengelolaan Sampah'],
+            ['value' => 'tagihan', 'label' => 'Tagihan'],
+            ['value' => 'lainnya', 'label' => 'Lainnya'],
+        ];
+    }
+}

@@ -77,7 +77,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/collectors/workload', fn() => View::make('admin.notifications.index', ['title' => 'Workload Collector']))->name('admin.collectors.workload');
 
     // Complaints
-    Route::get('/complaints', fn() => View::make('admin.complaints.index'))->name('admin.complaints.index');
+    Route::resource('complaints', \App\Http\Controllers\Admin\ComplaintController::class, ['as' => 'admin']);
 
     // Pickup Monitoring (Schedule-based)
     Route::get('/pickups/monitor', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'index'])->name('admin.pickups.monitor');

@@ -35,7 +35,12 @@ class UserController extends Controller
      */
     public function create()
     {
-        $roles = Role::all();
+        $roles = Role::all()->map(function($role) {
+            return [
+                'value' => $role->name,
+                'label' => $role->name . ' (' . $role->guard_name . ')'
+            ];
+        });
         return view('admin.users.create', compact('roles'));
     }
 
@@ -99,7 +104,12 @@ class UserController extends Controller
      */
     public function edit($id)
     {
-        $roles = Role::all();
+        $roles = Role::all()->map(function($role) {
+            return [
+                'value' => $role->name,
+                'label' => $role->name . ' (' . $role->guard_name . ')'
+            ];
+        });
         $user = User::findOrFail($id);
         return view('admin.users.edit', compact('user', 'roles'));
     }
