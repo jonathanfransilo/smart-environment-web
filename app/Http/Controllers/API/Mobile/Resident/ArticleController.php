@@ -19,8 +19,7 @@ class ArticleController extends Controller
         $query = Article::query()
             ->where('status', 'published')
             ->whereNotNull('published_at')
-            ->where('published_at', '<=', now())
-            ->with('author:id,name');
+            ->where('published_at', '<=', now());
 
         // Search by title or content
         if ($search = $request->input('search')) {
@@ -47,13 +46,11 @@ class ArticleController extends Controller
                 'id' => $article->id,
                 'title' => $article->title,
                 'slug' => $article->slug,
-                'summary' => $article->summary,
+                'summary' => strip_tags($article->summary),
                 'featured_image_url' => $article->featured_image_url,
-                'author' => [
-                    'id' => $article->author->id,
-                    'name' => $article->author->name,
-                ],
+                'author' => $article->author,
                 'published_at' => $article->published_at?->toIso8601String(),
+                'estimated_reading_time' => $article->estimated_reading_time,
             ];
         });
 
@@ -78,7 +75,6 @@ class ArticleController extends Controller
             ->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
-            ->with('author:id,name,email')
             ->where(function ($q) use ($id) {
                 $q->where('id', $id)
                   ->orWhere('slug', $id);
@@ -97,14 +93,11 @@ class ArticleController extends Controller
                 'summary' => $article->summary,
                 'content' => $article->content,
                 'featured_image_url' => $article->featured_image_url,
-                'author' => [
-                    'id' => $article->author->id,
-                    'name' => $article->author->name,
-                    'email' => $article->author->email,
-                ],
+                'author' => $article->author,
                 'published_at' => $article->published_at?->toIso8601String(),
                 'created_at' => $article->created_at?->toIso8601String(),
                 'updated_at' => $article->updated_at?->toIso8601String(),
+                'estimated_reading_time' => $article->estimated_reading_time,
             ],
         ]);
     }
@@ -120,7 +113,6 @@ class ArticleController extends Controller
             ->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
-            ->with('author:id,name')
             ->orderByDesc('published_at')
             ->limit($limit)
             ->get()
@@ -129,13 +121,11 @@ class ArticleController extends Controller
                     'id' => $article->id,
                     'title' => $article->title,
                     'slug' => $article->slug,
-                    'summary' => $article->summary,
+                    'summary' => strip_tags($article->summary),
                     'featured_image_url' => $article->featured_image_url,
-                    'author' => [
-                        'id' => $article->author->id,
-                        'name' => $article->author->name,
-                    ],
+                    'author' => $article->author,
                     'published_at' => $article->published_at?->toIso8601String(),
+                    'estimated_reading_time' => $article->estimated_reading_time,
                 ];
             });
 
