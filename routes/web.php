@@ -78,6 +78,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // Complaints
     Route::resource('complaints', \App\Http\Controllers\Admin\ComplaintController::class, ['as' => 'admin']);
+    Route::post('complaints/{complaint}/assign-collector', [\App\Http\Controllers\Admin\ComplaintController::class, 'assignCollector'])->name('admin.complaints.assign-collector');
+    Route::post('complaints/{complaint}/update-status', [\App\Http\Controllers\Admin\ComplaintController::class, 'updateStatus'])->name('admin.complaints.update-status');
 
     // Pickup Monitoring (Schedule-based)
     Route::get('/pickups/monitor', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'index'])->name('admin.pickups.monitor');

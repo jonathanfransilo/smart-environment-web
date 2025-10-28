@@ -31,6 +31,7 @@ use App\Http\Controllers\API\Mobile\Collector\DashboardController as CollectorDa
 use App\Http\Controllers\API\Mobile\Collector\ScheduleController as CollectorScheduleController;
 use App\Http\Controllers\API\Mobile\Collector\DeliveryController as CollectorDeliveryController;
 use App\Http\Controllers\API\Mobile\Collector\PickupController as CollectorPickupController;
+use App\Http\Controllers\API\Mobile\Collector\ComplaintController as CollectorComplaintController;
 
 // Mobile Resident Controllers
 use App\Http\Controllers\API\Mobile\Resident\WasteDeliveryController as ResidentWasteDeliveryController;
@@ -89,6 +90,12 @@ Route::prefix('v1')->group(function () {
 
                 // Waste Items with Pricing
                 Route::get('/waste-items', [CollectorPickupController::class, 'wasteItems']);
+
+                // Complaints assigned to collector
+                Route::get('/complaints', [CollectorComplaintController::class, 'index']);
+                Route::get('/complaints/statistics', [CollectorComplaintController::class, 'statistics']);
+                Route::get('/complaints/{id}', [CollectorComplaintController::class, 'show']);
+                Route::post('/complaints/{id}/update-status', [CollectorComplaintController::class, 'updateStatus']);
             });
 
             // Resident-specific routes

@@ -43,8 +43,11 @@ class ComplaintController extends Controller
         // Get filter options
         $statusOptions = $this->getStatusOptions();
         $typeOptions = $this->getTypeOptions();
+        
+        // Get collectors for assignment dropdown
+        $collectors = User::role('collector')->orderBy('name')->get();
 
-        return view('admin.complaints.index', compact('complaints', 'statusOptions', 'typeOptions'));
+        return view('admin.complaints.index', compact('complaints', 'statusOptions', 'typeOptions', 'collectors'));
     }
 
     public function create()
@@ -169,6 +172,46 @@ class ComplaintController extends Controller
 
         return redirect()->route('admin.complaints.index')
             ->with('success', 'Pengaduan berhasil dihapus.');
+    }
+
+    /**
+     * Assign collector to complaint
+     */
+    public function assignCollector(Request $request, Complaint $complaint)
+    {
+        $request->validate([
+            'assignee_id' => 'required|exists:users,id',
+        ]);
+
+        // Verify the assignee is a collector
+        $collector = User::role('collector')->find($request->assignee_id);
+        
+        if (!$collector) {
+            return back()->with('error', 'User yang dipilih bukan collector.');
+        }
+
+        $complaint->update([
+            'assignee_id' => $request->assignee_id,
+            'status' => 'in_progress', // Auto change status to in_progress when assigned
+        ]);
+
+        return back()->with('success', 'Kolektor berhasil ditugaskan.');
+    }
+
+    /**
+     * Update complaint status
+     */
+    public function updateStatus(Request $request, Complaint $complaint)
+    {
+        $request->validate([
+            'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
+        ]);
+
+        $complaint->update([
+            'status' => $request->status,
+        ]);
+
+        return back()->with('success', 'Status pengaduan berhasil diperbarui.');
     }
 
     private function getStatusOptions()
