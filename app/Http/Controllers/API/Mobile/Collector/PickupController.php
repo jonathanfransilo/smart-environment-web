@@ -347,7 +347,7 @@ class PickupController extends Controller
                     'total_amount' => $totalAmount,
                     'invoice_id' => $invoice->id,
                     'invoice_number' => $invoice->invoice_number,
-                    'photo_url' => $delivery->photo_url ? url($delivery->photo_url) : null,
+                    'photo_url' => $delivery->photo_url ? Storage::url($delivery->photo_url) : null,
                 ],
             ]);
 
