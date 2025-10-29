@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WasteDelivery;
 use App\Models\ServiceAccount;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 
 class PickupController extends Controller
@@ -128,7 +129,7 @@ class PickupController extends Controller
                 'status' => $delivery->status,
                 'confirmation_status' => $delivery->confirmation_status,
                 'total_amount' => $delivery->total_amount,
-                'photo_url' => $delivery->photo_url ? url($delivery->photo_url) : null,
+                'photo_url' => $delivery->photo_url ? Storage::url($delivery->photo_url) : null,
                 'collector_notes' => $delivery->collector_notes,
 
                 'waste_items' => $delivery->wasteDeliveryItems->map(function($item) {
@@ -211,7 +212,7 @@ class PickupController extends Controller
                 'collector_notes' => $delivery->collector_notes,
 
                 'total_amount' => $delivery->total_amount,
-                'photo_url' => $delivery->photo_url ? url($delivery->photo_url) : null,
+                'photo_url' => $delivery->photo_url ? Storage::url($delivery->photo_url) : null,
 
                 'waste_items' => $delivery->wasteDeliveryItems->map(function($item) {
                     return [
