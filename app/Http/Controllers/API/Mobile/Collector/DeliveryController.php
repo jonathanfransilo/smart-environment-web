@@ -39,7 +39,7 @@ class DeliveryController extends Controller
             return $this->error('Delivery not found.', 404);
         }
 
-        // Verify collector is assigned to this area
+        // Verify collector is assigned to this area (with optional RW check)
         $hasAssignment = DB::table('collector_assignments as ca')
             ->join('schedules as s', 'ca.schedule_id', '=', 's.id')
             ->join('service_accounts as sa', 's.area_id', '=', 'sa.area_id')
@@ -49,6 +49,11 @@ class DeliveryController extends Controller
             ->where(function ($q) {
                 $q->whereNull('ca.end_date')
                   ->orWhere('ca.end_date', '>=', now());
+            })
+            ->where(function ($q) {
+                // If RW is assigned, check if service account's RW matches
+                $q->whereNull('ca.rw_id')
+                  ->orWhereRaw('ca.rw_id = sa.rw_id');
             })
             ->exists();
 
@@ -104,6 +109,7 @@ class DeliveryController extends Controller
 
         $delivery = WasteDelivery::with([
             'serviceAccount.area.parent',
+            'serviceAccount.rw',
             'wasteDeliveryItems.waste',
             'wasteDeliveryItems.pocketSize'
         ])->find($id);
@@ -132,6 +138,10 @@ class DeliveryController extends Controller
                         'id' => $delivery->serviceAccount->area->parent->id,
                         'name' => $delivery->serviceAccount->area->parent->name,
                     ] : null,
+                ] : null,
+                'rw' => $delivery->serviceAccount->rw ? [
+                    'id' => $delivery->serviceAccount->rw->id,
+                    'name' => $delivery->serviceAccount->rw->name,
                 ] : null,
             ],
             'items' => $delivery->wasteDeliveryItems->map(function ($item) {

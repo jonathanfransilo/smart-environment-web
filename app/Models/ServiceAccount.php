@@ -13,6 +13,7 @@ class ServiceAccount extends Model
     protected $fillable = [
         'user_id',
         'area_id',
+        'rw_id',
         'name',
         'contact_phone',
         'address',
@@ -35,6 +36,11 @@ class ServiceAccount extends Model
     public function area()
     {
         return $this->belongsTo(Area::class);
+    }
+
+    public function rw()
+    {
+        return $this->belongsTo(Rw::class);
     }
 
     public function schedules()

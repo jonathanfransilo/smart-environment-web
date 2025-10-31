@@ -30,4 +30,9 @@ class Area extends Model
     {
         return $this->hasMany(ServiceAccount::class);
     }
+
+    public function rws()
+    {
+        return $this->hasMany(Rw::class, 'kelurahan_id');
+    }
 }

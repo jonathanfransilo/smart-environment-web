@@ -22,7 +22,7 @@ class ServiceAccountController extends Controller
     public function index(Request $request)
     {
         $query = ServiceAccount::query()
-            ->with(['user', 'area']);
+            ->with(['user', 'area', 'rw']);
 
         // Search filter
         if ($request->filled('search')) {
@@ -41,6 +41,11 @@ class ServiceAccountController extends Controller
         // Area filter
         if ($request->filled('area_id')) {
             $query->where('area_id', $request->input('area_id'));
+        }
+
+        // RW filter
+        if ($request->filled('rw_id')) {
+            $query->where('rw_id', $request->input('rw_id'));
         }
 
         $serviceAccounts = $query->orderBy('created_at', 'desc')->paginate(15);
@@ -62,6 +67,7 @@ class ServiceAccountController extends Controller
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|exists:users,id',
             'area_id' => 'required|exists:areas,id',
+            'rw_id' => 'nullable|exists:rws,id',
             'name' => 'required|string|max:255',
             'contact_phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
@@ -103,6 +109,7 @@ class ServiceAccountController extends Controller
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|exists:users,id',
             'area_id' => 'required|exists:areas,id',
+            'rw_id' => 'nullable|exists:rws,id',
             'name' => 'required|string|max:255',
             'contact_phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',

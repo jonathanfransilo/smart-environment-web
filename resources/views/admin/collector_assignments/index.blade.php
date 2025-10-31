@@ -98,6 +98,9 @@
             <x-table.cell class="align-top">
               @if($assignment->schedule && $assignment->schedule->area)
                 <span class="block text-base font-semibold text-gray-900 dark:text-white">{{ $assignment->schedule->area->name }}</span>
+                @if($assignment->rw)
+                  <span class="mt-1 block text-xs font-medium text-blue-600 dark:text-blue-400">{{ $assignment->rw->name }}</span>
+                @endif
                 @if($assignment->schedule->area->parent)
                   <span class="mt-1 block text-xs text-gray-400">{{ $assignment->schedule->area->parent->name }}</span>
                 @endif

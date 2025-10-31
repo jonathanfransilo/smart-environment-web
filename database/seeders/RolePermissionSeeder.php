@@ -29,6 +29,8 @@ class RolePermissionSeeder extends Seeder
             'read_permission', 'create_permission', 'update_permission', 'delete_permission',
             // Areas
             'read_area', 'create_area', 'update_area', 'delete_area',
+            // RWs
+            'read_rw', 'create_rw', 'update_rw', 'delete_rw',
             // Schedules
             'read_schedule', 'create_schedule', 'update_schedule', 'delete_schedule',
             // Service Accounts

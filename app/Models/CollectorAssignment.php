@@ -9,7 +9,7 @@ class CollectorAssignment extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id','schedule_id','start_date','end_date'];
+    protected $fillable = ['user_id','schedule_id','rw_id','start_date','end_date'];
 
     protected $casts = [
         'start_date' => 'date',
@@ -24,6 +24,11 @@ class CollectorAssignment extends Model
     public function schedule()
     {
         return $this->belongsTo(Schedule::class);
+    }
+
+    public function rw()
+    {
+        return $this->belongsTo(Rw::class);
     }
 
     // Helper untuk akses area melalui schedule

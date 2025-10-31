@@ -54,7 +54,7 @@
               name="area_id_select"
               class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 pr-10 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
               x-model="areaId"
-              @change="loadSchedules()"
+              @change="loadRws(); loadSchedules();"
               :disabled="!kecamatanId || kelurahans.length === 0"
             >
               <option value="">Pilih Kelurahan</option>
@@ -62,6 +62,33 @@
                 <option :value="kelurahan.id" x-text="kelurahan.name"></option>
               </template>
             </select>
+          </div>
+
+          <!-- RW (Optional) -->
+          <div>
+            <label for="rw_id" class="mb-1.5 block text-sm font-medium text-black dark:text-white">
+              RW (Rukun Warga) <span class="text-gray-400 text-xs font-normal">- Opsional</span>
+            </label>
+            <select
+              id="rw_id"
+              name="rw_id"
+              class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 pr-10 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+              x-model="rwId"
+              :disabled="!areaId || rws.length === 0"
+            >
+              <option value="">Semua RW (tidak spesifik)</option>
+              <template x-for="rw in rws" :key="rw.id">
+                <option :value="rw.id" x-text="rw.name"></option>
+              </template>
+            </select>
+            @error('rw_id')
+              <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+            <p class="mt-1.5 text-xs text-gray-500">
+              <template x-if="!areaId">Pilih kelurahan terlebih dahulu untuk melihat RW</template>
+              <template x-if="areaId && rws.length === 0">Memuat data RW...</template>
+              <template x-if="areaId && rws.length > 0">Kosongkan jika collector menangani semua RW dalam kelurahan ini</template>
+            </p>
           </div>
 
           <!-- Jadwal -->
@@ -164,13 +191,17 @@
     return {
       kecamatanId: '',
       areaId: '',
+      rwId: '',
       scheduleId: '',
       kelurahans: [],
+      rws: [],
       schedules: [],
 
       async loadKelurahans() {
         this.kelurahans = [];
         this.areaId = '';
+        this.rws = [];
+        this.rwId = '';
         this.schedules = [];
         this.scheduleId = '';
 
@@ -181,6 +212,26 @@
           this.kelurahans = await response.json();
         } catch (error) {
           console.error('Error loading kelurahans:', error);
+        }
+      },
+
+      async loadRws() {
+        this.rws = [];
+        this.rwId = '';
+
+        if (!this.areaId) return;
+
+        try {
+          const response = await fetch(`/api/v1/rws?kelurahan_id=${this.areaId}`, {
+            headers: {
+              'Authorization': 'Bearer {{ auth()->user()?->createToken("temp")->plainTextToken ?? "" }}',
+              'Accept': 'application/json'
+            }
+          });
+          const data = await response.json();
+          this.rws = data.data || [];
+        } catch (error) {
+          console.error('Error loading RWs:', error);
         }
       },
 

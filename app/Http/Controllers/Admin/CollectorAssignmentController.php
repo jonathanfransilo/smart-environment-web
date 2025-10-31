@@ -16,7 +16,7 @@ class CollectorAssignmentController extends Controller
     public function index(Request $request): View
     {
         $query = CollectorAssignment::query()
-            ->with(['user', 'schedule.area', 'schedule.area.parent'])
+            ->with(['user', 'schedule.area', 'schedule.area.parent', 'rw.kelurahan'])
             ->orderBy('start_date', 'desc');
 
         // Filter by collector
@@ -112,6 +112,7 @@ class CollectorAssignmentController extends Controller
         $data = $request->validate([
             'user_id' => ['required', 'exists:users,id'],
             'schedule_id' => ['required', 'exists:schedules,id'],
+            'rw_id' => ['nullable', 'exists:rws,id'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);
@@ -179,6 +180,7 @@ class CollectorAssignmentController extends Controller
         $data = $request->validate([
             'user_id' => ['sometimes', 'exists:users,id'],
             'schedule_id' => ['sometimes', 'exists:schedules,id'],
+            'rw_id' => ['nullable', 'exists:rws,id'],
             'start_date' => ['sometimes', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);

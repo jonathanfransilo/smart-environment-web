@@ -44,11 +44,11 @@
           <!-- Area -->
           <div>
             <label for="area_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Area <span class="text-red-500">*</span>
+              Area (Kelurahan) <span class="text-red-500">*</span>
             </label>
             <select name="area_id" id="area_id" required
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('area_id') border-red-500 @enderror">
-              <option value="">Pilih Area</option>
+              <option value="">Pilih Kelurahan</option>
               @foreach($areas as $area)
                 <option value="{{ $area->id }}" {{ old('area_id') == $area->id ? 'selected' : '' }}>
                   {{ $area->name }}
@@ -58,6 +58,21 @@
             @error('area_id')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
+          </div>
+
+          <!-- RW -->
+          <div>
+            <label for="rw_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              RW (Opsional)
+            </label>
+            <select name="rw_id" id="rw_id"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw_id') border-red-500 @enderror">
+              <option value="">Pilih RW (jika ada)</option>
+            </select>
+            @error('rw_id')
+              <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+            @enderror
+            <p class="mt-1 text-xs text-gray-500">RW akan dimuat setelah memilih area</p>
           </div>
 
           <!-- Nama -->
@@ -164,4 +179,57 @@
     </div>
   </div>
 </div>
+
+@push('scripts')
+<script>
+// Load RWs when area changes
+document.getElementById('area_id').addEventListener('change', function() {
+    const areaId = this.value;
+    const rwSelect = document.getElementById('rw_id');
+    
+    // Clear and disable
+    rwSelect.innerHTML = '<option value="">Loading...</option>';
+    rwSelect.disabled = true;
+
+    if (!areaId) {
+        rwSelect.innerHTML = '<option value="">Pilih RW (jika ada)</option>';
+        return;
+    }
+
+    // Fetch RWs via API
+    fetch(`/api/v1/rws?kelurahan_id=${areaId}`)
+        .then(response => response.json())
+        .then(data => {
+            rwSelect.innerHTML = '<option value="">Pilih RW (jika ada)</option>';
+            
+            if (data.data && data.data.items && data.data.items.length > 0) {
+                data.data.items.forEach(rw => {
+                    const option = document.createElement('option');
+                    option.value = rw.id;
+                    option.textContent = rw.name;
+                    rwSelect.appendChild(option);
+                });
+            }
+            
+            rwSelect.disabled = false;
+
+            // Restore old value if exists
+            const oldValue = '{{ old("rw_id") }}';
+            if (oldValue) {
+                rwSelect.value = oldValue;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading RWs:', error);
+            rwSelect.innerHTML = '<option value="">Error loading RWs</option>';
+            rwSelect.disabled = false;
+        });
+});
+
+// Trigger on page load if area is already selected
+@if(old('area_id'))
+    document.getElementById('area_id').dispatchEvent(new Event('change'));
+@endif
+</script>
+@endpush
 @endsection

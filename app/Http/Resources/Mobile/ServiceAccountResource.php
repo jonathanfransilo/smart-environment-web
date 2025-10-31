@@ -15,6 +15,7 @@ class ServiceAccountResource extends JsonResource
     {
     $area = $this->resource->relationLoaded('area') ? $this->area : null;
     $parentArea = $area?->parent;
+    $rw = $this->resource->relationLoaded('rw') ? $this->rw : null;
     $schedules = $this->resource->relationLoaded('schedules') ? $this->schedules : collect();
 
         $scheduleDays = $schedules->map(function ($schedule) {
@@ -56,6 +57,10 @@ class ServiceAccountResource extends JsonResource
                     'name' => $parentArea->name,
                     'level' => $parentArea->level,
                 ] : null,
+            ] : null,
+            'rw' => $rw ? [
+                'id' => $rw->id,
+                'name' => $rw->name,
             ] : null,
             'kelurahan' => $area?->name,
             'kecamatan' => $parentArea?->name,

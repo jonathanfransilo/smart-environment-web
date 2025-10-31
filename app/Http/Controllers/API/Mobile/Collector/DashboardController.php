@@ -36,7 +36,7 @@ class DashboardController extends Controller
                 $q->whereNull('end_date')
                   ->orWhere('end_date', '>=', $today);
             })
-            ->with(['schedule.area.parent'])
+            ->with(['schedule.area.parent', 'rw'])
             ->whereHas('schedule', function ($q) use ($dayOfWeek) {
                 $q->where('day_of_week', $dayOfWeek);
             })
@@ -103,6 +103,10 @@ class DashboardController extends Controller
                         'id' => $assignment->schedule->area->parent->id,
                         'name' => $assignment->schedule->area->parent->name,
                     ] : null,
+                ] : null,
+                'rw' => $assignment->rw ? [
+                    'id' => $assignment->rw->id,
+                    'name' => $assignment->rw->name,
                 ] : null,
                 'schedule' => [
                     'id' => $assignment->schedule->id,

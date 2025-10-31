@@ -73,7 +73,14 @@
                 <div class="text-xs text-gray-500">{{ $account->user->email }}</div>
               @endif
             </x-table.cell>
-            <x-table.cell muted>{{ $account->area?->name ?? '-' }}</x-table.cell>
+            <x-table.cell muted>
+              {{ $account->area?->name ?? '-' }}
+              @if($account->rw)
+                <div class="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                  {{ $account->rw->name }}
+                </div>
+              @endif
+            </x-table.cell>
             <x-table.cell muted>
               <div class="max-w-[200px] truncate" title="{{ $account->address }}">
                 {{ $account->address ?? '-' }}

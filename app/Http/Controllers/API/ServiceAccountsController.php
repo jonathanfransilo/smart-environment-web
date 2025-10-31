@@ -10,6 +10,7 @@ class ServiceAccountsController extends BaseResourceController
     protected array $rulesStore = [
         'user_id' => 'required|exists:users,id',
         'area_id' => 'required|exists:areas,id',
+        'rw_id' => 'nullable|exists:rws,id',
         'name' => 'required|string',
         'contact_phone' => 'nullable|string',
         'address' => 'required|string',
@@ -21,6 +22,7 @@ class ServiceAccountsController extends BaseResourceController
     protected array $rulesUpdate = [
         'user_id' => 'sometimes|exists:users,id',
         'area_id' => 'sometimes|exists:areas,id',
+        'rw_id' => 'nullable|exists:rws,id',
         'name' => 'sometimes|string',
         'contact_phone' => 'nullable|string',
         'address' => 'sometimes|string',
@@ -29,7 +31,8 @@ class ServiceAccountsController extends BaseResourceController
         'note' => 'nullable|string',
         'status' => 'sometimes|in:active,inactive',
     ];
-    protected array $filterable = ['name','status'];
+    protected array $filterable = ['name','status','area_id','rw_id'];
     protected array $sortable = ['id','name'];
+    protected array $relations = ['area', 'rw', 'user'];
     protected ?string $permissionPrefix = 'service_account';
 }

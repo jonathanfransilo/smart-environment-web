@@ -54,4 +54,43 @@ class AreasController extends Controller
             ]
         );
     }
+
+    /**
+     * Get RWs by kelurahan
+     * 
+     * GET /api/v1/mobile/areas/{area_id}/rws
+     * 
+     * Returns list of RWs for a specific kelurahan
+     * Used by mobile app for RW selection or filtering
+     */
+    public function rws(Request $request, int $areaId)
+    {
+        // Validate area exists and is kelurahan
+        $area = Area::where('id', $areaId)
+            ->where('level', 'Kelurahan')
+            ->firstOrFail();
+
+        $query = \App\Models\Rw::where('kelurahan_id', $areaId);
+
+        // Search by name
+        if ($search = $request->query('q')) {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $rws = $query->orderBy('name')->get()->map(function ($rw) {
+            return [
+                'id' => $rw->id,
+                'name' => $rw->name,
+                'kelurahan_id' => $rw->kelurahan_id,
+            ];
+        });
+
+        return $this->ok([
+            'kelurahan' => [
+                'id' => $area->id,
+                'name' => $area->name,
+            ],
+            'items' => $rws,
+        ]);
+    }
 }

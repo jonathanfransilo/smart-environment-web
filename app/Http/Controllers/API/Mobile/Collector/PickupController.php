@@ -38,6 +38,7 @@ class PickupController extends Controller
             $pickups = WasteDelivery::with([
                 'serviceAccount.user',
                 'serviceAccount.area',
+                'serviceAccount.rw',
                 'schedule',
                 'wasteDeliveryItems.waste',
                 'wasteDeliveryItems.pocketSize'
@@ -75,6 +76,7 @@ class PickupController extends Controller
                     'resident_name' => optional($delivery->serviceAccount->user)->name ?? 'N/A',
                     'phone_number' => $delivery->serviceAccount->contact_phone ?? optional($delivery->serviceAccount->user)->phone_number ?? 'N/A',
                     'area' => optional($delivery->serviceAccount->area)->name ?? 'N/A',
+                    'rw' => optional($delivery->serviceAccount->rw)->name,
                     'latitude' => $delivery->serviceAccount->latitude ?? 0,
                     'longitude' => $delivery->serviceAccount->longitude ?? 0,
                 ],

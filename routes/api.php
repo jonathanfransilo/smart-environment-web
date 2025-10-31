@@ -6,6 +6,7 @@ use App\Http\Controllers\API\UsersController;
 use App\Http\Controllers\API\RolesController;
 use App\Http\Controllers\API\MenusController;
 use App\Http\Controllers\API\AreasController;
+use App\Http\Controllers\API\RwsController;
 use App\Http\Controllers\API\ServiceAccountsController;
 use App\Http\Controllers\API\SchedulesController;
 use App\Http\Controllers\API\CollectorAssignmentsController;
@@ -59,6 +60,7 @@ Route::prefix('v1')->group(function () {
             // General mobile routes (for both resident & collector)
             Route::get('/dashboard', MobileDashboardController::class);
             Route::get('/areas', [MobileAreasController::class, 'index']);
+            Route::get('/areas/{area_id}/rws', [MobileAreasController::class, 'rws']);
             Route::get('/settings', MobileAppSettingsController::class);
             Route::apiResource('service-accounts', MobileServiceAccountsController::class)
                 ->parameters(['service-accounts' => 'id'])
@@ -155,6 +157,7 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('menus', MenusController::class)->parameters(['menus' => 'id']);
 
         Route::apiResource('areas', AreasController::class)->parameters(['areas' => 'id']);
+        Route::apiResource('rws', RwsController::class)->parameters(['rws' => 'id']);
         Route::apiResource('service-accounts', ServiceAccountsController::class)->parameters(['service-accounts' => 'id']);
         Route::apiResource('schedules', SchedulesController::class)->parameters(['schedules' => 'id']);
         Route::apiResource('collector-assignments', CollectorAssignmentsController::class)->parameters(['collector-assignments' => 'id']);

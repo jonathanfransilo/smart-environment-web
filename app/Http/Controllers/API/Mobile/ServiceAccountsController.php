@@ -21,6 +21,7 @@ class ServiceAccountsController extends Controller
         $query = $user->serviceAccounts()
             ->with([
                 'area.parent',
+                'rw',
                 'schedules',
                 'invoices' => fn ($q) => $q->where('status', 'not_paid'),
                 'wasteDeliveries' => fn ($q) => $q->latest('scheduled_at')->limit(1),
@@ -35,6 +36,16 @@ class ServiceAccountsController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('address', 'like', "%{$search}%");
             });
+        }
+
+        // Filter by area_id (kelurahan)
+        if ($areaId = $request->query('area_id')) {
+            $query->where('area_id', $areaId);
+        }
+
+        // Filter by rw_id
+        if ($rwId = $request->query('rw_id')) {
+            $query->where('rw_id', $rwId);
         }
 
         $perPage = min($request->integer('page.size', 10), 50);
@@ -62,11 +73,40 @@ class ServiceAccountsController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:50'],
             'area_id' => ['required', 'exists:areas,id'],
+            'rw_name' => ['nullable', 'string', 'max:50', 'regex:/^RW\s+\d{1,3}$/i'], // Format: "RW 01", "RW 1", etc
             'address' => ['required', 'string'],
             'latitude' => ['required', 'numeric', 'gte:-90', 'lte:90'],
             'longitude' => ['required', 'numeric', 'gte:-180', 'lte:180'],
             'note' => ['nullable', 'string'],
         ]);
+
+        // Auto-create RW if provided and doesn't exist
+        $rwId = null;
+        if (!empty($data['rw_name'])) {
+            $rwName = strtoupper(trim($data['rw_name'])); // Normalize: "rw 1" -> "RW 1"
+            
+            // Ensure proper format: "RW XX"
+            if (preg_match('/^RW\s+(\d+)$/i', $rwName, $matches)) {
+                $rwNumber = str_pad($matches[1], 2, '0', STR_PAD_LEFT); // "1" -> "01"
+                $rwName = "RW {$rwNumber}";
+            }
+            
+            $rw = \App\Models\Rw::firstOrCreate(
+                [
+                    'kelurahan_id' => $data['area_id'],
+                    'name' => $rwName,
+                ],
+                [
+                    'kelurahan_id' => $data['area_id'],
+                    'name' => $rwName,
+                ]
+            );
+            
+            $rwId = $rw->id;
+        }
+
+        unset($data['rw_name']); // Remove rw_name from data
+        $data['rw_id'] = $rwId; // Add rw_id instead
 
         $serviceAccount = $user->serviceAccounts()->create(array_merge($data, [
             'status' => 'active',
@@ -74,6 +114,7 @@ class ServiceAccountsController extends Controller
 
         $serviceAccount->load([
             'area.parent',
+            'rw',
             'schedules',
             'invoices' => fn ($q) => $q->where('status', 'not_paid'),
             'wasteDeliveries' => fn ($q) => $q->latest('scheduled_at')->limit(1),
@@ -97,12 +138,41 @@ class ServiceAccountsController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'contact_phone' => ['sometimes', 'nullable', 'string', 'max:50'],
             'area_id' => ['sometimes', 'exists:areas,id'],
+            'rw_name' => ['nullable', 'string', 'max:50', 'regex:/^RW\s+\d{1,3}$/i'],
             'address' => ['sometimes', 'string'],
             'latitude' => ['sometimes', 'numeric', 'gte:-90', 'lte:90'],
             'longitude' => ['sometimes', 'numeric', 'gte:-180', 'lte:180'],
             'note' => ['sometimes', 'nullable', 'string'],
             'status' => ['sometimes', 'in:active,inactive'],
         ]);
+
+        // Auto-create RW if provided and doesn't exist
+        if (isset($data['rw_name']) && !empty($data['rw_name'])) {
+            $rwName = strtoupper(trim($data['rw_name']));
+            
+            // Ensure proper format: "RW XX"
+            if (preg_match('/^RW\s+(\d+)$/i', $rwName, $matches)) {
+                $rwNumber = str_pad($matches[1], 2, '0', STR_PAD_LEFT);
+                $rwName = "RW {$rwNumber}";
+            }
+            
+            $areaId = $data['area_id'] ?? $serviceAccount->area_id;
+            
+            $rw = \App\Models\Rw::firstOrCreate(
+                [
+                    'kelurahan_id' => $areaId,
+                    'name' => $rwName,
+                ],
+                [
+                    'kelurahan_id' => $areaId,
+                    'name' => $rwName,
+                ]
+            );
+            
+            $data['rw_id'] = $rw->id;
+        }
+
+        unset($data['rw_name']);
 
         $serviceAccount->fill($data);
         $serviceAccount->save();
