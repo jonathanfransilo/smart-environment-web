@@ -21,15 +21,15 @@ class WastePricingSeeder extends Seeder
         $pricingData = [
             // Organic waste pricing
             'ORG' => [
-                'Besar' => 50000,
-                'Sedang' => 35000,
-                'Kecil' => 20000,
+                'Besar' => 5000,
+                'Sedang' => 3500,
+                'Kecil' => 2000,
             ],
             // Inorganic waste pricing
             'INORG' => [
-                'Besar' => 75000,
-                'Sedang' => 50000,
-                'Kecil' => 30000,
+                'Besar' => 7500,
+                'Sedang' => 5000,
+                'Kecil' => 3000,
             ],
         ];
 

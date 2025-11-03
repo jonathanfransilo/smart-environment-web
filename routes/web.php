@@ -72,6 +72,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::prefix('collector-assignments')->name('admin.collector-assignments.')->controller(CollectorAssignmentController::class)->group(function () {
         Route::get('/kelurahans', 'getKelurahans')->name('kelurahans');
         Route::get('/schedules', 'getSchedules')->name('schedules');
+        Route::get('/rws', 'getRws')->name('rws');
     });
     Route::resource('collector-assignments', CollectorAssignmentController::class, ['as' => 'admin'])->except(['show']);
     Route::get('/collectors/workload', fn() => View::make('admin.notifications.index', ['title' => 'Workload Collector']))->name('admin.collectors.workload');

@@ -7,8 +7,10 @@ use App\Models\Area;
 use App\Models\CollectorAssignment;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\WasteDeliveryGeneratorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class CollectorAssignmentController extends Controller
@@ -115,9 +117,28 @@ class CollectorAssignmentController extends Controller
             'rw_id' => ['nullable', 'exists:rws,id'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'generate_deliveries' => ['nullable', 'boolean'],
         ]);
 
-        CollectorAssignment::create($data);
+        $assignment = CollectorAssignment::create($data);
+
+        // Auto-generate deliveries jika diminta
+        if ($request->input('generate_deliveries', false)) {
+            try {
+                $generator = app(WasteDeliveryGeneratorService::class);
+                $count = $generator->generateForCollectorAssignment($assignment);
+                
+                Log::info("Auto-generated {$count} deliveries for collector assignment {$assignment->id}");
+                
+                return redirect()->route('admin.collector-assignments.index')
+                    ->with('success', "Penugasan collector berhasil dibuat dan {$count} delivery telah di-generate untuk 30 hari ke depan.");
+            } catch (\Exception $e) {
+                Log::error("Failed to generate deliveries for assignment {$assignment->id}: " . $e->getMessage());
+                
+                return redirect()->route('admin.collector-assignments.index')
+                    ->with('warning', 'Penugasan collector berhasil dibuat, tetapi gagal generate deliveries: ' . $e->getMessage());
+            }
+        }
 
         return redirect()->route('admin.collector-assignments.index')
             ->with('success', 'Penugasan collector berhasil dibuat.');
@@ -250,6 +271,21 @@ class CollectorAssignmentController extends Controller
         });
 
         return response()->json($schedules);
+    }
+
+    public function getRws(Request $request)
+    {
+        $kelurahanId = $request->input('kelurahan_id');
+
+        if (!$kelurahanId) {
+            return response()->json([]);
+        }
+
+        $rws = \App\Models\Rw::where('kelurahan_id', $kelurahanId)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return response()->json($rws);
     }
 
     private function dayOptions(): array

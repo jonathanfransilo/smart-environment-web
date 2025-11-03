@@ -84,10 +84,14 @@
             @error('rw_id')
               <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
-            <p class="mt-1.5 text-xs text-gray-500">
-              <template x-if="!areaId">Pilih kelurahan terlebih dahulu untuk melihat RW</template>
-              <template x-if="areaId && rws.length === 0">Memuat data RW...</template>
-              <template x-if="areaId && rws.length > 0">Kosongkan jika collector menangani semua RW dalam kelurahan ini</template>
+            <p class="mt-1.5 text-xs text-gray-500" x-show="!areaId">
+              Pilih kelurahan terlebih dahulu untuk melihat RW
+            </p>
+            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && rws.length === 0">
+              Memuat data RW...
+            </p>
+            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && rws.length > 0">
+              Kosongkan jika collector menangani semua RW dalam kelurahan ini
             </p>
           </div>
 
@@ -104,11 +108,7 @@
               :disabled="!areaId || schedules.length === 0"
               required
             >
-              <option value="">
-                <template x-if="!areaId">Pilih kelurahan terlebih dahulu</template>
-                <template x-if="areaId && schedules.length === 0">Memuat jadwal...</template>
-                <template x-if="areaId && schedules.length > 0">Pilih Jadwal</template>
-              </option>
+              <option value="" x-text="!areaId ? 'Pilih kelurahan terlebih dahulu' : (areaId && schedules.length === 0 ? 'Memuat jadwal...' : 'Pilih Jadwal')"></option>
               <template x-for="schedule in schedules" :key="schedule.id">
                 <option :value="schedule.id" x-text="schedule.label"></option>
               </template>
@@ -154,6 +154,32 @@
               @enderror
               <p class="mt-1 text-xs text-gray-500">Kosongkan jika penugasan tidak memiliki batas waktu</p>
             </div>
+          </div>
+
+          <!-- Generate Deliveries Option -->
+          <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input 
+                type="checkbox" 
+                name="generate_deliveries" 
+                value="1" 
+                checked
+                class="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+              />
+              <div class="flex-1">
+                <span class="font-medium text-gray-900 dark:text-white">
+                  Generate Waste Deliveries Otomatis
+                </span>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                  Sistem akan otomatis membuat tugas pengambilan sampah untuk 30 hari ke depan, 
+                  sesuai dengan jadwal area yang dipilih dan service accounts yang sudah terdaftar di area/RW tersebut.
+                </p>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-500">
+                  💡 <strong>Tips:</strong> Pastikan sudah ada service accounts terdaftar di area/RW yang dipilih 
+                  agar deliveries dapat di-generate dengan benar.
+                </p>
+              </div>
+            </label>
           </div>
 
           <!-- Actions -->
@@ -222,16 +248,12 @@
         if (!this.areaId) return;
 
         try {
-          const response = await fetch(`/api/v1/rws?kelurahan_id=${this.areaId}`, {
-            headers: {
-              'Authorization': 'Bearer {{ auth()->user()?->createToken("temp")->plainTextToken ?? "" }}',
-              'Accept': 'application/json'
-            }
-          });
-          const data = await response.json();
-          this.rws = data.data || [];
+          const response = await fetch(`{{ route('admin.collector-assignments.rws') }}?kelurahan_id=${this.areaId}`);
+          this.rws = await response.json();
+          console.log(`✅ Loaded ${this.rws.length} RWs for kelurahan ${this.areaId}`);
         } catch (error) {
-          console.error('Error loading RWs:', error);
+          console.error('❌ Error loading RWs:', error);
+          this.rws = [];
         }
       },
 

@@ -86,10 +86,14 @@
             @error('rw_id')
               <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
-            <p class="mt-1.5 text-xs text-gray-500">
-              <template x-if="!areaId">Pilih kelurahan terlebih dahulu untuk melihat RW</template>
-              <template x-if="areaId && rws.length === 0">Memuat data RW...</template>
-              <template x-if="areaId && rws.length > 0">Kosongkan jika collector menangani semua RW dalam kelurahan ini</template>
+            <p class="mt-1.5 text-xs text-gray-500" x-show="!areaId">
+              Pilih kelurahan terlebih dahulu untuk melihat RW
+            </p>
+            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && rws.length === 0">
+              Memuat data RW...
+            </p>
+            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && rws.length > 0">
+              Kosongkan jika collector menangani semua RW dalam kelurahan ini
             </p>
           </div>
 
@@ -106,11 +110,7 @@
               :disabled="!areaId || schedules.length === 0"
               required
             >
-              <option value="">
-                <template x-if="!areaId">Pilih kelurahan terlebih dahulu</template>
-                <template x-if="areaId && schedules.length === 0">Memuat jadwal...</template>
-                <template x-if="areaId && schedules.length > 0">Pilih Jadwal</template>
-              </option>
+              <option value="" x-text="!areaId ? 'Pilih kelurahan terlebih dahulu' : (areaId && schedules.length === 0 ? 'Memuat jadwal...' : 'Pilih Jadwal')"></option>
               <template x-for="schedule in schedules" :key="schedule.id">
                 <option :value="schedule.id" x-text="schedule.label"></option>
               </template>
@@ -245,22 +245,19 @@
         if (!this.areaId) return;
 
         try {
-          const response = await fetch(`/api/v1/rws?kelurahan_id=${this.areaId}`, {
-            headers: {
-              'Authorization': 'Bearer {{ auth()->user()?->createToken("temp")->plainTextToken ?? "" }}',
-              'Accept': 'application/json'
-            }
-          });
-          const data = await response.json();
-          this.rws = data.data || [];
+          const response = await fetch(`{{ route('admin.collector-assignments.rws') }}?kelurahan_id=${this.areaId}`);
+          this.rws = await response.json();
           
           // Restore selected RW if exists
           const selectedRw = '{{ old('rw_id', $collectorAssignment->rw_id ?? '') }}';
           if (selectedRw) {
             this.rwId = selectedRw;
           }
+          
+          console.log(`✅ Loaded ${this.rws.length} RWs for kelurahan ${this.areaId}`);
         } catch (error) {
-          console.error('Error loading RWs:', error);
+          console.error('❌ Error loading RWs:', error);
+          this.rws = [];
         }
       },
 

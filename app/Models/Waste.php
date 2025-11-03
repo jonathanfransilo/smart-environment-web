@@ -10,5 +10,10 @@ class Waste extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['code','category'];
+    protected $fillable = ['code', 'category', 'name', 'description'];
+    
+    public function deliveryItems()
+    {
+        return $this->hasMany(WasteDeliveryItem::class);
+    }
 }

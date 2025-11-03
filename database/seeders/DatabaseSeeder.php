@@ -20,9 +20,9 @@ class DatabaseSeeder extends Seeder
             WasteSeeder::class,
             PocketSizeSeeder::class,
             WastePricingSeeder::class,
-            AreaSeeder::class,
+            // AreaSeeder::class,
             // RwSeeder::class,
-            ScheduleSeeder::class,
+            // ScheduleSeeder::class,
         ]);
 
         $admin = User::firstOrCreate(

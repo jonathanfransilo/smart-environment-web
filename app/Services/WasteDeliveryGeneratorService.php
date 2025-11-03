@@ -228,6 +228,91 @@ class WasteDeliveryGeneratorService
     }
 
     /**
+     * Generate deliveries untuk collector assignment tertentu
+     * Akan generate untuk semua service accounts di area/RW yang assigned
+     *
+     * @param CollectorAssignment $assignment
+     * @param int $daysAhead Berapa hari ke depan (default 30 hari)
+     * @return int Jumlah deliveries yang berhasil di-create
+     */
+    public function generateForCollectorAssignment(CollectorAssignment $assignment, int $daysAhead = 30): int
+    {
+        $schedule = $assignment->schedule;
+        $collector = $assignment->user;
+        $rw = $assignment->rw;
+        
+        // Get service accounts yang sesuai dengan assignment
+        $query = ServiceAccount::where('area_id', $schedule->area_id)
+            ->where('status', 'active');
+        
+        // Jika ada RW specific, filter by RW
+        if ($rw) {
+            $query->where('rw_id', $rw->id);
+            Log::info("Generating deliveries for collector {$collector->name} assigned to {$schedule->area->name} - {$rw->name}");
+        } else {
+            Log::info("Generating deliveries for collector {$collector->name} assigned to {$schedule->area->name}");
+        }
+        
+        $serviceAccounts = $query->get();
+        
+        if ($serviceAccounts->isEmpty()) {
+            Log::warning("No active service accounts found for assignment {$assignment->id}");
+            return 0;
+        }
+        
+        Log::info("Found {$serviceAccounts->count()} service accounts to generate deliveries");
+        
+        $generatedCount = 0;
+        $startDate = $assignment->start_date ? Carbon::parse($assignment->start_date) : Carbon::today();
+        $endDate = $startDate->copy()->addDays($daysAhead);
+        
+        $currentDate = $startDate->copy();
+        
+        while ($currentDate->lte($endDate)) {
+            // Check apakah assignment masih aktif di tanggal ini
+            if ($assignment->end_date && $currentDate->gt(Carbon::parse($assignment->end_date))) {
+                break;
+            }
+            
+            // Check apakah hari ini sesuai dengan day_of_week schedule
+            if ($this->isDayMatch($currentDate, $schedule->day_of_week)) {
+                foreach ($serviceAccounts as $serviceAccount) {
+                    // Check apakah delivery sudah ada
+                    $exists = WasteDelivery::where('service_account_id', $serviceAccount->id)
+                        ->where('pickup_date', $currentDate->toDateString())
+                        ->exists();
+                    
+                    if (!$exists) {
+                        // Extract time from pickup_time (bisa datetime atau time only)
+                        $pickupTime = Carbon::parse($schedule->pickup_time)->format('H:i:s');
+                        
+                        // Combine date and time untuk scheduled_at
+                        $scheduledAt = Carbon::parse($currentDate->toDateString() . ' ' . $pickupTime);
+                        
+                        WasteDelivery::create([
+                            'service_account_id' => $serviceAccount->id,
+                            'schedule_id' => $schedule->id,
+                            'collector_id' => $collector->id, // Langsung assign ke collector
+                            'pickup_date' => $currentDate->toDateString(),
+                            'scheduled_at' => $scheduledAt, // ⭐ REQUIRED FIELD
+                            'status' => 'pending',
+                            'confirmation_status' => 'pending',
+                        ]);
+                        
+                        $generatedCount++;
+                    }
+                }
+            }
+            
+            $currentDate->addDay();
+        }
+        
+        Log::info("Generated {$generatedCount} deliveries for collector assignment {$assignment->id}");
+        
+        return $generatedCount;
+    }
+
+    /**
      * Delete deliveries yang masih pending untuk regenerate
      * Berguna jika ada perubahan schedule
      *

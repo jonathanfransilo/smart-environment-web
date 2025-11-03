@@ -325,7 +325,7 @@ class PaymentController extends Controller
             if (in_array($payment->status, ['success', 'failed', 'cancelled'])) {
                 return response()->json([
                     'success' => true,
-                    'payment' => $payment->load('invoice')
+                    'payment' => $this->formatPaymentResponse($payment)
                 ]);
             }
 
@@ -353,7 +353,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => true,
-                'payment' => $payment->load('invoice')
+                'payment' => $this->formatPaymentResponse($payment)
             ]);
 
         } catch (\Exception $e) {
@@ -703,5 +703,48 @@ class PaymentController extends Controller
                 'message' => 'Webhook processing failed'
             ], 500);
         }
+    }
+
+    /**
+     * Format payment response for mobile app
+     * 
+     * @param Payment $payment
+     * @return array
+     */
+    private function formatPaymentResponse(Payment $payment): array
+    {
+        $response = [
+            'id' => $payment->id,
+            'order_id' => $payment->order_id,
+            'invoice_id' => $payment->invoice_id,
+            'amount' => $payment->amount,
+            'payment_method' => $payment->payment_method,
+            'payment_type' => $payment->payment_type,
+            'payment_channel' => $payment->payment_channel,
+            'status' => $payment->status,
+            'created_at' => $payment->created_at->toIso8601String(),
+            'updated_at' => $payment->updated_at->toIso8601String(),
+            'expired_at' => $payment->expired_at?->toIso8601String(),
+        ];
+
+        // Add payment-specific data based on payment type
+        if ($payment->payment_type === 'va' && $payment->va_number) {
+            $response['va_number'] = $payment->va_number;
+            $response['bank'] = str_replace('_va', '', $payment->payment_channel);
+        }
+
+        if ($payment->payment_type === 'qris' && $payment->qr_string) {
+            $response['qr_string'] = $payment->qr_string;
+        }
+
+        if ($payment->payment_type === 'ewallet' && $payment->payment_url) {
+            $response['payment_url'] = $payment->payment_url;
+        }
+
+        if ($payment->snap_token) {
+            $response['snap_token'] = $payment->snap_token;
+        }
+
+        return $response;
     }
 }

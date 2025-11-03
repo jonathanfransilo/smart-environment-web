@@ -15,11 +15,15 @@ class WasteSeeder extends Seeder
         $wastes = [
             [
                 'code' => 'ORG',
+                'name' => 'Sampah Organik',
                 'category' => 'organic',
+                'description' => 'Sampah organik seperti sisa makanan, daun, dan bahan alami lainnya',
             ],
             [
                 'code' => 'INORG',
+                'name' => 'Sampah Anorganik',
                 'category' => 'inorganic',
+                'description' => 'Sampah anorganik seperti plastik, kertas, logam, dan kaca',
             ],
         ];
 

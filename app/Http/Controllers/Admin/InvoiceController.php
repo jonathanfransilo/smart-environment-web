@@ -163,6 +163,7 @@ class InvoiceController extends Controller
         $invoice->load([
             'serviceAccount.user',
             'wasteDelivery.wasteDeliveryItems.waste',
+            'wasteDelivery.wasteDeliveryItems.pocketSize',
             'payments'
         ]);
 

@@ -129,7 +129,7 @@
                     @foreach($invoice->wasteDelivery->wasteDeliveryItems as $item)
                       <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-800/30 rounded-lg">
                         <span class="text-sm font-medium">{{ $item->waste?->name ?? 'N/A' }}</span>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">{{ $item->quantity }} kg</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400">{{ $item->quantity }} {{ $item->pocketSize?->name ?? 'kantong' }}</span>
                       </div>
                     @endforeach
                   </div>
