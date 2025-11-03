@@ -92,7 +92,7 @@
             <x-table.cell class="text-right" muted>
               <div class="flex justify-end gap-2">
                 <x-button as="a" href="{{ route('admin.schedules.edit', $schedule) }}" variant="secondary" size="sm">Edit</x-button>
-                <form action="{{ route('admin.schedules.destroy', $schedule) }}" method="POST" onsubmit="return confirm('Hapus jadwal ini?')">
+                <form action="{{ route('admin.schedules.destroy', $schedule) }}" method="POST" class="delete-form" data-area-name="{{ $schedule->area->name ?? 'jadwal ini' }}" data-day="{{ $dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week }}">
                   @csrf
                   @method('DELETE')
                   <x-button type="submit" variant="danger" size="sm">Hapus</x-button>
@@ -148,6 +148,77 @@
       }
     }
   }
+
+  // SweetAlert2 for success message
+  @if(session('success'))
+    Swal.fire({
+      icon: 'success',
+      title: 'Berhasil!',
+      text: '{{ session('success') }}',
+      timer: 3000,
+      showConfirmButton: false,
+      toast: true,
+      position: 'top-end',
+      customClass: {
+        popup: 'dark:bg-gray-800 dark:text-white',
+        title: 'dark:text-white',
+      }
+    });
+  @endif
+
+  // SweetAlert2 confirmation for delete
+  document.addEventListener('DOMContentLoaded', function() {
+    const deleteForms = document.querySelectorAll('.delete-form');
+    
+    deleteForms.forEach(form => {
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const areaName = this.dataset.areaName;
+        const day = this.dataset.day;
+        
+        Swal.fire({
+          title: 'Hapus jadwal ini?',
+          html: `Anda akan menghapus jadwal untuk:<br><br><strong>${areaName}</strong><br>Hari: <strong>${day}</strong>`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#6b7280',
+          confirmButtonText: 'Ya, Hapus!',
+          cancelButtonText: 'Batal',
+          reverseButtons: true,
+          customClass: {
+            popup: 'dark:bg-gray-800 dark:text-white',
+            title: 'dark:text-white',
+            htmlContainer: 'dark:text-gray-300',
+            confirmButton: 'font-semibold',
+            cancelButton: 'font-semibold'
+          }
+        }).then((result) => {
+          if (result.isConfirmed) {
+            // Show loading
+            Swal.fire({
+              title: 'Menghapus...',
+              html: 'Mohon tunggu',
+              allowOutsideClick: false,
+              allowEscapeKey: false,
+              didOpen: () => {
+                Swal.showLoading();
+              },
+              customClass: {
+                popup: 'dark:bg-gray-800 dark:text-white',
+                title: 'dark:text-white',
+                htmlContainer: 'dark:text-gray-300'
+              }
+            });
+            
+            // Submit the form
+            this.submit();
+          }
+        });
+      });
+    });
+  });
 </script>
 @endpush
 @endsection

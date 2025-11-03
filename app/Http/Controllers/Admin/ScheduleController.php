@@ -59,9 +59,18 @@ class ScheduleController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'area_id' => ['required', 'exists:areas,id'],
+            'area_id' => [
+                'required', 
+                'exists:areas,id',
+                Rule::unique('schedules')->where(function ($query) use ($request) {
+                    return $query->where('area_id', $request->area_id)
+                                 ->where('day_of_week', $request->day_of_week);
+                })
+            ],
             'day_of_week' => ['required', Rule::in(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'])],
             'pickup_time' => ['required', 'date_format:H:i'],
+        ], [
+            'area_id.unique' => 'Jadwal untuk area dan hari ini sudah ada. Silakan pilih area atau hari yang berbeda.',
         ]);
 
         // Convert to H:i:s format for database
@@ -98,9 +107,18 @@ class ScheduleController extends Controller
     public function update(Request $request, Schedule $schedule): RedirectResponse
     {
         $data = $request->validate([
-            'area_id' => ['sometimes', 'exists:areas,id'],
+            'area_id' => [
+                'sometimes', 
+                'exists:areas,id',
+                Rule::unique('schedules')->where(function ($query) use ($request) {
+                    return $query->where('area_id', $request->area_id)
+                                 ->where('day_of_week', $request->day_of_week);
+                })->ignore($schedule->id)
+            ],
             'day_of_week' => ['sometimes', Rule::in(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'])],
             'pickup_time' => ['sometimes', 'date_format:H:i'],
+        ], [
+            'area_id.unique' => 'Jadwal untuk area dan hari ini sudah ada. Silakan pilih area atau hari yang berbeda.',
         ]);
 
         // Convert to H:i:s format if pickup_time is provided
