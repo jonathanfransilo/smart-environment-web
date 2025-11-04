@@ -89,6 +89,64 @@ class PaymentController extends Controller
     }
 
     /**
+     * Get pending payments for current user
+     * 
+     * GET /api/v1/mobile/resident/payments/pending
+     * 
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getPendingPayments()
+    {
+        $user = Auth::user();
+        
+        try {
+            $pendingPayments = Payment::whereHas('invoice.serviceAccount', function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })
+            ->where('status', 'pending')
+            ->where('expired_at', '>', now())
+            ->with(['invoice.serviceAccount'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'payments' => $pendingPayments->map(function ($payment) {
+                        return [
+                            'id' => $payment->id,
+                            'order_id' => $payment->order_id,
+                            'invoice_id' => $payment->invoice_id,
+                            'amount' => $payment->amount,
+                            'payment_method' => $payment->payment_method,
+                            'payment_type' => $payment->payment_type,
+                            'payment_channel' => $payment->payment_channel,
+                            'status' => $payment->status,
+                            'expired_at' => $payment->expired_at?->toIso8601String(),
+                            'created_at' => $payment->created_at->toIso8601String(),
+                            'metadata' => $payment->metadata,
+                            'va_number' => $payment->metadata['va_number'] ?? null,
+                            'bank' => $payment->metadata['bank'] ?? null,
+                            'qr_string' => $payment->metadata['qr_string'] ?? $payment->metadata['qris_string'] ?? null,
+                            'payment_url' => $payment->metadata['payment_url'] ?? $payment->metadata['deeplink'] ?? null,
+                            'virtual_account' => isset($payment->metadata['va_number']) ? [
+                                'bank' => $payment->metadata['bank'] ?? null,
+                                'va_number' => $payment->metadata['va_number'],
+                            ] : null,
+                        ];
+                    }),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Get Pending Payments Error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to load pending payments'
+            ], 500);
+        }
+    }
+
+    /**
      * Create payment for selected invoices
      * 
      * POST /api/v1/mobile/resident/payments/create

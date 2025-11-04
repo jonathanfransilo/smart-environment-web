@@ -144,6 +144,7 @@ Route::prefix('v1')->group(function () {
 
                 // Payments (Midtrans)
                 Route::get('/payments', [ResidentPaymentController::class, 'index']);
+                Route::get('/payments/pending', [ResidentPaymentController::class, 'getPendingPayments']);
                 Route::post('/payments/create', [ResidentPaymentController::class, 'createPayment']);
                 Route::post('/payments/{orderId}/cancel', [ResidentPaymentController::class, 'cancelPayment']);
                 Route::get('/payments/{orderId}', [ResidentPaymentController::class, 'getPaymentDetail']);
