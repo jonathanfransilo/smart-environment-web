@@ -11,9 +11,9 @@
           <h2 class="text-2xl font-bold text-black dark:text-white">Tagihan</h2>
           <p class="text-sm text-gray-500 mt-1">Kelola tagihan pembayaran pelanggan.</p>
         </div>
-        <div class="flex items-center gap-3">
-          <x-button as="a" href="{{ route('admin.invoices.create') }}" variant="primary" size="md">Buat Tagihan</x-button>
-        </div>
+        <!-- <div class="flex items-center gap-3"> -->
+          <!-- <x-button as="a" href="{{ route('admin.invoices.create') }}" variant="primary" size="md">Buat Tagihan</x-button> -->
+        <!-- </div> -->
       </div>
 
       @include('partials.flash')
@@ -34,7 +34,7 @@
               <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
             </select>
           </div>
-          <div class="min-w-[150px]">
+          <!-- <div class="min-w-[150px]">
             <select name="service_account_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
               <option value="">Semua Pelanggan</option>
               @foreach($serviceAccounts ?? [] as $account)
@@ -43,8 +43,8 @@
                 </option>
               @endforeach
             </select>
-          </div>
-          <div class="min-w-[140px]">
+          </div> -->
+          <!-- <div class="min-w-[140px]">
             <input type="date" name="date_from" value="{{ request('date_from') }}"
                    placeholder="Dari Tanggal"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
@@ -53,7 +53,7 @@
             <input type="date" name="date_to" value="{{ request('date_to') }}"
                    placeholder="Sampai Tanggal"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-          </div>
+          </div> -->
           <x-button type="submit" variant="secondary" size="md">Filter</x-button>
           @if(request()->hasAny(['search', 'status', 'service_account_id', 'date_from', 'date_to']))
             <x-button as="a" href="{{ route('admin.invoices.index') }}" variant="secondary" size="md">Reset</x-button>
