@@ -22,8 +22,8 @@
       <div class="mb-4">
         <form method="GET" action="{{ route('admin.invoices.index') }}" class="flex flex-wrap gap-3">
           <div class="flex-1 min-w-[200px]">
-            <input type="text" name="invoice_number" value="{{ request('invoice_number') }}"
-                   placeholder="Cari nomor tagihan..."
+            <input type="text" name="search" value="{{ request('search') }}"
+                   placeholder="Cari nama pelanggan atau service account..."
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <div class="min-w-[150px]">
@@ -55,7 +55,7 @@
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <x-button type="submit" variant="secondary" size="md">Filter</x-button>
-          @if(request()->hasAny(['invoice_number', 'status', 'service_account_id', 'date_from', 'date_to']))
+          @if(request()->hasAny(['search', 'status', 'service_account_id', 'date_from', 'date_to']))
             <x-button as="a" href="{{ route('admin.invoices.index') }}" variant="secondary" size="md">Reset</x-button>
           @endif
         </form>
@@ -81,18 +81,19 @@
               @endif
             </x-table.cell>
             <x-table.cell>
-              <div class="font-medium">{{ $invoice->serviceAccount?->user?->name ?? $invoice->serviceAccount?->name ?? '-' }}</div>
-              @if($invoice->serviceAccount?->user)
-                <div class="text-xs text-gray-500">{{ $invoice->serviceAccount->user->email }}</div>
+              @if($invoice->serviceAccount)
+                <div class="font-medium text-gray-900 dark:text-white">
+                  {{ $invoice->serviceAccount->user?->name ?? '-' }}
+                </div>
+                <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {{ $invoice->serviceAccount->name }}
+                </div>
+              @else
+                <div class="text-gray-400">-</div>
               @endif
             </x-table.cell>
             <x-table.cell>
               <div class="font-semibold text-blue-600">Rp {{ number_format($invoice->total_amount, 0, ',', '.') }}</div>
-              @if($invoice->payments_count > 0)
-                <div class="text-xs text-gray-500 mt-1">
-                  {{ $invoice->payments_count }} pembayaran
-                </div>
-              @endif
             </x-table.cell>
             <x-table.cell>
               @if($invoice->status === 'paid')

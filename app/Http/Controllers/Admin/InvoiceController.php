@@ -23,11 +23,18 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $query = Invoice::query()
-            ->with(['serviceAccount.user', 'wasteDelivery', 'payments']);
+            ->with(['serviceAccount.user', 'wasteDelivery'])
+            ->withCount('payments');
 
-        // Search filter - invoice number
-        if ($request->filled('invoice_number')) {
-            $query->where('invoice_number', 'like', '%' . $request->input('invoice_number') . '%');
+        // Search filter - customer name or service account name
+        if ($request->filled('search')) {
+            $searchTerm = $request->input('search');
+            $query->whereHas('serviceAccount', function($q) use ($searchTerm) {
+                $q->where('name', 'like', '%' . $searchTerm . '%')
+                  ->orWhereHas('user', function($userQuery) use ($searchTerm) {
+                      $userQuery->where('name', 'like', '%' . $searchTerm . '%');
+                  });
+            });
         }
 
         // Status filter
