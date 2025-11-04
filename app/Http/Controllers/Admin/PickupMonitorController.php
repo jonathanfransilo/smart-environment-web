@@ -141,11 +141,12 @@ class PickupMonitorController extends Controller
             });
         }
 
-        // Search by resident name or account number
+        // Search by resident name, service account name, or address
         if ($request->has('search') && $request->search) {
             $search = $request->search;
             $query->whereHas('serviceAccount', function($q) use ($search) {
-                $q->where('account_number', 'like', "%{$search}%")
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('address', 'like', "%{$search}%")
                   ->orWhereHas('user', function($q) use ($search) {
                       $q->where('name', 'like', "%{$search}%");
                   });
@@ -228,14 +229,14 @@ class PickupMonitorController extends Controller
 
         $query = WasteDelivery::whereDate('pickup_date', $date);
 
-        // Apply filters if provided
-        if ($request->has('area_id') && $request->area_id != 'all') {
+        // Apply filters if provided (use filled() instead of has() to check for non-empty values)
+        if ($request->filled('area_id') && $request->area_id != 'all') {
             $query->whereHas('serviceAccount', function($q) use ($request) {
                 $q->where('area_id', $request->area_id);
             });
         }
 
-        if ($request->has('collector_id') && $request->collector_id != 'all') {
+        if ($request->filled('collector_id') && $request->collector_id != 'all') {
             $query->whereHas('schedule.collectorAssignments', function($q) use ($request) {
                 $q->where('user_id', $request->collector_id)
                   ->where('start_date', '<=', now())
@@ -246,18 +247,19 @@ class PickupMonitorController extends Controller
             });
         }
 
-        $total = $query->count();
+        // Clone queries to avoid reusing executed queries
+        $total = (clone $query)->count();
 
-        $byStatus = $query->select('status', DB::raw('count(*) as count'))
+        $byStatus = (clone $query)->select('status', DB::raw('count(*) as count'))
             ->groupBy('status')
             ->pluck('count', 'status');
 
-        $byConfirmation = $query->select('confirmation_status', DB::raw('count(*) as count'))
+        $byConfirmation = (clone $query)->select('confirmation_status', DB::raw('count(*) as count'))
             ->groupBy('confirmation_status')
             ->pluck('count', 'confirmation_status');
 
-        $totalAmount = $query->sum('total_amount');
-        $totalCompleted = $query->where('status', 'collected')->count();
+        $totalAmount = (clone $query)->sum('total_amount');
+        $totalCompleted = (clone $query)->where('status', 'collected')->count();
         $completionRate = $total > 0 ? round(($totalCompleted / $total) * 100, 2) : 0;
 
         // Get active collectors today (simplified - just count collectors with role)
@@ -391,5 +393,80 @@ class PickupMonitorController extends Controller
                 ] : null,
             ]
         ]);
+    }
+
+    /**
+     * Approve a pickup
+     */
+    public function approve($id)
+    {
+        try {
+            $pickup = WasteDelivery::findOrFail($id);
+            
+            if ($pickup->confirmation_status !== 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pengambilan ini sudah dikonfirmasi sebelumnya'
+                ], 400);
+            }
+            
+            $pickup->update([
+                'confirmation_status' => 'confirmed',
+                'confirmed_at' => now(),
+                'confirmed_by' => auth()->id()
+            ]);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengambilan sampah berhasil diapprove'
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error approving pickup: ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat approve pengambilan'
+            ], 500);
+        }
+    }
+
+    /**
+     * Reject a pickup
+     */
+    public function reject(Request $request, $id)
+    {
+        try {
+            $pickup = WasteDelivery::findOrFail($id);
+            
+            if ($pickup->confirmation_status !== 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pengambilan ini sudah dikonfirmasi sebelumnya'
+                ], 400);
+            }
+            
+            $reason = $request->input('reason', 'Tidak ada alasan');
+            
+            $pickup->update([
+                'confirmation_status' => 'rejected',
+                'rejected_at' => now(),
+                'rejected_by' => auth()->id(),
+                'rejection_reason' => $reason
+            ]);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Pengambilan sampah berhasil direject'
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error rejecting pickup: ' . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat reject pengambilan'
+            ], 500);
+        }
     }
 }

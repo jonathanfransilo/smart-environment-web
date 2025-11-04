@@ -87,9 +87,15 @@ class ServiceAccountsController extends Controller
             
             // Ensure proper format: "RW XX"
             if (preg_match('/^RW\s+(\d+)$/i', $rwName, $matches)) {
-                $rwNumber = str_pad($matches[1], 2, '0', STR_PAD_LEFT); // "1" -> "01"
+                // Already has "RW" prefix: "RW 5" -> "RW 05"
+                $rwNumber = str_pad($matches[1], 2, '0', STR_PAD_LEFT);
+                $rwName = "RW {$rwNumber}";
+            } elseif (preg_match('/^\d+$/', $rwName)) {
+                // Only number: "5" -> "RW 05"
+                $rwNumber = str_pad($rwName, 2, '0', STR_PAD_LEFT);
                 $rwName = "RW {$rwNumber}";
             }
+            // Otherwise keep as-is (e.g., custom RW names)
             
             $rw = \App\Models\Rw::firstOrCreate(
                 [

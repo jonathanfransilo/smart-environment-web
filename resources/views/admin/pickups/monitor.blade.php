@@ -28,13 +28,13 @@
             @include('partials.flash')
 
             <!-- Statistics Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6" id="statisticsCards">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" id="statisticsCards">
                 <!-- Total Pickups -->
                 <div class="rounded-xl border border-l-4 border-l-primary border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-xs font-semibold text-gray-500 uppercase mb-1">Total Hari Ini</p>
-                            <p class="text-2xl font-bold text-gray-800 dark:text-white" id="statTotalPickups">-</p>
+                            <p class="text-2xl font-bold text-gray-800 dark:text-white" id="statTotalPickups">0</p>
                         </div>
                         <div class="text-3xl text-gray-300">
                             <i class="fas fa-truck"></i>
@@ -47,7 +47,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-xs font-semibold text-gray-500 uppercase mb-1">Selesai</p>
-                            <p class="text-2xl font-bold text-gray-800 dark:text-white" id="statCollected">-</p>
+                            <p class="text-2xl font-bold text-gray-800 dark:text-white" id="statCollected">0</p>
                         </div>
                         <div class="text-3xl text-gray-300">
                             <i class="fas fa-check-circle"></i>
@@ -60,26 +60,13 @@
                     <div class="flex items-center justify-between">
                         <div class="flex-1">
                             <p class="text-xs font-semibold text-gray-500 uppercase mb-1">Completion Rate</p>
-                            <p class="text-2xl font-bold text-gray-800 dark:text-white mb-2" id="statCompletionRate">-</p>
+                            <p class="text-2xl font-bold text-gray-800 dark:text-white mb-2" id="statCompletionRate">0.0%</p>
                             <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
                                 <div class="bg-blue-500 h-2 rounded-full transition-all" id="progressCompletionRate" style="width: 0%"></div>
                             </div>
                         </div>
                         <div class="text-3xl text-gray-300 ml-3">
                             <i class="fas fa-chart-line"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Total Pendapatan -->
-                <div class="rounded-xl border border-l-4 border-l-yellow-500 border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-gray-500 uppercase mb-1">Total Pendapatan</p>
-                            <p class="text-2xl font-bold text-gray-800 dark:text-white" id="statTotalAmount">-</p>
-                        </div>
-                        <div class="text-3xl text-gray-300">
-                            <i class="fas fa-dollar-sign"></i>
                         </div>
                     </div>
                 </div>
@@ -133,7 +120,7 @@
                 </div>
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-black dark:text-white">Cari</label>
-                    <input type="text" name="search" id="filterSearch" placeholder="Cari nama user atau nomor akun..."
+                    <input type="text" name="search" id="filterSearch" placeholder="Cari nama warga atau alamat..."
                         class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                 </div>
             </form>
@@ -256,6 +243,7 @@ let autoRefreshInterval = null;
 let autoRefreshEnabled = false;
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Load data immediately
     loadStatistics();
     loadPickups();
 
@@ -296,8 +284,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 loadPickups();
             })
             .catch(error => {
-                console.error('Error loading kelurahan:', error);
-                kelurahanSelect.innerHTML = '<option value="">Error loading data</option>';
+                kelurahanSelect.innerHTML = '<option value="">Gagal memuat data</option>';
                 kelurahanSelect.disabled = false;
             });
     });
@@ -325,8 +312,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const statusSpan = document.getElementById('autoRefreshStatus');
         autoRefreshEnabled = !autoRefreshEnabled;
 
-        console.log('Auto refresh toggled:', autoRefreshEnabled);
-
         if (autoRefreshEnabled) {
             statusSpan.textContent = 'ON';
             statusSpan.classList.remove('text-gray-700');
@@ -334,9 +319,7 @@ document.addEventListener('DOMContentLoaded', function() {
             this.classList.remove('bg-white', 'border-gray-300', 'text-gray-700');
             this.classList.add('bg-green-50', 'border-green-500', 'text-green-700');
 
-            console.log('Starting auto refresh every 30 seconds');
             autoRefreshInterval = setInterval(function() {
-                console.log('Auto refresh triggered at', new Date().toLocaleTimeString());
                 loadStatistics();
                 loadPickups();
             }, 30000); // 30 seconds
@@ -348,7 +331,6 @@ document.addEventListener('DOMContentLoaded', function() {
             this.classList.add('bg-white', 'border-gray-300', 'text-gray-700');
 
             if (autoRefreshInterval) {
-                console.log('Stopping auto refresh');
                 clearInterval(autoRefreshInterval);
                 autoRefreshInterval = null;
             }
@@ -473,7 +455,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(error => {
-            console.error('Error:', error);
             Swal.fire({
                 icon: 'error',
                 title: 'Error!',
@@ -532,30 +513,74 @@ function closeGenerateModal() {
 
 function loadStatistics() {
     const params = new URLSearchParams(getFilterParams());
+    
+    // Show loading state
+    document.getElementById('statTotalPickups').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    document.getElementById('statCollected').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    document.getElementById('statCompletionRate').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
 
-    fetch('{{ route('admin.pickups.statistics') }}?' + params.toString())
-        .then(response => response.json())
+    // Add cache busting
+    params.append('_', Date.now());
+    
+    fetch('{{ route('admin.pickups.statistics') }}?' + params.toString(), {
+        cache: 'no-cache',
+        headers: {
+            'Cache-Control': 'no-cache'
+        }
+    })
         .then(response => {
-            console.log('Statistics:', response);
-            const data = response.data || {};
-            document.getElementById('statTotalPickups').textContent = data.total_pickups || 0;
-            document.getElementById('statCollected').textContent = data.by_status?.completed || 0;
-
-            const rate = parseFloat(data.completion_rate || 0).toFixed(1);
-            document.getElementById('statCompletionRate').textContent = rate + '%';
-            document.getElementById('progressCompletionRate').style.width = rate + '%';
-
-            const amount = parseFloat(data.total_amount || 0);
-            document.getElementById('statTotalAmount').textContent = 'Rp ' + amount.toLocaleString('id-ID');
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(response => {
+            if (response && response.success && response.data) {
+                const data = response.data;
+                
+                // Safely update each element
+                const totalEl = document.getElementById('statTotalPickups');
+                const collectedEl = document.getElementById('statCollected');
+                const rateEl = document.getElementById('statCompletionRate');
+                const progressEl = document.getElementById('progressCompletionRate');
+                
+                if (totalEl) {
+                    totalEl.textContent = (data.total_pickups !== undefined && data.total_pickups !== null) ? data.total_pickups : 0;
+                }
+                
+                if (collectedEl) {
+                    const collected = (data.by_status && data.by_status.collected !== undefined) ? data.by_status.collected : 0;
+                    collectedEl.textContent = collected;
+                }
+                
+                if (rateEl && progressEl) {
+                    const rate = parseFloat(data.completion_rate || 0).toFixed(1);
+                    rateEl.textContent = rate + '%';
+                    progressEl.style.width = rate + '%';
+                }
+            } else {
+                console.error('Invalid response structure:', response);
+                throw new Error('Invalid response');
+            }
         })
         .catch(error => {
-            console.error('Error loading statistics:', error);
+            // Set default values on error
+            const totalEl = document.getElementById('statTotalPickups');
+            const collectedEl = document.getElementById('statCollected');
+            const rateEl = document.getElementById('statCompletionRate');
+            const progressEl = document.getElementById('progressCompletionRate');
+            
+            if (totalEl) totalEl.textContent = '0';
+            if (collectedEl) collectedEl.textContent = '0';
+            if (rateEl) rateEl.textContent = '0.0%';
+            if (progressEl) progressEl.style.width = '0%';
         });
 }
 
 function loadPickups(page = 1) {
     const params = getFilterParams();
     params.page = page;
+    params._ = Date.now(); // Cache busting
     const queryString = new URLSearchParams(params).toString();
 
     document.getElementById('pickupsTableBody').innerHTML = `
@@ -567,15 +592,24 @@ function loadPickups(page = 1) {
         </tr>
     `;
 
-    fetch('{{ route('admin.pickups.monitor.data') }}?' + queryString)
-        .then(response => response.json())
+    fetch('{{ route('admin.pickups.monitor.data') }}?' + queryString, {
+        cache: 'no-cache'
+    })
         .then(response => {
-            console.log('Response:', response);
-            renderTable(response.data);
-            renderPagination(response.pagination);
+            if (!response.ok) {
+                throw new Error('Gagal memuat data');
+            }
+            return response.json();
+        })
+        .then(response => {
+            if (response.success) {
+                renderTable(response.data);
+                renderPagination(response.pagination);
+            } else {
+                throw new Error(response.message || 'Terjadi kesalahan');
+            }
         })
         .catch(error => {
-            console.error('Error:', error);
             document.getElementById('pickupsTableBody').innerHTML = `
                 <tr>
                     <td colspan="9" class="px-4 py-8 text-center text-red-500">
@@ -620,9 +654,19 @@ function renderTable(pickups) {
                 <td class="px-4 py-3">${confirmBadge}</td>
                 <td class="px-4 py-3 font-semibold text-gray-900 dark:text-gray-100">Rp ${parseFloat(pickup.total_amount || 0).toLocaleString('id-ID')}</td>
                 <td class="px-4 py-3">
-                    <button onclick="showDetail(${pickup.id})" class="text-primary hover:text-primary/80 dark:text-primary-400 dark:hover:text-primary-300">
-                        <i class="fas fa-eye"></i>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button onclick="showDetail(${pickup.id})" class="text-primary hover:text-primary/80 dark:text-primary-400 dark:hover:text-primary-300" title="Detail">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${pickup.confirmation_status === 'pending' ? `
+                            <button onclick="approvePickup(${pickup.id})" class="text-green-600 hover:text-green-700 dark:text-green-400" title="Approve">
+                                <i class="fas fa-check-circle"></i>
+                            </button>
+                            <button onclick="rejectPickup(${pickup.id})" class="text-red-600 hover:text-red-700 dark:text-red-400" title="Reject">
+                                <i class="fas fa-times-circle"></i>
+                            </button>
+                        ` : ''}
+                    </div>
                 </td>
             </tr>
         `;
@@ -982,12 +1026,18 @@ function showDetail(id) {
 }
 
 function getFilterParams() {
+    const dateEl = document.getElementById('filterDate');
+    const areaEl = document.getElementById('filterKelurahan');
+    const collectorEl = document.getElementById('filterCollector');
+    const statusEl = document.getElementById('filterStatus');
+    const searchEl = document.getElementById('filterSearch');
+    
     return {
-        date: document.getElementById('filterDate').value,
-        area_id: document.getElementById('filterKelurahan').value,
-        collector_id: document.getElementById('filterCollector').value,
-        status: document.getElementById('filterStatus').value,
-        search: document.getElementById('filterSearch').value
+        date: dateEl ? dateEl.value : '',
+        area_id: areaEl ? areaEl.value : '',
+        collector_id: collectorEl ? collectorEl.value : '',
+        status: statusEl ? statusEl.value : '',
+        search: searchEl ? searchEl.value : ''
     };
 }
 
@@ -1031,6 +1081,152 @@ function debounce(func, wait) {
             func.apply(context, args);
         }, wait);
     };
+}
+
+function approvePickup(id) {
+    Swal.fire({
+        title: 'Approve Pengambilan?',
+        text: 'Konfirmasi bahwa pengambilan sampah ini sudah sesuai',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#10b981',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Approve!',
+        cancelButtonText: 'Batal',
+        reverseButtons: true,
+        customClass: {
+            popup: 'dark:bg-gray-800 dark:text-white',
+            title: 'dark:text-white',
+            htmlContainer: 'dark:text-gray-300'
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            Swal.fire({
+                title: 'Memproses...',
+                html: 'Mohon tunggu',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            fetch(`/admin/pickups/${id}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: 'Pengambilan sampah telah diapprove',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    loadPickups();
+                    loadStatistics();
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal!',
+                        text: data.message || 'Terjadi kesalahan'
+                    });
+                }
+            })
+            .catch(error => {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Gagal approve pengambilan'
+                });
+            });
+        }
+    });
+}
+
+function rejectPickup(id) {
+    Swal.fire({
+        title: 'Reject Pengambilan?',
+        html: `
+            <p class="mb-3">Berikan alasan penolakan:</p>
+            <textarea id="rejectReason" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" rows="3" placeholder="Contoh: Sampah tidak sesuai kategori"></textarea>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Reject!',
+        cancelButtonText: 'Batal',
+        reverseButtons: true,
+        customClass: {
+            popup: 'dark:bg-gray-800 dark:text-white',
+            title: 'dark:text-white',
+            htmlContainer: 'dark:text-gray-300'
+        },
+        preConfirm: () => {
+            const reason = document.getElementById('rejectReason').value;
+            if (!reason) {
+                Swal.showValidationMessage('Alasan penolakan harus diisi');
+                return false;
+            }
+            return reason;
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            Swal.fire({
+                title: 'Memproses...',
+                html: 'Mohon tunggu',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            fetch(`/admin/pickups/${id}/reject`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
+                body: JSON.stringify({
+                    reason: result.value
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: 'Pengambilan sampah telah direject',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    loadPickups();
+                    loadStatistics();
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal!',
+                        text: data.message || 'Terjadi kesalahan'
+                    });
+                }
+            })
+            .catch(error => {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Gagal reject pengambilan'
+                });
+            });
+        }
+    });
 }
 </script>
 
