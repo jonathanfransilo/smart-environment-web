@@ -15,6 +15,10 @@
 
       <form method="POST" action="{{ route('admin.collector-assignments.store') }}" x-data="assignmentForm()">
         @csrf
+        
+        <!-- Hidden inputs to persist values on validation error -->
+        <input type="hidden" name="kecamatan_id_select" x-model="kecamatanId">
+        <input type="hidden" name="area_id_select" x-model="areaId">
 
         <div class="space-y-5">
           <!-- Collector -->
@@ -215,21 +219,40 @@
 <script>
   function assignmentForm() {
     return {
-      kecamatanId: '',
-      areaId: '',
-      rwId: '',
-      scheduleId: '',
+      kecamatanId: '{{ old('kecamatan_id_select') }}',
+      areaId: '{{ old('area_id_select') }}',
+      rwId: '{{ old('rw_id') }}',
+      scheduleId: '{{ old('schedule_id') }}',
       kelurahans: [],
       rws: [],
       schedules: [],
 
+      async init() {
+        // If there are old values (validation failed), restore the dependent dropdowns
+        if (this.kecamatanId) {
+          await this.loadKelurahans();
+          
+          // After kelurahans loaded, restore areaId if it exists
+          if (this.areaId) {
+            // Wait a bit for kelurahans to be set
+            await this.$nextTick();
+            await this.loadRws();
+            await this.loadSchedules();
+          }
+        }
+      },
+
       async loadKelurahans() {
         this.kelurahans = [];
-        this.areaId = '';
-        this.rws = [];
-        this.rwId = '';
-        this.schedules = [];
-        this.scheduleId = '';
+        // Don't reset areaId if we're restoring from old values
+        const shouldResetArea = !('{{ old('area_id_select') }}');
+        if (shouldResetArea) {
+          this.areaId = '';
+          this.rws = [];
+          this.rwId = '';
+          this.schedules = [];
+          this.scheduleId = '';
+        }
 
         if (!this.kecamatanId) return;
 
@@ -243,7 +266,11 @@
 
       async loadRws() {
         this.rws = [];
-        this.rwId = '';
+        // Don't reset rwId if we're restoring from old values
+        const shouldResetRw = !('{{ old('rw_id') }}');
+        if (shouldResetRw) {
+          this.rwId = '';
+        }
 
         if (!this.areaId) return;
 
@@ -259,7 +286,11 @@
 
       async loadSchedules() {
         this.schedules = [];
-        this.scheduleId = '';
+        // Don't reset scheduleId if we're restoring from old values
+        const shouldResetSchedule = !('{{ old('schedule_id') }}');
+        if (shouldResetSchedule) {
+          this.scheduleId = '';
+        }
 
         if (!this.areaId) return;
 
@@ -272,6 +303,38 @@
       }
     }
   }
+
+  // SweetAlert2 for flash messages
+  document.addEventListener('DOMContentLoaded', function() {
+    @if(session('success'))
+      Swal.fire({
+        icon: 'success',
+        title: 'Berhasil!',
+        text: '{{ session('success') }}',
+        confirmButtonColor: '#10B981',
+        timer: 3000,
+        timerProgressBar: true
+      });
+    @endif
+
+    @if(session('error'))
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal!',
+        text: '{{ session('error') }}',
+        confirmButtonColor: '#EF4444'
+      });
+    @endif
+
+    @if(session('warning'))
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian!',
+        text: '{{ session('warning') }}',
+        confirmButtonColor: '#F59E0B'
+      });
+    @endif
+  });
 </script>
 @endpush
 @endsection

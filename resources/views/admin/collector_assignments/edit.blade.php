@@ -16,6 +16,10 @@
       <form method="POST" action="{{ route('admin.collector-assignments.update', $collectorAssignment) }}" x-data="assignmentForm()">
         @csrf
         @method('PUT')
+        
+        <!-- Hidden inputs to persist values on validation error -->
+        <input type="hidden" name="kecamatan_id" x-model="kecamatanId">
+        <input type="hidden" name="area_id" x-model="areaId">
 
         <div class="space-y-5">
           <!-- Collector -->
@@ -290,6 +294,38 @@
       }
     }
   }
+
+  // SweetAlert2 for flash messages
+  document.addEventListener('DOMContentLoaded', function() {
+    @if(session('success'))
+      Swal.fire({
+        icon: 'success',
+        title: 'Berhasil!',
+        text: '{{ session('success') }}',
+        confirmButtonColor: '#10B981',
+        timer: 3000,
+        timerProgressBar: true
+      });
+    @endif
+
+    @if(session('error'))
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal!',
+        text: '{{ session('error') }}',
+        confirmButtonColor: '#EF4444'
+      });
+    @endif
+
+    @if(session('warning'))
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian!',
+        text: '{{ session('warning') }}',
+        confirmButtonColor: '#F59E0B'
+      });
+    @endif
+  });
 </script>
 @endpush
 @endsection

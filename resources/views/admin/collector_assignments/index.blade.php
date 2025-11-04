@@ -141,10 +141,10 @@
             <x-table.cell class="text-right align-top" muted>
               <div class="flex justify-end gap-2">
                 <x-button as="a" href="{{ route('admin.collector-assignments.edit', $assignment) }}" variant="secondary" size="sm">Edit</x-button>
-                <form action="{{ route('admin.collector-assignments.destroy', $assignment) }}" method="POST" onsubmit="return confirm('Hapus penugasan ini?')">
+                <form action="{{ route('admin.collector-assignments.destroy', $assignment) }}" method="POST" class="delete-form">
                   @csrf
                   @method('DELETE')
-                  <x-button type="submit" variant="danger" size="sm">Hapus</x-button>
+                  <x-button type="button" variant="danger" size="sm" class="delete-button">Hapus</x-button>
                 </form>
               </div>
             </x-table.cell>
@@ -197,6 +197,68 @@
       }
     }
   }
+
+  // SweetAlert2 for delete confirmation
+  document.addEventListener('DOMContentLoaded', function() {
+    // Delete confirmation
+    const deleteButtons = document.querySelectorAll('.delete-button');
+    
+    deleteButtons.forEach(button => {
+      button.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        const form = this.closest('.delete-form');
+        
+        Swal.fire({
+          title: 'Hapus Penugasan?',
+          text: 'Penugasan collector ini akan dihapus. Tindakan ini tidak dapat dibatalkan!',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#EF4444',
+          cancelButtonColor: '#6B7280',
+          confirmButtonText: 'Ya, Hapus!',
+          cancelButtonText: 'Batal',
+          reverseButtons: true
+        }).then((result) => {
+          if (result.isConfirmed) {
+            form.submit();
+          }
+        });
+      });
+    });
+
+    // Show success message
+    @if(session('success'))
+      Swal.fire({
+        icon: 'success',
+        title: 'Berhasil!',
+        text: '{{ session('success') }}',
+        confirmButtonColor: '#10B981',
+        timer: 3000,
+        timerProgressBar: true
+      });
+    @endif
+
+    // Show error message
+    @if(session('error'))
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal!',
+        text: '{{ session('error') }}',
+        confirmButtonColor: '#EF4444'
+      });
+    @endif
+
+    // Show warning message
+    @if(session('warning'))
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian!',
+        text: '{{ session('warning') }}',
+        confirmButtonColor: '#F59E0B'
+      });
+    @endif
+  });
 </script>
 @endpush
 @endsection

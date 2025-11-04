@@ -120,6 +120,38 @@ class CollectorAssignmentController extends Controller
             'generate_deliveries' => ['nullable', 'boolean'],
         ]);
 
+        // Check for conflicts with existing assignments
+        $conflict = CollectorAssignment::checkConflict(
+            $data['user_id'],
+            $data['schedule_id'],
+            $data['start_date'],
+            $data['end_date'] ?? null
+        );
+
+        if ($conflict) {
+            $errorMessage = $conflict['is_same_area']
+                ? sprintf(
+                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Tidak boleh ada penugasan duplikat.',
+                    $conflict['collector_name'],
+                    $conflict['existing_area'],
+                    $this->translateDay($conflict['day']),
+                    $conflict['existing_start'],
+                    $conflict['existing_end']
+                )
+                : sprintf(
+                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Satu collector hanya bisa ditugaskan ke satu area per hari.',
+                    $conflict['collector_name'],
+                    $conflict['existing_area'],
+                    $this->translateDay($conflict['day']),
+                    $conflict['existing_start'],
+                    $conflict['existing_end']
+                );
+            
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['schedule_id' => $errorMessage]);
+        }
+
         $assignment = CollectorAssignment::create($data);
 
         // Auto-generate deliveries jika diminta
@@ -205,6 +237,39 @@ class CollectorAssignmentController extends Controller
             'start_date' => ['sometimes', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);
+
+        // Check for conflicts with existing assignments (excluding current assignment)
+        $conflict = CollectorAssignment::checkConflict(
+            $data['user_id'] ?? $collectorAssignment->user_id,
+            $data['schedule_id'] ?? $collectorAssignment->schedule_id,
+            $data['start_date'] ?? $collectorAssignment->start_date,
+            $data['end_date'] ?? $collectorAssignment->end_date,
+            $collectorAssignment->id // Exclude current assignment from check
+        );
+
+        if ($conflict) {
+            $errorMessage = $conflict['is_same_area']
+                ? sprintf(
+                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Tidak boleh ada penugasan duplikat.',
+                    $conflict['collector_name'],
+                    $conflict['existing_area'],
+                    $this->translateDay($conflict['day']),
+                    $conflict['existing_start'],
+                    $conflict['existing_end']
+                )
+                : sprintf(
+                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Satu collector hanya bisa ditugaskan ke satu area per hari.',
+                    $conflict['collector_name'],
+                    $conflict['existing_area'],
+                    $this->translateDay($conflict['day']),
+                    $conflict['existing_start'],
+                    $conflict['existing_end']
+                );
+            
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['schedule_id' => $errorMessage]);
+        }
 
         $collectorAssignment->update($data);
 
@@ -299,5 +364,20 @@ class CollectorAssignmentController extends Controller
             ['value' => 'Saturday', 'label' => 'Sabtu'],
             ['value' => 'Sunday', 'label' => 'Minggu'],
         ];
+    }
+
+    private function translateDay(string $day): string
+    {
+        $translations = [
+            'Monday' => 'Senin',
+            'Tuesday' => 'Selasa',
+            'Wednesday' => 'Rabu',
+            'Thursday' => 'Kamis',
+            'Friday' => 'Jumat',
+            'Saturday' => 'Sabtu',
+            'Sunday' => 'Minggu',
+        ];
+
+        return $translations[$day] ?? $day;
     }
 }
