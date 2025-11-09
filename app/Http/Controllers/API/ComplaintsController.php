@@ -13,6 +13,9 @@ class ComplaintsController extends BaseResourceController
         'assignee_id' => 'nullable|exists:users,id',
         'type' => 'required|string',
         'description' => 'required|string',
+        'address' => 'nullable|string',
+        'latitude' => 'nullable|numeric|between:-90,90',
+        'longitude' => 'nullable|numeric|between:-180,180',
         'evidence_photo_url' => 'nullable|string',
         'status' => 'required|in:open,in_progress,resolved,rejected',
     ];
@@ -22,6 +25,9 @@ class ComplaintsController extends BaseResourceController
         'assignee_id' => 'nullable|exists:users,id',
         'type' => 'sometimes|string',
         'description' => 'sometimes|string',
+        'address' => 'sometimes|string',
+        'latitude' => 'nullable|numeric|between:-90,90',
+        'longitude' => 'nullable|numeric|between:-180,180',
         'evidence_photo_url' => 'nullable|string',
         'status' => 'sometimes|in:open,in_progress,resolved,rejected',
     ];

@@ -15,6 +15,9 @@ return new class extends Migration
             $table->unsignedBigInteger('assignee_id')->nullable();
             $table->string('type');
             $table->text('description');
+            $table->text('address')->nullable();
+            $table->decimal('latitude', 10, 8)->nullable();
+            $table->decimal('longitude', 11, 8)->nullable();
             $table->string('evidence_photo_url')->nullable();
             $table->enum('status', ['open','in_progress','resolved','rejected'])->default('open');
             $table->timestamps();

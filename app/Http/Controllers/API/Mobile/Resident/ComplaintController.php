@@ -47,6 +47,9 @@ class ComplaintController extends Controller
                 'id' => $complaint->id,
                 'type' => $complaint->type,
                 'description' => $complaint->description,
+                'address' => $complaint->address,
+                'latitude' => $complaint->latitude,
+                'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
@@ -91,12 +94,15 @@ class ComplaintController extends Controller
             'service_account_id' => 'nullable|exists:service_accounts,id',
             'type' => 'required|string|max:100',
             'description' => 'required|string|max:1000',
+            'address' => 'nullable|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'evidence_photos' => 'nullable|array|max:5', // Max 5 photos
             'evidence_photos.*' => 'image|max:5120', // Each photo max 5MB
         ]);
 
         if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
         }
 
         // If service_account_id is provided, verify it belongs to the user
@@ -112,6 +118,9 @@ class ComplaintController extends Controller
             'service_account_id' => $request->service_account_id,
             'type' => $request->type,
             'description' => $request->description,
+            'address' => $request->address,
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
             'status' => 'open',
         ];
 
@@ -135,6 +144,9 @@ class ComplaintController extends Controller
             'id' => $complaint->id,
             'type' => $complaint->type,
             'description' => $complaint->description,
+            'address' => $complaint->address,
+            'latitude' => $complaint->latitude,
+            'longitude' => $complaint->longitude,
             'status' => $complaint->status,
             'photos' => $complaint->photos->map(function ($photo) {
                 return [
@@ -172,6 +184,9 @@ class ComplaintController extends Controller
                 'id' => $complaint->id,
                 'type' => $complaint->type,
                 'description' => $complaint->description,
+                'address' => $complaint->address,
+                'latitude' => $complaint->latitude,
+                'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
@@ -221,6 +236,9 @@ class ComplaintController extends Controller
         $validator = Validator::make($request->all(), [
             'type' => 'sometimes|string|max:100',
             'description' => 'sometimes|string|max:1000',
+            'address' => 'sometimes|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'evidence_photos' => 'nullable|array|max:5', // Max 5 photos
             'evidence_photos.*' => 'image|max:5120',
             'delete_photo_ids' => 'nullable|array',
@@ -228,7 +246,7 @@ class ComplaintController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
         }
 
         $data = [];
@@ -239,6 +257,18 @@ class ComplaintController extends Controller
 
         if ($request->has('description')) {
             $data['description'] = $request->description;
+        }
+
+        if ($request->has('address')) {
+            $data['address'] = $request->address;
+        }
+
+        if ($request->has('latitude')) {
+            $data['latitude'] = $request->latitude;
+        }
+
+        if ($request->has('longitude')) {
+            $data['longitude'] = $request->longitude;
         }
 
         $complaint->update($data);
@@ -267,6 +297,9 @@ class ComplaintController extends Controller
             'id' => $complaint->id,
             'type' => $complaint->type,
             'description' => $complaint->description,
+            'address' => $complaint->address,
+            'latitude' => $complaint->latitude,
+            'longitude' => $complaint->longitude,
             'status' => $complaint->status,
             'photos' => $complaint->photos->map(function ($photo) {
                 return [

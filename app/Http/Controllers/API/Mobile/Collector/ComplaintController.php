@@ -42,6 +42,9 @@ class ComplaintController extends Controller
                 'id' => $complaint->id,
                 'type' => $complaint->type,
                 'description' => $complaint->description,
+                'address' => $complaint->address,
+                'latitude' => $complaint->latitude,
+                'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
@@ -97,6 +100,9 @@ class ComplaintController extends Controller
                 'id' => $complaint->id,
                 'type' => $complaint->type,
                 'description' => $complaint->description,
+                'address' => $complaint->address,
+                'latitude' => $complaint->latitude,
+                'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [

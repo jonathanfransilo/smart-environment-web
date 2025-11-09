@@ -15,6 +15,9 @@ class Complaint extends Model
         'assignee_id',
         'type',
         'description',
+        'address',
+        'latitude',
+        'longitude',
         'status'
     ];
 
