@@ -74,6 +74,7 @@ class ComplaintController extends Controller
             'address' => ['nullable', 'string'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
             'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
             'photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
         ]);
@@ -130,6 +131,7 @@ class ComplaintController extends Controller
             'address' => ['nullable', 'string'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
             'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
             'photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
             'remove_photos' => ['nullable', 'array'],
@@ -209,13 +211,22 @@ class ComplaintController extends Controller
      */
     public function updateStatus(Request $request, Complaint $complaint)
     {
-        $request->validate([
+        $validated = $request->validate([
             'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
+            'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
         ]);
 
-        $complaint->update([
-            'status' => $request->status,
-        ]);
+        $data = ['status' => $validated['status']];
+
+        // If status is rejected, require rejection reason
+        if ($validated['status'] === 'rejected') {
+            $data['rejection_reason'] = $validated['rejection_reason'];
+        } else {
+            // Clear rejection reason if status changed from rejected
+            $data['rejection_reason'] = null;
+        }
+
+        $complaint->update($data);
 
         return back()->with('success', 'Status pengaduan berhasil diperbarui.');
     }

@@ -19,6 +19,8 @@ return new class extends Migration
             $table->decimal('latitude', 10, 8)->nullable();
             $table->decimal('longitude', 11, 8)->nullable();
             $table->string('evidence_photo_url')->nullable();
+            $table->string('resolution_photo')->nullable();
+            $table->text('rejection_reason')->nullable();
             $table->enum('status', ['open','in_progress','resolved','rejected'])->default('open');
             $table->timestamps();
 

@@ -51,6 +51,8 @@ class ComplaintController extends Controller
                 'latitude' => $complaint->latitude,
                 'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
+                'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
+                'rejection_reason' => $complaint->rejection_reason,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
                         'id' => $photo->id,
@@ -148,6 +150,8 @@ class ComplaintController extends Controller
             'latitude' => $complaint->latitude,
             'longitude' => $complaint->longitude,
             'status' => $complaint->status,
+            'resolution_photo' => null,
+            'rejection_reason' => null,
             'photos' => $complaint->photos->map(function ($photo) {
                 return [
                     'id' => $photo->id,
@@ -188,6 +192,8 @@ class ComplaintController extends Controller
                 'latitude' => $complaint->latitude,
                 'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
+                'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
+                'rejection_reason' => $complaint->rejection_reason,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
                         'id' => $photo->id,
@@ -301,6 +307,8 @@ class ComplaintController extends Controller
             'latitude' => $complaint->latitude,
             'longitude' => $complaint->longitude,
             'status' => $complaint->status,
+            'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
+            'rejection_reason' => $complaint->rejection_reason,
             'photos' => $complaint->photos->map(function ($photo) {
                 return [
                     'id' => $photo->id,

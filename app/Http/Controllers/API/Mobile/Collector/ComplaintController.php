@@ -46,6 +46,7 @@ class ComplaintController extends Controller
                 'latitude' => $complaint->latitude,
                 'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
+                'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
                         'id' => $photo->id,
@@ -104,6 +105,7 @@ class ComplaintController extends Controller
                 'latitude' => $complaint->latitude,
                 'longitude' => $complaint->longitude,
                 'status' => $complaint->status,
+                'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
                 'photos' => $complaint->photos->map(function ($photo) {
                     return [
                         'id' => $photo->id,
@@ -146,17 +148,25 @@ class ComplaintController extends Controller
             return $this->error('Complaint not found or not assigned to you.', 404);
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'status' => ['required', Rule::in(['in_progress', 'resolved'])],
+            'resolution_photo' => ['nullable', 'image', 'max:5120'], // 5MB max
         ]);
 
-        $complaint->update([
-            'status' => $request->status,
-        ]);
+        $data = ['status' => $validated['status']];
+
+        // If status is resolved and photo is uploaded, save the photo
+        if ($validated['status'] === 'resolved' && $request->hasFile('resolution_photo')) {
+            $path = $request->file('resolution_photo')->store('complaints/resolutions', 'public');
+            $data['resolution_photo'] = $path;
+        }
+
+        $complaint->update($data);
 
         return $this->ok([
             'id' => $complaint->id,
             'status' => $complaint->status,
+            'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
             'updated_at' => $complaint->updated_at?->toIso8601String(),
         ], 'Status updated successfully.');
     }
