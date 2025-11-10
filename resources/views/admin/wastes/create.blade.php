@@ -24,12 +24,13 @@
                         return ['value' => $s->id, 'label' => $s->name];
                     })" placeholder="Pilih Ukuran"
                         required />
-                    <x-form.input type="number" name="price" label="Harga (Rp)" step="0.01" min="0"
+                    <x-form.input type="number" name="price" label="Harga (Rp)" step="0.01" min="0.01"
                         placeholder="Masukkan harga" required />
                     <x-form.input type="date" name="effective_to" label="Berlaku Sampai (opsional)"
                         help="Kosongkan jika harga berlaku selamanya" />
 
-                    <div class="flex justify-end">
+                    <div class="flex justify-end gap-3">
+                        <x-button as="a" href="{{ route('admin.wastes.index') }}" variant="secondary">Batal</x-button>
                         <x-button type="submit" variant="primary">Simpan Harga</x-button>
                     </div>
                 </form>

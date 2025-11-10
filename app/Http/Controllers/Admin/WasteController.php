@@ -28,9 +28,20 @@ class WasteController extends Controller
         $request->validate([
             'waste_id' => 'required|exists:wastes,id',
             'pocket_size_id' => 'required|exists:pocket_sizes,id',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|gt:0',
             'effective_to' => 'nullable|date|after_or_equal:today',
         ]);
+
+        // Check if combination already exists
+        $exists = WastePricing::where('waste_id', $request->waste_id)
+            ->where('pocket_size_id', $request->pocket_size_id)
+            ->exists();
+
+        if ($exists) {
+            return redirect()->back()
+                ->withErrors(['waste_id' => 'Kombinasi jenis sampah dan ukuran ini sudah terdaftar.'])
+                ->withInput();
+        }
 
         WastePricing::create([
             'waste_id' => $request->waste_id,
@@ -55,10 +66,22 @@ class WasteController extends Controller
         $request->validate([
             'waste_id' => 'required|exists:wastes,id',
             'pocket_size_id' => 'required|exists:pocket_sizes,id',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|gt:0',
             'effective_from' => 'required|date',
             'effective_to' => 'nullable|date|after_or_equal:effective_from',
         ]);
+
+        // Check if combination already exists (excluding current record)
+        $exists = WastePricing::where('waste_id', $request->waste_id)
+            ->where('pocket_size_id', $request->pocket_size_id)
+            ->where('id', '!=', $waste->id)
+            ->exists();
+
+        if ($exists) {
+            return redirect()->back()
+                ->withErrors(['waste_id' => 'Kombinasi jenis sampah dan ukuran ini sudah terdaftar.'])
+                ->withInput();
+        }
 
         $waste->update($request->only(['waste_id', 'pocket_size_id', 'price', 'effective_from', 'effective_to']));
 
