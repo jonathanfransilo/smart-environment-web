@@ -57,9 +57,13 @@ class ServiceAccountController extends Controller
     public function create()
     {
         $users = User::orderBy('name')->get(['id', 'name', 'email']);
-        $areas = Area::orderBy('name')->get(['id', 'name']);
+        
+        // Get kecamatans (parent areas)
+        $kecamatans = Area::where('level', 'Kecamatan')
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
-        return view('admin.service_accounts.create', compact('users', 'areas'));
+        return view('admin.service_accounts.create', compact('users', 'kecamatans'));
     }
 
     public function store(Request $request)
@@ -67,7 +71,7 @@ class ServiceAccountController extends Controller
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|exists:users,id',
             'area_id' => 'required|exists:areas,id',
-            'rw_id' => 'nullable|exists:rws,id',
+            'rw' => 'nullable|string|max:50',
             'name' => 'required|string|max:255',
             'contact_phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
@@ -95,11 +99,15 @@ class ServiceAccountController extends Controller
 
     public function edit($id)
     {
-        $serviceAccount = ServiceAccount::findOrFail($id);
+        $serviceAccount = ServiceAccount::with('area.parent')->findOrFail($id);
         $users = User::orderBy('name')->get(['id', 'name', 'email']);
-        $areas = Area::orderBy('name')->get(['id', 'name']);
+        
+        // Get kecamatans (parent areas)
+        $kecamatans = Area::where('level', 'Kecamatan')
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
-        return view('admin.service_accounts.edit', compact('serviceAccount', 'users', 'areas'));
+        return view('admin.service_accounts.edit', compact('serviceAccount', 'users', 'kecamatans'));
     }
 
     public function update(Request $request, $id)
@@ -109,7 +117,7 @@ class ServiceAccountController extends Controller
         $validator = Validator::make($request->all(), [
             'user_id' => 'required|exists:users,id',
             'area_id' => 'required|exists:areas,id',
-            'rw_id' => 'nullable|exists:rws,id',
+            'rw' => 'nullable|string|max:50',
             'name' => 'required|string|max:255',
             'contact_phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
@@ -136,5 +144,24 @@ class ServiceAccountController extends Controller
 
         return redirect()->route('admin.service-accounts.index')
             ->with('success', 'Akun layanan berhasil dihapus.');
+    }
+
+    /**
+     * Get kelurahans by kecamatan for AJAX
+     */
+    public function getKelurahans(Request $request)
+    {
+        $kecamatanId = $request->input('kecamatan_id');
+
+        if (!$kecamatanId) {
+            return response()->json([]);
+        }
+
+        $kelurahans = Area::where('parent_id', $kecamatanId)
+            ->where('level', 'Kelurahan')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return response()->json($kelurahans);
     }
 }

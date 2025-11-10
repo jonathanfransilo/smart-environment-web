@@ -14,6 +14,7 @@ class ServiceAccount extends Model
         'user_id',
         'area_id',
         'rw_id',
+        'rw',
         'name',
         'contact_phone',
         'address',

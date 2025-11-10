@@ -18,7 +18,7 @@
 
       @include('partials.flash')
 
-      <form action="{{ route('admin.service-accounts.store') }}" method="POST" class="space-y-6">
+      <form action="{{ route('admin.service-accounts.store') }}" method="POST" class="space-y-6" x-data="serviceAccountForm()">
         @csrf
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -41,19 +41,36 @@
             @enderror
           </div>
 
-          <!-- Area -->
+          <!-- Kecamatan -->
+          <div>
+            <label for="kecamatan_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Kecamatan <span class="text-red-500">*</span>
+            </label>
+            <select name="kecamatan_id" id="kecamatan_id"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                    x-model="kecamatanId"
+                    @change="loadKelurahans()">
+              <option value="">Pilih Kecamatan</option>
+              @foreach($kecamatans as $kecamatan)
+                <option value="{{ $kecamatan->id }}">{{ $kecamatan->name }}</option>
+              @endforeach
+            </select>
+          </div>
+
+          <!-- Kelurahan -->
           <div>
             <label for="area_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Area (Kelurahan) <span class="text-red-500">*</span>
             </label>
             <select name="area_id" id="area_id" required
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('area_id') border-red-500 @enderror">
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('area_id') border-red-500 @enderror"
+                    x-model="areaId"
+                    @change="loadRws()"
+                    :disabled="!kecamatanId || kelurahans.length === 0">
               <option value="">Pilih Kelurahan</option>
-              @foreach($areas as $area)
-                <option value="{{ $area->id }}" {{ old('area_id') == $area->id ? 'selected' : '' }}>
-                  {{ $area->name }}
-                </option>
-              @endforeach
+              <template x-for="kelurahan in kelurahans" :key="kelurahan.id">
+                <option :value="kelurahan.id" x-text="kelurahan.name"></option>
+              </template>
             </select>
             @error('area_id')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
@@ -62,17 +79,16 @@
 
           <!-- RW -->
           <div>
-            <label for="rw_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label for="rw" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               RW (Opsional)
             </label>
-            <select name="rw_id" id="rw_id"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw_id') border-red-500 @enderror">
-              <option value="">Pilih RW (jika ada)</option>
-            </select>
-            @error('rw_id')
+            <input type="text" name="rw" id="rw" value="{{ old('rw') }}"
+                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw') border-red-500 @enderror"
+                   placeholder="Contoh: RW 01, RW 02">
+            @error('rw')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
-            <p class="mt-1 text-xs text-gray-500">RW akan dimuat setelah memilih area</p>
+            <p class="mt-1 text-xs text-gray-500">Masukkan nomor RW jika diperlukan</p>
           </div>
 
           <!-- Nama -->
@@ -180,56 +196,73 @@
   </div>
 </div>
 
-@push('scripts')
+@push('body:end')
 <script>
-// Load RWs when area changes
-document.getElementById('area_id').addEventListener('change', function() {
-    const areaId = this.value;
-    const rwSelect = document.getElementById('rw_id');
-    
-    // Clear and disable
-    rwSelect.innerHTML = '<option value="">Loading...</option>';
-    rwSelect.disabled = true;
+  function serviceAccountForm() {
+    return {
+      kecamatanId: '{{ old('kecamatan_id') }}',
+      areaId: '{{ old('area_id') }}',
+      rwId: '{{ old('rw_id') }}',
+      kelurahans: [],
+      rws: [],
 
-    if (!areaId) {
-        rwSelect.innerHTML = '<option value="">Pilih RW (jika ada)</option>';
-        return;
+      async init() {
+        // Load initial data if we have old values (validation errors)
+        if (this.kecamatanId) {
+          await this.loadKelurahans();
+          
+          // If we have an old area_id, load its RWs
+          if (this.areaId) {
+            await this.$nextTick();
+            await this.loadRws();
+          }
+        }
+      },
+
+      async loadKelurahans() {
+        this.kelurahans = [];
+        // Don't reset areaId if we're restoring from old values
+        const shouldResetArea = !('{{ old('area_id') }}');
+        if (shouldResetArea) {
+          this.areaId = '';
+          this.rws = [];
+          this.rwId = '';
+        }
+
+        if (!this.kecamatanId) return;
+
+        try {
+          const response = await fetch(`{{ route('admin.service-accounts.kelurahans') }}?kecamatan_id=${this.kecamatanId}`);
+          this.kelurahans = await response.json();
+          console.log(`✅ Loaded ${this.kelurahans.length} kelurahans for kecamatan ${this.kecamatanId}`);
+        } catch (error) {
+          console.error('❌ Error loading kelurahans:', error);
+          this.kelurahans = [];
+        }
+      },
+
+      async loadRws() {
+        this.rws = [];
+        // Don't reset rwId if we're restoring from old values
+        const shouldResetRw = !('{{ old('rw_id') }}');
+        if (shouldResetRw) {
+          this.rwId = '';
+        }
+
+        if (!this.areaId) return;
+
+        try {
+          const response = await fetch(`/api/v1/rws?kelurahan_id=${this.areaId}`);
+          const data = await response.json();
+          this.rws = data.data?.items || [];
+          console.log(`✅ Loaded ${this.rws.length} RWs for kelurahan ${this.areaId}`);
+        } catch (error) {
+          console.error('❌ Error loading RWs:', error);
+          this.rws = [];
+        }
+      }
     }
-
-    // Fetch RWs via API
-    fetch(`/api/v1/rws?kelurahan_id=${areaId}`)
-        .then(response => response.json())
-        .then(data => {
-            rwSelect.innerHTML = '<option value="">Pilih RW (jika ada)</option>';
-            
-            if (data.data && data.data.items && data.data.items.length > 0) {
-                data.data.items.forEach(rw => {
-                    const option = document.createElement('option');
-                    option.value = rw.id;
-                    option.textContent = rw.name;
-                    rwSelect.appendChild(option);
-                });
-            }
-            
-            rwSelect.disabled = false;
-
-            // Restore old value if exists
-            const oldValue = '{{ old("rw_id") }}';
-            if (oldValue) {
-                rwSelect.value = oldValue;
-            }
-        })
-        .catch(error => {
-            console.error('Error loading RWs:', error);
-            rwSelect.innerHTML = '<option value="">Error loading RWs</option>';
-            rwSelect.disabled = false;
-        });
-});
-
-// Trigger on page load if area is already selected
-@if(old('area_id'))
-    document.getElementById('area_id').dispatchEvent(new Event('change'));
-@endif
+  }
 </script>
 @endpush
 @endsection
