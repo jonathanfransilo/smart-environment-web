@@ -39,16 +39,21 @@ class CollectorAssignment extends Model
     }
 
     /**
-     * Check if collector has conflicting assignment on same day/area
+     * Check if collector has conflicting assignment on same day/area/RW
+     * Only prevents duplicate assignments to the SAME area and RW on the same day
+     * Allows collector to have multiple assignments to:
+     * - DIFFERENT areas
+     * - DIFFERENT RWs within the same area
      * 
      * @param int $userId
      * @param int $scheduleId
      * @param string $startDate
      * @param string|null $endDate
      * @param int|null $excludeId
+     * @param int|null $rwId
      * @return array|null Array with conflict details if found, null otherwise
      */
-    public static function checkConflict($userId, $scheduleId, $startDate, $endDate = null, $excludeId = null)
+    public static function checkConflict($userId, $scheduleId, $startDate, $endDate = null, $excludeId = null, $rwId = null)
     {
         // Get the schedule details to check day_of_week and area
         $newSchedule = Schedule::with('area')->findOrFail($scheduleId);
@@ -58,9 +63,22 @@ class CollectorAssignment extends Model
         $startDate = Carbon::parse($startDate);
         $endDate = $endDate ? Carbon::parse($endDate) : null;
         
-        // Find existing assignments for this collector
+        // Find existing assignments for this collector on the same day, same area, and same RW
         $query = self::where('user_id', $userId)
-            ->with(['schedule.area']);
+            ->whereHas('schedule', function($q) use ($newDayOfWeek, $newAreaId) {
+                $q->where('day_of_week', $newDayOfWeek)
+                  ->where('area_id', $newAreaId);
+            })
+            ->with(['schedule.area', 'rw']);
+        
+        // Check for same RW: both null or both same value
+        if ($rwId === null) {
+            // If new assignment has no RW, check conflicts with assignments that also have no RW
+            $query->whereNull('rw_id');
+        } else {
+            // If new assignment has RW, check conflicts only with same RW
+            $query->where('rw_id', $rwId);
+        }
             
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
@@ -69,11 +87,6 @@ class CollectorAssignment extends Model
         $existingAssignments = $query->get();
         
         foreach ($existingAssignments as $existing) {
-            // Check if schedules are on the same day of week
-            if ($existing->schedule->day_of_week !== $newDayOfWeek) {
-                continue;
-            }
-            
             // Check date overlap
             $existingStart = Carbon::parse($existing->start_date);
             $existingEnd = $existing->end_date ? Carbon::parse($existing->end_date) : null;
@@ -96,8 +109,7 @@ class CollectorAssignment extends Model
             }
             
             if ($hasOverlap) {
-                // Determine if same or different area for better error message
-                $isSameArea = $existing->schedule->area_id === $newAreaId;
+                $rwInfo = $existing->rw ? 'RW ' . $existing->rw->name : 'Seluruh RW';
                 
                 return [
                     'conflict' => true,
@@ -106,7 +118,8 @@ class CollectorAssignment extends Model
                     'day' => $newDayOfWeek,
                     'existing_area' => $existing->schedule->area->name,
                     'new_area' => $newSchedule->area->name,
-                    'is_same_area' => $isSameArea,
+                    'rw_info' => $rwInfo,
+                    'is_same_area' => true, // Always true now since we only check same area
                     'existing_start' => $existing->start_date->format('d M Y'),
                     'existing_end' => $existing->end_date ? $existing->end_date->format('d M Y') : 'Tidak terbatas',
                 ];

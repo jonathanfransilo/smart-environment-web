@@ -125,27 +125,22 @@ class CollectorAssignmentController extends Controller
             $data['user_id'],
             $data['schedule_id'],
             $data['start_date'],
-            $data['end_date'] ?? null
+            $data['end_date'] ?? null,
+            null, // excludeId
+            $data['rw_id'] ?? null
         );
 
         if ($conflict) {
-            $errorMessage = $conflict['is_same_area']
-                ? sprintf(
-                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Tidak boleh ada penugasan duplikat.',
-                    $conflict['collector_name'],
-                    $conflict['existing_area'],
-                    $this->translateDay($conflict['day']),
-                    $conflict['existing_start'],
-                    $conflict['existing_end']
-                )
-                : sprintf(
-                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Satu collector hanya bisa ditugaskan ke satu area per hari.',
-                    $conflict['collector_name'],
-                    $conflict['existing_area'],
-                    $this->translateDay($conflict['day']),
-                    $conflict['existing_start'],
-                    $conflict['existing_end']
-                );
+            $rwText = isset($conflict['rw_info']) ? ' (' . $conflict['rw_info'] . ')' : '';
+            $errorMessage = sprintf(
+                'Collector %s sudah ditugaskan ke area "%s"%s pada hari %s (periode %s - %s). Tidak boleh ada penugasan duplikat ke area dan RW yang sama.',
+                $conflict['collector_name'],
+                $conflict['existing_area'],
+                $rwText,
+                $this->translateDay($conflict['day']),
+                $conflict['existing_start'],
+                $conflict['existing_end']
+            );
             
             return redirect()->back()
                 ->withInput()
@@ -244,27 +239,21 @@ class CollectorAssignmentController extends Controller
             $data['schedule_id'] ?? $collectorAssignment->schedule_id,
             $data['start_date'] ?? $collectorAssignment->start_date,
             $data['end_date'] ?? $collectorAssignment->end_date,
-            $collectorAssignment->id // Exclude current assignment from check
+            $collectorAssignment->id, // Exclude current assignment from check
+            $data['rw_id'] ?? $collectorAssignment->rw_id
         );
 
         if ($conflict) {
-            $errorMessage = $conflict['is_same_area']
-                ? sprintf(
-                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Tidak boleh ada penugasan duplikat.',
-                    $conflict['collector_name'],
-                    $conflict['existing_area'],
-                    $this->translateDay($conflict['day']),
-                    $conflict['existing_start'],
-                    $conflict['existing_end']
-                )
-                : sprintf(
-                    'Collector %s sudah ditugaskan ke area "%s" pada hari %s (periode %s - %s). Satu collector hanya bisa ditugaskan ke satu area per hari.',
-                    $conflict['collector_name'],
-                    $conflict['existing_area'],
-                    $this->translateDay($conflict['day']),
-                    $conflict['existing_start'],
-                    $conflict['existing_end']
-                );
+            $rwText = isset($conflict['rw_info']) ? ' (' . $conflict['rw_info'] . ')' : '';
+            $errorMessage = sprintf(
+                'Collector %s sudah ditugaskan ke area "%s"%s pada hari %s (periode %s - %s). Tidak boleh ada penugasan duplikat ke area dan RW yang sama.',
+                $conflict['collector_name'],
+                $conflict['existing_area'],
+                $rwText,
+                $this->translateDay($conflict['day']),
+                $conflict['existing_start'],
+                $conflict['existing_end']
+            );
             
             return redirect()->back()
                 ->withInput()
