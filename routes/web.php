@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
 // Admin routes
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('manage-user', UserController::class);
+    Route::post('manage-user/{id}/restore', [UserController::class, 'restore'])->name('manage-user.restore');
     Route::resource('manage-role', RoleController::class);
     Route::resource('manage-menu', MenuController::class);
     Route::resource('manage-permission', PermissionController::class)->only('store', 'destroy');

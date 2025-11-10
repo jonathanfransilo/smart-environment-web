@@ -21,10 +21,10 @@
             <form action="{{ route('manage-user.update', $user->id) }}" method="POST" class="space-y-5">
                 @csrf
                 @method('PUT')
-                <x-form.input name="name" label="Name" :value="$user->name" required />
-                <x-form.input name="email" type="email" label="Email" :value="$user->email" required />
+                <x-form.input name="name" label="Name" required>{{ old('name', $user->name) }}</x-form.input>
+                <x-form.input name="email" type="email" label="Email" required>{{ old('email', $user->email) }}</x-form.input>
                 <x-form.input name="password" type="password" label="Password (leave blank to keep current)" />
-                <x-form.select name="role" label="Role" :options="$roles->toArray()" placeholder="Select Role" :value="old('role') ?? $user->getRoleNames()->first()" />
+                <x-form.select name="role" label="Role" :options="$roles->toArray()" placeholder="Select Role" :value="old('role', $user->getRoleNames()->first())" />
                 <x-form.checkbox name="verified" :checked="old('verified', $user->email_verified_at ? true : false)" label="Email Verified" />
                 <div class="flex justify-end gap-3 pt-2">
                     <x-button as="a" href="{{ route('manage-user.index') }}" variant="secondary">Cancel</x-button>

@@ -22,10 +22,47 @@ class UserController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::all();
-        return view('admin.users.index', compact('users'));
+        $query = User::withTrashed(); // Include soft deleted users
+
+        // Search by name or email
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                  ->orWhere('email', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filter by role
+        if ($request->filled('role')) {
+            $query->role($request->input('role'));
+        }
+
+        // Filter by email verification status
+        if ($request->filled('status')) {
+            if ($request->input('status') === 'verified') {
+                $query->whereNotNull('email_verified_at');
+            } elseif ($request->input('status') === 'unverified') {
+                $query->whereNull('email_verified_at');
+            }
+        }
+
+        // Filter by deleted status
+        if ($request->filled('deleted')) {
+            if ($request->input('deleted') === 'only') {
+                $query->onlyTrashed();
+            } elseif ($request->input('deleted') === 'active') {
+                $query->withoutTrashed();
+            }
+            // 'with' is default (withTrashed already applied)
+        }
+
+        $users = $query->orderBy('created_at', 'desc')->paginate(15);
+        $roles = Role::all();
+
+        return view('admin.users.index', compact('users', 'roles'));
     }
 
     /**
@@ -166,7 +203,7 @@ class UserController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Remove the specified resource from storage (soft delete).
      *
      * @param  int  $id
      * @return \Illuminate\Http\Response
@@ -175,10 +212,27 @@ class UserController extends Controller
     {
         try {
             $user = User::findOrFail($id);
-            $user->delete();
-            return redirect()->route('manage-user.index')->with('success', 'User deleted successfully.');
+            $user->delete(); // Soft delete
+            return redirect()->route('manage-user.index')->with('success', 'User deactivated successfully.');
         } catch (\Throwable $th) {
-            return redirect()->route('manage-user.index')->with('error', 'Failed to delete user.');
+            return redirect()->route('manage-user.index')->with('error', 'Failed to deactivate user.');
+        }
+    }
+
+    /**
+     * Restore a soft deleted user.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function restore($id)
+    {
+        try {
+            $user = User::withTrashed()->findOrFail($id);
+            $user->restore();
+            return redirect()->route('manage-user.index')->with('success', 'User restored successfully.');
+        } catch (\Throwable $th) {
+            return redirect()->route('manage-user.index')->with('error', 'Failed to restore user.');
         }
     }
 }

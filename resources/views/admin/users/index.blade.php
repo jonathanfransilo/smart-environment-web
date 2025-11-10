@@ -15,30 +15,114 @@
                     <x-button as="a" href="{{ route('manage-user.create') }}" variant="primary" size="md">Add User</x-button>
                 </div>
             </div>
+
+            @include('partials.flash')
+
+            <!-- Filter Section -->
+            <div class="mb-4">
+                <form method="GET" action="{{ route('manage-user.index') }}" class="flex flex-wrap gap-3">
+                    <div class="flex-1 min-w-[200px]">
+                        <input type="text" name="search" value="{{ request('search') }}"
+                               placeholder="Cari nama atau email..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                    </div>
+                    <div class="min-w-[150px]">
+                        <select name="role" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                            <option value="">Semua Role</option>
+                            @foreach($roles ?? [] as $role)
+                                <option value="{{ $role->name }}" {{ request('role') == $role->name ? 'selected' : '' }}>
+                                    {{ $role->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="min-w-[150px]">
+                        <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                            <option value="">Semua Status</option>
+                            <option value="verified" {{ request('status') == 'verified' ? 'selected' : '' }}>Verified</option>
+                            <option value="unverified" {{ request('status') == 'unverified' ? 'selected' : '' }}>Unverified</option>
+                        </select>
+                    </div>
+                    <div class="min-w-[150px]">
+                        <select name="deleted" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                            <option value="">Semua User</option>
+                            <option value="active" {{ request('deleted') == 'active' ? 'selected' : '' }}>Aktif Saja</option>
+                            <option value="only" {{ request('deleted') == 'only' ? 'selected' : '' }}>Dihapus Saja</option>
+                        </select>
+                    </div>
+                    <x-button type="submit" variant="secondary" size="md">Filter</x-button>
+                    @if(request()->hasAny(['search', 'role', 'status', 'deleted']))
+                        <x-button as="a" href="{{ route('manage-user.index') }}" variant="secondary" size="md">Reset</x-button>
+                    @endif
+                </form>
+            </div>
+
             <x-table :headers="[
                 ['label' => 'Name','class'=>'min-w-[150px]'],
                 ['label' => 'Email','class'=>'min-w-[150px]'],
                 ['label' => 'Roles','class'=>'min-w-[120px]'],
+                ['label' => 'Status','class'=>'min-w-[100px]'],
                 ['label' => 'Actions']
             ]" empty="No users found.">
                 @foreach($users as $user)
-                    <x-table.row>
-                        <x-table.cell>{{ $user->name }}</x-table.cell>
+                    <x-table.row class="{{ $user->trashed() ? 'opacity-50 bg-gray-50 dark:bg-gray-800/50' : '' }}">
+                        <x-table.cell>
+                            <div class="flex items-center gap-2">
+                                {{ $user->name }}
+                                @if($user->trashed())
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                                        Deleted
+                                    </span>
+                                @endif
+                            </div>
+                        </x-table.cell>
                         <x-table.cell muted>{{ $user->email }}</x-table.cell>
-                        <x-table.cell muted>{{ $user->getRoleNames()->implode(', ') }}</x-table.cell>
+                        <x-table.cell muted>
+                            @if($user->getRoleNames()->isNotEmpty())
+                                @foreach($user->getRoleNames() as $role)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 mr-1">
+                                        {{ $role }}
+                                    </span>
+                                @endforeach
+                            @else
+                                <span class="text-gray-400 text-sm">No role</span>
+                            @endif
+                        </x-table.cell>
+                        <x-table.cell>
+                            @if($user->email_verified_at)
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                    Verified
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                                    Unverified
+                                </span>
+                            @endif
+                        </x-table.cell>
                         <x-table.cell>
                             <div class="flex flex-wrap items-center gap-2">
-                                <x-button as="a" href="{{ route('manage-user.edit', $user->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button>
-                                <form action="{{ route('manage-user.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Delete this user?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-button type="submit" variant="danger" size="sm" class="dark:bg-red-600 dark:hover:bg-red-500">Delete</x-button>
-                                </form>
+                                @if($user->trashed())
+                                    <!-- Restore button for deleted users -->
+                                    <form action="{{ route('manage-user.restore', $user->id) }}" method="POST" onsubmit="return confirm('Restore this user?')">
+                                        @csrf
+                                        <x-button type="submit" variant="secondary" size="sm" class="dark:border-green-600 dark:hover:border-green-500">Restore</x-button>
+                                    </form>
+                                @else
+                                    <!-- Edit and Delete buttons for active users -->
+                                    <x-button as="a" href="{{ route('manage-user.edit', $user->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button>
+                                    <form action="{{ route('manage-user.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Deactivate this user?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-button type="submit" variant="danger" size="sm" class="dark:bg-red-600 dark:hover:bg-red-500">Delete</x-button>
+                                    </form>
+                                @endif
                             </div>
                         </x-table.cell>
                     </x-table.row>
                 @endforeach
             </x-table>
+
+            <div class="mt-4">{{ $users->links() }}</div>
         </div>
     </div>
 </div>
