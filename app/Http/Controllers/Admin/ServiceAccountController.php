@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ServiceAccount;
 use App\Models\User;
 use App\Models\Area;
+use App\Models\Rw;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -38,7 +39,15 @@ class ServiceAccountController extends Controller
             $query->where('status', $request->input('status'));
         }
 
-        // Area filter
+        // Kecamatan filter (via area's parent)
+        if ($request->filled('kecamatan_id')) {
+            $kecamatanId = $request->input('kecamatan_id');
+            $query->whereHas('area', function($q) use ($kecamatanId) {
+                $q->where('parent_id', $kecamatanId);
+            });
+        }
+
+        // Kelurahan filter (area_id)
         if ($request->filled('area_id')) {
             $query->where('area_id', $request->input('area_id'));
         }
@@ -49,9 +58,13 @@ class ServiceAccountController extends Controller
         }
 
         $serviceAccounts = $query->orderBy('created_at', 'desc')->paginate(15);
-        $areas = Area::orderBy('name')->get(['id', 'name']);
+        
+        // Get kecamatans for filter
+        $kecamatans = Area::where('level', 'Kecamatan')
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
-        return view('admin.service_accounts.index', compact('serviceAccounts', 'areas'));
+        return view('admin.service_accounts.index', compact('serviceAccounts', 'kecamatans'));
     }
 
     public function create()
@@ -85,7 +98,31 @@ class ServiceAccountController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        ServiceAccount::create($request->all());
+        $data = $request->all();
+
+        // Jika ada input RW, cari atau buat RW baru
+        if ($request->filled('rw')) {
+            $rwName = $request->input('rw');
+            $areaId = $request->input('area_id');
+
+            // Cari atau buat RW
+            $rw = Rw::firstOrCreate(
+                [
+                    'kelurahan_id' => $areaId,
+                    'name' => $rwName,
+                ],
+                [
+                    'kelurahan_id' => $areaId,
+                    'name' => $rwName,
+                ]
+            );
+
+            // Ganti 'rw' dengan 'rw_id'
+            $data['rw_id'] = $rw->id;
+            unset($data['rw']);
+        }
+
+        ServiceAccount::create($data);
 
         return redirect()->route('admin.service-accounts.index')
             ->with('success', 'Akun layanan berhasil ditambahkan.');
@@ -131,7 +168,31 @@ class ServiceAccountController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $serviceAccount->update($request->all());
+        $data = $request->all();
+
+        // Jika ada input RW, cari atau buat RW baru
+        if ($request->filled('rw')) {
+            $rwName = $request->input('rw');
+            $areaId = $request->input('area_id');
+
+            // Cari atau buat RW
+            $rw = Rw::firstOrCreate(
+                [
+                    'kelurahan_id' => $areaId,
+                    'name' => $rwName,
+                ],
+                [
+                    'kelurahan_id' => $areaId,
+                    'name' => $rwName,
+                ]
+            );
+
+            // Ganti 'rw' dengan 'rw_id'
+            $data['rw_id'] = $rw->id;
+            unset($data['rw']);
+        }
+
+        $serviceAccount->update($data);
 
         return redirect()->route('admin.service-accounts.index')
             ->with('success', 'Akun layanan berhasil diperbarui.');

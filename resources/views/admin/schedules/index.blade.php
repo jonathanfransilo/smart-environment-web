@@ -156,6 +156,7 @@
       title: 'Berhasil!',
       text: '{{ session('success') }}',
       timer: 3000,
+      timerProgressBar: true,
       showConfirmButton: false,
       toast: true,
       position: 'top-end',

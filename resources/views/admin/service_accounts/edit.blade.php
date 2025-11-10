@@ -82,13 +82,15 @@
             <label for="rw" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               RW (Opsional)
             </label>
-            <input type="text" name="rw" id="rw" value="{{ old('rw', $serviceAccount->rw) }}"
+            <input type="text" name="rw" id="rw" value="{{ old('rw', $serviceAccount->rw->name ?? '') }}"
+                   x-model="rw"
+                   @blur="formatRW($event)"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw') border-red-500 @enderror"
-                   placeholder="Contoh: RW 01, RW 02">
+                   placeholder="Contoh: 1, 01, atau RW 01">
             @error('rw')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
-            <p class="mt-1 text-xs text-gray-500">Masukkan nomor RW jika diperlukan</p>
+            <p class="mt-1 text-xs text-gray-500">Ketik nomor RW (akan otomatis diformat menjadi "RW 01")</p>
           </div>
 
           <!-- Nama -->
@@ -202,6 +204,7 @@
     return {
       kecamatanId: '{{ old('kecamatan_id', $serviceAccount->area->parent_id ?? '') }}',
       areaId: '{{ old('area_id', $serviceAccount->area_id) }}',
+      rw: '{{ old('rw', $serviceAccount->rw->name ?? '') }}',
       kelurahans: [],
 
       async init() {
@@ -226,6 +229,24 @@
         } catch (error) {
           console.error('❌ Error loading kelurahans:', error);
           this.kelurahans = [];
+        }
+      },
+
+      formatRW(event) {
+        const input = event.target;
+        let value = input.value.trim();
+        
+        // If empty, do nothing
+        if (!value) return;
+        
+        // If already has "RW " prefix, do nothing
+        if (value.toUpperCase().startsWith('RW ')) return;
+        
+        // If it's purely numeric, format it
+        if (!isNaN(value)) {
+          const paddedValue = String(value).padStart(2, '0');
+          input.value = `RW ${paddedValue}`;
+          this.rw = input.value;
         }
       }
     }

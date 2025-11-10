@@ -19,7 +19,7 @@
       @include('partials.flash')
 
       <!-- Filter Section -->
-      <div class="mb-4">
+      <div class="mb-4" x-data="filterForm()">
         <form method="GET" action="{{ route('admin.service-accounts.index') }}" class="flex flex-wrap gap-3">
           <div class="flex-1 min-w-[200px]">
             <input type="text" name="search" value="{{ request('search') }}"
@@ -34,17 +34,28 @@
             </select>
           </div>
           <div class="min-w-[150px]">
-            <select name="area_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-              <option value="">Semua Area</option>
-              @foreach($areas ?? [] as $area)
-                <option value="{{ $area->id }}" {{ request('area_id') == $area->id ? 'selected' : '' }}>
-                  {{ $area->name }}
+            <select name="kecamatan_id" x-model="kecamatanId" @change="loadKelurahans"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+              <option value="">Semua Kecamatan</option>
+              @foreach($kecamatans ?? [] as $kecamatan)
+                <option value="{{ $kecamatan->id }}" {{ request('kecamatan_id') == $kecamatan->id ? 'selected' : '' }}>
+                  {{ $kecamatan->name }}
                 </option>
               @endforeach
             </select>
           </div>
+          <div class="min-w-[150px]">
+            <select name="area_id" x-model="areaId"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                    :disabled="!kecamatanId">
+              <option value="">Semua Kelurahan</option>
+              <template x-for="kelurahan in kelurahans" :key="kelurahan.id">
+                <option :value="kelurahan.id" x-text="kelurahan.name"></option>
+              </template>
+            </select>
+          </div>
           <x-button type="submit" variant="secondary" size="md">Filter</x-button>
-          @if(request()->hasAny(['search', 'status', 'area_id']))
+          @if(request()->hasAny(['search', 'status', 'kecamatan_id', 'area_id']))
             <x-button as="a" href="{{ route('admin.service-accounts.index') }}" variant="secondary" size="md">Reset</x-button>
           @endif
         </form>
@@ -53,7 +64,7 @@
       <x-table :headers="[
           ['label' => 'Nama','class'=>'min-w-[160px]'],
           ['label' => 'User','class'=>'min-w-[140px]'],
-          ['label' => 'Area','class'=>'min-w-[140px]'],
+          ['label' => 'Kelurahan','class'=>'min-w-[140px]'],
           ['label' => 'Alamat','class'=>'min-w-[180px]'],
           ['label' => 'Kontak','class'=>'min-w-[120px]'],
           ['label' => 'Status','class'=>'min-w-[100px]'],
@@ -122,3 +133,46 @@
   </div>
 </div>
 @endsection
+
+@push('body:end')
+<script>
+  function filterForm() {
+    return {
+      kecamatanId: '{{ request('kecamatan_id') }}',
+      areaId: '{{ request('area_id') }}',
+      kelurahans: [],
+
+      async init() {
+        // Load kelurahans if kecamatan is already selected
+        if (this.kecamatanId) {
+          await this.loadKelurahans();
+        }
+      },
+
+      async loadKelurahans() {
+        this.kelurahans = [];
+        
+        // Reset areaId if kecamatan changes (but not on init)
+        if (!this.kecamatanId) {
+          this.areaId = '';
+          return;
+        }
+
+        try {
+          const response = await fetch(`{{ route('admin.service-accounts.kelurahans') }}?kecamatan_id=${this.kecamatanId}`);
+          const data = await response.json();
+          this.kelurahans = data;
+          
+          // Keep selected kelurahan if it's in the list
+          if (this.areaId && !this.kelurahans.find(k => k.id == this.areaId)) {
+            this.areaId = '';
+          }
+        } catch (error) {
+          console.error('Error loading kelurahans:', error);
+          this.kelurahans = [];
+        }
+      }
+    }
+  }
+</script>
+@endpush

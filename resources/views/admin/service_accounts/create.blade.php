@@ -84,11 +84,12 @@
             </label>
             <input type="text" name="rw" id="rw" value="{{ old('rw') }}"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw') border-red-500 @enderror"
-                   placeholder="Contoh: RW 01, RW 02">
+                   placeholder="Contoh: 1, 01, atau RW 01"
+                   @blur="formatRW($event)">
             @error('rw')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
-            <p class="mt-1 text-xs text-gray-500">Masukkan nomor RW jika diperlukan</p>
+            <p class="mt-1 text-xs text-gray-500">Ketik nomor RW (contoh: 1 atau 01), akan otomatis diformat menjadi "RW 01"</p>
           </div>
 
           <!-- Nama -->
@@ -259,6 +260,24 @@
         } catch (error) {
           console.error('❌ Error loading RWs:', error);
           this.rws = [];
+        }
+      },
+
+      formatRW(event) {
+        const input = event.target;
+        let value = input.value.trim();
+        
+        // If empty, do nothing
+        if (!value) return;
+        
+        // If already has "RW " prefix, do nothing
+        if (value.toUpperCase().startsWith('RW ')) return;
+        
+        // If it's purely numeric, format it
+        if (!isNaN(value)) {
+          const paddedValue = String(value).padStart(2, '0');
+          input.value = `RW ${paddedValue}`;
+          this.rw = input.value;
         }
       }
     }

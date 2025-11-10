@@ -31,7 +31,7 @@
             <x-table.cell muted>{{ $area->parent?->name }}</x-table.cell>
             <x-table.cell>
               <div class="flex flex-wrap items-center gap-2">
-                <x-button as="a" href="{{ route('admin.areas.edit', $area->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button>
+                <!-- <x-button as="a" href="{{ route('admin.areas.edit', $area->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button> -->
                 <form action="{{ route('admin.areas.destroy', $area->id) }}" method="POST" onsubmit="return confirm('Hapus area ini?')">
                   @csrf
                   @method('DELETE')
