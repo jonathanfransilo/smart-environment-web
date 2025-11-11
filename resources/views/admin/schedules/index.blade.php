@@ -74,8 +74,8 @@
           <x-table.row>
             <x-table.cell class="align-top">
               <span class="block text-base font-semibold text-gray-900 dark:text-white">{{ $schedule->area->name ?? '—' }}</span>
-              @if($schedule->area->level)
-                <span class="mt-1 block text-xs text-gray-400">{{ $schedule->area->level }}</span>
+              @if($schedule->area->parent)
+                <span class="mt-1 block text-xs text-gray-400">KECAMATAN {{ $schedule->area->parent->name }}</span>
               @endif
             </x-table.cell>
             <x-table.cell muted>

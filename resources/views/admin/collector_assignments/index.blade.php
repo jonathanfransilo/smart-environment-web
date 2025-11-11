@@ -102,7 +102,7 @@
                   <span class="mt-1 block text-xs font-medium text-blue-600 dark:text-blue-400">{{ $assignment->rw->name }}</span>
                 @endif
                 @if($assignment->schedule->area->parent)
-                  <span class="mt-1 block text-xs text-gray-400">{{ $assignment->schedule->area->parent->name }}</span>
+                  <span class="mt-1 block text-xs text-gray-400">KECAMATAN {{ $assignment->schedule->area->parent->name }}</span>
                 @endif
               @else
                 <span class="text-gray-400">—</span>
