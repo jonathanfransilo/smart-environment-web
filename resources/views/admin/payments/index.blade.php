@@ -20,28 +20,24 @@
 
       <!-- Filter Section -->
       <div class="mb-4">
-        <form method="GET" action="{{ route('admin.payments.index') }}" class="flex flex-wrap gap-3">
+        <form method="GET" action="{{ route('admin.payments.index') }}" class="flex flex-wrap gap-3" id="paymentFilterForm">
           <div class="flex-1 min-w-[200px]">
             <input type="text" name="transaction_id" value="{{ request('transaction_id') }}"
                    placeholder="Cari ID transaksi..."
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <div class="min-w-[150px]">
-            <select name="payment_method" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-              <option value="">Semua Metode</option>
-              <option value="bank_transfer" {{ request('payment_method') == 'bank_transfer' ? 'selected' : '' }}>Bank Transfer</option>
-              <option value="echannel" {{ request('payment_method') == 'echannel' ? 'selected' : '' }}>E-Channel</option>
-              <option value="qris" {{ request('payment_method') == 'qris' ? 'selected' : '' }}>QRIS</option>
-              <option value="gopay" {{ request('payment_method') == 'gopay' ? 'selected' : '' }}>GoPay</option>
-              <option value="shopeepay" {{ request('payment_method') == 'shopeepay' ? 'selected' : '' }}>ShopeePay</option>
-            </select>
-          </div>
-          <div class="min-w-[150px]">
-            <select name="payment_type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+            <select name="payment_type" id="paymentType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
               <option value="">Semua Tipe</option>
-              <option value="virtual_account" {{ request('payment_type') == 'virtual_account' ? 'selected' : '' }}>Virtual Account</option>
+              <option value="va" {{ request('payment_type') == 'va' ? 'selected' : '' }}>Virtual Account</option>
               <option value="qris" {{ request('payment_type') == 'qris' ? 'selected' : '' }}>QRIS</option>
               <option value="ewallet" {{ request('payment_type') == 'ewallet' ? 'selected' : '' }}>E-Wallet</option>
+            </select>
+          </div>
+          <div class="min-w-[150px]" id="paymentChannelWrapper">
+            <select name="payment_channel" id="paymentChannel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+              <option value="">Pilih Metode</option>
+              <!-- Options will be populated dynamically -->
             </select>
           </div>
           <div class="min-w-[150px]">
@@ -66,7 +62,7 @@
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <x-button type="submit" variant="secondary" size="md">Filter</x-button>
-          @if(request()->hasAny(['transaction_id', 'payment_method', 'payment_type', 'status', 'date_from', 'date_to']))
+          @if(request()->hasAny(['transaction_id', 'payment_method', 'payment_type', 'payment_channel', 'status', 'date_from', 'date_to']))
             <x-button as="a" href="{{ route('admin.payments.index') }}" variant="secondary" size="md">Reset</x-button>
           @endif
         </form>
@@ -162,4 +158,71 @@
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const paymentType = document.getElementById('paymentType');
+    const paymentChannel = document.getElementById('paymentChannel');
+    const paymentChannelWrapper = document.getElementById('paymentChannelWrapper');
+    
+    // Define payment channels for each type (sesuai dengan data di database)
+    const paymentChannels = {
+        'va': [
+            { value: 'bca', label: 'BCA VA' },
+            { value: 'bni', label: 'BNI VA' },
+            { value: 'bri', label: 'BRI VA' },
+            { value: 'permata', label: 'Permata VA' }
+        ],
+        'qris': [],
+        'ewallet': [
+            { value: 'shopeepay', label: 'ShopeePay' },
+            { value: 'gopay', label: 'GoPay' }
+        ]
+    };
+    
+    // Current selected values from request
+    const currentPaymentType = '{{ request("payment_type") }}';
+    const currentPaymentChannel = '{{ request("payment_channel") }}';
+    
+    function updatePaymentChannels() {
+        const selectedType = paymentType.value;
+        
+        // Clear current options
+        paymentChannel.innerHTML = '<option value="">Pilih Metode</option>';
+        
+        if (selectedType === '') {
+            // Hide channel selector when no type selected
+            paymentChannelWrapper.style.display = 'none';
+        } else if (selectedType === 'qris') {
+            // Hide channel selector for QRIS (no channels)
+            paymentChannelWrapper.style.display = 'none';
+        } else {
+            // Show channel selector and populate options
+            paymentChannelWrapper.style.display = 'block';
+            const channels = paymentChannels[selectedType] || [];
+            
+            channels.forEach(channel => {
+                const option = document.createElement('option');
+                option.value = channel.value;
+                option.textContent = channel.label;
+                paymentChannel.appendChild(option);
+            });
+        }
+        
+        // Restore selected value if matches current type
+        if (currentPaymentChannel && selectedType === currentPaymentType) {
+            paymentChannel.value = currentPaymentChannel;
+        }
+    }
+    
+    // Initialize on page load
+    updatePaymentChannels();
+    
+    // Update when type changes
+    paymentType.addEventListener('change', function() {
+        paymentChannel.value = ''; // Reset channel selection
+        updatePaymentChannels();
+    });
+});
+</script>
 @endsection

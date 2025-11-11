@@ -42,6 +42,11 @@ class PaymentController extends Controller
             $query->where('payment_type', $request->input('payment_type'));
         }
 
+        // Payment channel filter
+        if ($request->filled('payment_channel')) {
+            $query->where('payment_channel', $request->input('payment_channel'));
+        }
+
         // Status filter
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
