@@ -11,9 +11,9 @@
           <h2 class="text-2xl font-bold text-black dark:text-white">Pembayaran</h2>
           <p class="text-sm text-gray-500 mt-1">Kelola data transaksi pembayaran.</p>
         </div>
-        <div class="flex items-center gap-3">
+        <!-- <div class="flex items-center gap-3">
           <x-button as="a" href="{{ route('admin.payments.create') }}" variant="primary" size="md">Tambah Pembayaran</x-button>
-        </div>
+        </div> -->
       </div>
 
       @include('partials.flash')

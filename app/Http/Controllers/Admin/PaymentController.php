@@ -105,9 +105,10 @@ class PaymentController extends Controller
         try {
             $data = $validator->validated();
             
-            // Parse metadata if exists
+            // Parse metadata and map to midtrans_response field
             if (isset($data['metadata'])) {
-                $data['metadata'] = json_decode($data['metadata'], true);
+                $data['midtrans_response'] = json_decode($data['metadata'], true);
+                unset($data['metadata']); // Remove metadata key
             }
 
             $payment = Payment::create($data);
@@ -170,9 +171,10 @@ class PaymentController extends Controller
         try {
             $data = $validator->validated();
             
-            // Parse metadata if exists
+            // Parse metadata and map to midtrans_response field
             if (isset($data['metadata'])) {
-                $data['metadata'] = json_decode($data['metadata'], true);
+                $data['midtrans_response'] = json_decode($data['metadata'], true);
+                unset($data['metadata']); // Remove metadata key
             }
 
             $oldStatus = $payment->status;
