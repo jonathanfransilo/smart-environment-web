@@ -63,7 +63,7 @@ class CollectorAssignment extends Model
         $startDate = Carbon::parse($startDate);
         $endDate = $endDate ? Carbon::parse($endDate) : null;
         
-        // Find existing assignments for this collector on the same day, same area, and same RW
+        // Find existing assignments for this collector on the same day and same area
         $query = self::where('user_id', $userId)
             ->whereHas('schedule', function($q) use ($newDayOfWeek, $newAreaId) {
                 $q->where('day_of_week', $newDayOfWeek)
@@ -71,13 +71,20 @@ class CollectorAssignment extends Model
             })
             ->with(['schedule.area', 'rw']);
         
-        // Check for same RW: both null or both same value
+        // Enhanced RW conflict logic:
+        // - If assigning to entire kelurahan (rw_id = null), conflict with ANY assignment in that kelurahan
+        // - If assigning to specific RW, conflict with same RW OR entire kelurahan assignment
         if ($rwId === null) {
-            // If new assignment has no RW, check conflicts with assignments that also have no RW
-            $query->whereNull('rw_id');
+            // New assignment covers entire kelurahan - conflicts with ANY existing assignment
+            // (No additional filter needed - we already filter by area)
         } else {
-            // If new assignment has RW, check conflicts only with same RW
-            $query->where('rw_id', $rwId);
+            // New assignment is for specific RW - conflicts with:
+            // 1. Same specific RW
+            // 2. Entire kelurahan assignment (rw_id = null)
+            $query->where(function($q) use ($rwId) {
+                $q->where('rw_id', $rwId)  // Same RW
+                  ->orWhereNull('rw_id');   // Or entire kelurahan
+            });
         }
             
         if ($excludeId) {
@@ -120,6 +127,98 @@ class CollectorAssignment extends Model
                     'new_area' => $newSchedule->area->name,
                     'rw_info' => $rwInfo,
                     'is_same_area' => true, // Always true now since we only check same area
+                    'existing_start' => $existing->start_date->format('d M Y'),
+                    'existing_end' => $existing->end_date ? $existing->end_date->format('d M Y') : 'Tidak terbatas',
+                ];
+            }
+        }
+        
+        return null;
+    }
+
+    /**
+     * Check if another collector is already assigned to the same area/RW on the same day
+     * Prevents multiple collectors being assigned to the same area/RW
+     * 
+     * @param int $scheduleId
+     * @param string $startDate
+     * @param string|null $endDate
+     * @param int|null $excludeId
+     * @param int|null $rwId
+     * @return array|null Array with conflict details if found, null otherwise
+     */
+    public static function checkAreaRwConflict($scheduleId, $startDate, $endDate = null, $excludeId = null, $rwId = null)
+    {
+        // Get the schedule details to check day_of_week and area
+        $newSchedule = Schedule::with('area')->findOrFail($scheduleId);
+        $newDayOfWeek = $newSchedule->day_of_week;
+        $newAreaId = $newSchedule->area_id;
+        
+        $startDate = Carbon::parse($startDate);
+        $endDate = $endDate ? Carbon::parse($endDate) : null;
+        
+        // Find ANY assignment (any collector) on the same day and same area
+        $query = self::whereHas('schedule', function($q) use ($newDayOfWeek, $newAreaId) {
+                $q->where('day_of_week', $newDayOfWeek)
+                  ->where('area_id', $newAreaId);
+            })
+            ->with(['schedule.area', 'rw', 'user']);
+        
+        // Enhanced RW conflict logic:
+        // - If assigning to entire kelurahan (rw_id = null), conflict with ANY assignment in that kelurahan
+        // - If assigning to specific RW, conflict with same RW OR entire kelurahan assignment
+        if ($rwId === null) {
+            // New assignment covers entire kelurahan - conflicts with ANY existing assignment
+            // (No additional filter needed - we already filter by area)
+        } else {
+            // New assignment is for specific RW - conflicts with:
+            // 1. Same specific RW
+            // 2. Entire kelurahan assignment (rw_id = null)
+            $query->where(function($q) use ($rwId) {
+                $q->where('rw_id', $rwId)  // Same RW
+                  ->orWhereNull('rw_id');   // Or entire kelurahan
+            });
+        }
+            
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+        
+        $existingAssignments = $query->get();
+        
+        foreach ($existingAssignments as $existing) {
+            // Check date overlap
+            $existingStart = Carbon::parse($existing->start_date);
+            $existingEnd = $existing->end_date ? Carbon::parse($existing->end_date) : null;
+            
+            // Check if date ranges overlap
+            $hasOverlap = false;
+            
+            if ($existingEnd === null && $endDate === null) {
+                // Both are ongoing
+                $hasOverlap = true;
+            } elseif ($existingEnd === null) {
+                // Existing is ongoing, new has end date
+                $hasOverlap = $existingStart->lte($endDate);
+            } elseif ($endDate === null) {
+                // New is ongoing, existing has end date
+                $hasOverlap = $startDate->lte($existingEnd);
+            } else {
+                // Both have end dates
+                $hasOverlap = $startDate->lte($existingEnd) && $endDate->gte($existingStart);
+            }
+            
+            if ($hasOverlap) {
+                $rwInfo = $existing->rw ? $existing->rw->name : 'Seluruh RW';
+                
+                return [
+                    'conflict' => true,
+                    'existing_assignment' => $existing,
+                    'collector_name' => $existing->user->name,
+                    'collector_email' => $existing->user->email,
+                    'day' => $newDayOfWeek,
+                    'area' => $existing->schedule->area->name,
+                    'rw_info' => $rwInfo,
                     'existing_start' => $existing->start_date->format('d M Y'),
                     'existing_end' => $existing->end_date ? $existing->end_date->format('d M Y') : 'Tidak terbatas',
                 ];

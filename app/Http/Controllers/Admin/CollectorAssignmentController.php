@@ -120,7 +120,7 @@ class CollectorAssignmentController extends Controller
             'generate_deliveries' => ['nullable', 'boolean'],
         ]);
 
-        // Check for conflicts with existing assignments
+        // Check for conflicts with existing assignments for same collector
         $conflict = CollectorAssignment::checkConflict(
             $data['user_id'],
             $data['schedule_id'],
@@ -140,6 +140,33 @@ class CollectorAssignmentController extends Controller
                 $this->translateDay($conflict['day']),
                 $conflict['existing_start'],
                 $conflict['existing_end']
+            );
+            
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['schedule_id' => $errorMessage]);
+        }
+
+        // Check if area/RW already has another collector assigned
+        $areaRwConflict = CollectorAssignment::checkAreaRwConflict(
+            $data['schedule_id'],
+            $data['start_date'],
+            $data['end_date'] ?? null,
+            null, // excludeId
+            $data['rw_id'] ?? null
+        );
+
+        if ($areaRwConflict) {
+            $rwText = isset($areaRwConflict['rw_info']) ? ' ' . $areaRwConflict['rw_info'] : '';
+            $errorMessage = sprintf(
+                'Area "%s"%s pada hari %s sudah ditugaskan ke collector %s (%s) untuk periode %s - %s. Tidak boleh ada 2 collector di area yang sama pada waktu yang sama.',
+                $areaRwConflict['area'],
+                $rwText,
+                $this->translateDay($areaRwConflict['day']),
+                $areaRwConflict['collector_name'],
+                $areaRwConflict['collector_email'],
+                $areaRwConflict['existing_start'],
+                $areaRwConflict['existing_end']
             );
             
             return redirect()->back()
@@ -253,6 +280,33 @@ class CollectorAssignmentController extends Controller
                 $this->translateDay($conflict['day']),
                 $conflict['existing_start'],
                 $conflict['existing_end']
+            );
+            
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['schedule_id' => $errorMessage]);
+        }
+
+        // Check if area/RW already has another collector assigned (excluding current assignment)
+        $areaRwConflict = CollectorAssignment::checkAreaRwConflict(
+            $data['schedule_id'] ?? $collectorAssignment->schedule_id,
+            $data['start_date'] ?? $collectorAssignment->start_date,
+            $data['end_date'] ?? $collectorAssignment->end_date,
+            $collectorAssignment->id, // Exclude current assignment from check
+            $data['rw_id'] ?? $collectorAssignment->rw_id
+        );
+
+        if ($areaRwConflict) {
+            $rwText = isset($areaRwConflict['rw_info']) ? ' ' . $areaRwConflict['rw_info'] : '';
+            $errorMessage = sprintf(
+                'Area "%s"%s pada hari %s sudah ditugaskan ke collector %s (%s) untuk periode %s - %s. Tidak boleh ada 2 collector di area yang sama pada waktu yang sama.',
+                $areaRwConflict['area'],
+                $rwText,
+                $this->translateDay($areaRwConflict['day']),
+                $areaRwConflict['collector_name'],
+                $areaRwConflict['collector_email'],
+                $areaRwConflict['existing_start'],
+                $areaRwConflict['existing_end']
             );
             
             return redirect()->back()
