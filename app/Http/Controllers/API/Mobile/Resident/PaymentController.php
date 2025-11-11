@@ -379,8 +379,14 @@ class PaymentController extends Controller
                 ], 404);
             }
 
-            // If already success or failed, return current status
-            if (in_array($payment->status, ['success', 'failed', 'cancelled'])) {
+            // If already success or failed, return current status (prevent status change)
+            // Once payment is successful, failed, or cancelled, status should not change
+            if (in_array($payment->status, ['success', 'settlement', 'failed', 'cancelled', 'expired'])) {
+                Log::info('Payment Status Check - Already Final', [
+                    'order_id' => $orderId,
+                    'status' => $payment->status
+                ]);
+                
                 return response()->json([
                     'success' => true,
                     'payment' => $this->formatPaymentResponse($payment)
@@ -398,7 +404,18 @@ class PaymentController extends Controller
             }
 
             // Update payment status based on Midtrans response
-            $newStatus = $this->mapMidtransStatus($statusResult['transaction_status']);
+            $newStatus = $this->mapMidtransStatus(
+                $statusResult['transaction_status'],
+                $statusResult['fraud_status'] ?? null
+            );
+            
+            Log::info('Payment Status Check', [
+                'order_id' => $orderId,
+                'old_status' => $payment->status,
+                'new_status' => $newStatus,
+                'transaction_status' => $statusResult['transaction_status'],
+                'fraud_status' => $statusResult['fraud_status'] ?? null
+            ]);
             
             if ($newStatus !== $payment->status) {
                 $payment->update(['status' => $newStatus]);
