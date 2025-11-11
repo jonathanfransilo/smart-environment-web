@@ -17,34 +17,62 @@
         'resolved' => 'Selesai',
         'rejected' => 'Ditolak',
     ];
+
+    $typeLabels = [
+        'sampah_tidak_diangkut' => 'Sampah Tidak Diangkut',
+        'sampah_menumpuk' => 'Sampah Menumpuk',
+        'jadwal_tidak_sesuai' => 'Jadwal Tidak Sesuai',
+        'pelayanan_buruk' => 'Pelayanan Buruk',
+        'petugas_tidak_datang' => 'Petugas Tidak Datang',
+        'lainnya' => 'Lainnya',
+        'illegal_dumping' => 'Pembuangan Sampah Sembarangan',
+        'uncollected_waste' => 'Sampah Tidak Diangkut',
+        'damaged_facility' => 'Fasilitas Rusak',
+        'other' => 'Lainnya',
+    ];
 @endphp
 
 <!-- Header -->
 <div class="mb-6 flex items-start justify-between">
   <div>
     <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Pengaduan #{{ $complaint->id }}</h1>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-3 flex-wrap">
       <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium {{ $statusBadges[$complaint->status] ?? 'bg-gray-100 text-gray-700' }}">
         {{ $statusLabels[$complaint->status] ?? ucfirst($complaint->status) }}
       </span>
-      <span class="text-sm text-gray-500">{{ $complaint->created_at->translatedFormat('d F Y, H:i') }}</span>
+      <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+        {{ $typeLabels[$complaint->type] ?? ucfirst(str_replace('_', ' ', $complaint->type)) }}
+      </span>
+      <span class="text-sm text-gray-500">
+        <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        {{ $complaint->created_at->translatedFormat('d F Y, H:i') }}
+      </span>
     </div>
   </div>
   <div class="flex gap-2">
-    <!-- <x-button as="a" href="{{ route('admin.complaints.edit', $complaint) }}" variant="secondary" size="sm">Edit</x-button> -->
-    <x-button as="a" href="{{ route('admin.complaints.index') }}" variant="secondary" size="sm">Kembali</x-button>
+    <x-button as="a" href="{{ route('admin.complaints.index') }}" variant="secondary" size="sm">
+      <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+      </svg>
+      Kembali
+    </x-button>
   </div>
 </div>
 
 @include('partials.flash')
 
-<!-- Main Content -->
-<div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
-  <!-- Informasi Pengaduan Section -->
-  <div class="p-6 border-b border-gray-200 dark:border-gray-700">
-    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Informasi Pengaduan</h2>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <!-- Left Column - Main Info (2/3) -->
+  <div class="lg:col-span-2 space-y-6">
+    <!-- Informasi Pengaduan Card -->
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
+      <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Informasi Pengaduan</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <!-- Pelapor -->
       <div class="md:col-span-2">
         <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Pelapor</label>
@@ -61,131 +89,286 @@
         </div>
       </div>
 
-      <!-- Tipe Pengaduan -->
-      <div>
-        <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Kategori</label>
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
-          <p class="font-semibold text-gray-900 dark:text-white capitalize">{{ $complaint->type }}</p>
+          <!-- Tipe Pengaduan -->
+          <div>
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Kategori</label>
+            <div class="px-4 py-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-700">
+              <p class="font-semibold text-purple-900 dark:text-purple-200">{{ $typeLabels[$complaint->type] ?? ucfirst(str_replace('_', ' ', $complaint->type)) }}</p>
+            </div>
+          </div>
+
+          <!-- Status -->
+          <div>
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Status</label>
+            <div class="px-4 py-3 rounded-lg {{ $statusBadges[$complaint->status] ?? 'bg-gray-100 text-gray-700' }}">
+              <p class="font-semibold">{{ $statusLabels[$complaint->status] ?? ucfirst($complaint->status) }}</p>
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <div class="md:col-span-2">
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Timeline</label>
+            <div class="flex gap-4">
+              <div class="flex-1 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+                <div class="flex items-center gap-2 mb-1">
+                  <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path>
+                  </svg>
+                  <span class="text-xs font-semibold text-blue-700 dark:text-blue-300 uppercase">Dibuat</span>
+                </div>
+                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $complaint->created_at->translatedFormat('d M Y') }}</p>
+                <p class="text-xs text-gray-500">{{ $complaint->created_at->translatedFormat('H:i') }} WIB</p>
+              </div>
+              <div class="flex-1 px-4 py-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
+                <div class="flex items-center gap-2 mb-1">
+                  <svg class="w-4 h-4 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"></path>
+                  </svg>
+                  <span class="text-xs font-semibold text-yellow-700 dark:text-yellow-300 uppercase">Update</span>
+                </div>
+                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $complaint->updated_at->translatedFormat('d M Y') }}</p>
+                <p class="text-xs text-gray-500">{{ $complaint->updated_at->translatedFormat('H:i') }} WIB</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Status -->
-      <div>
-        <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Status</label>
-        <div class="px-4 py-3 rounded-lg {{ $statusBadges[$complaint->status] ?? 'bg-gray-100 text-gray-700' }}">
-          <p class="font-semibold">{{ $statusLabels[$complaint->status] ?? ucfirst($complaint->status) }}</p>
+      <!-- Deskripsi Section -->
+      <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Deskripsi Pengaduan</h2>
+        <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <p class="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{{ $complaint->description }}</p>
         </div>
       </div>
 
-      <!-- Akun Layanan -->
-      @if($complaint->serviceAccount)
-        <div>
-          <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Akun Layanan</label>
-          <div class="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
-            <p class="font-semibold text-gray-900 dark:text-white">{{ $complaint->serviceAccount->account_number }}</p>
-            @if($complaint->serviceAccount->area)
-              <p class="text-xs text-gray-500 mt-1">{{ $complaint->serviceAccount->area->name }}</p>
-            @endif
+      <!-- Lokasi Section -->
+      @if($complaint->address || $complaint->latitude)
+      <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Lokasi Kejadian</h2>
+        <div class="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-lg p-6 border border-blue-200 dark:border-blue-700">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-lg bg-blue-500 flex items-center justify-center flex-shrink-0">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Alamat</h3>
+              <p class="text-gray-700 dark:text-gray-300 mb-3">{{ $complaint->address ?: 'Tidak ada alamat' }}</p>
+              
+              @if($complaint->latitude && $complaint->longitude)
+                <div class="flex items-center gap-4 text-sm">
+                  <span class="text-gray-600 dark:text-gray-400">
+                    <strong>Koordinat:</strong> {{ number_format($complaint->latitude, 6) }}, {{ number_format($complaint->longitude, 6) }}
+                  </span>
+                  <a href="https://www.google.com/maps?q={{ $complaint->latitude }},{{ $complaint->longitude }}" 
+                     target="_blank"
+                     class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                    </svg>
+                    Buka di Google Maps
+                  </a>
+                </div>
+              @endif
+            </div>
+          </div>
+        </div>
+      </div>
+      @endif
+
+      <!-- Foto Bukti Section -->
+      @if($complaint->photos->count() > 0)
+        <div class="p-6">
+          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Foto Bukti ({{ $complaint->photos->count() }})</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            @foreach($complaint->photos as $photo)
+              <a href="{{ asset('storage/' . $photo->photo_url) }}" target="_blank" class="group relative overflow-hidden rounded-lg">
+                <img src="{{ asset('storage/' . $photo->photo_url) }}" 
+                     alt="Foto {{ $photo->order + 1 }}" 
+                     class="w-full h-32 object-cover rounded-lg shadow-md group-hover:shadow-lg transition-all group-hover:scale-105">
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all rounded-lg flex items-center justify-center">
+                  <svg class="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path>
+                  </svg>
+                </div>
+                <span class="absolute bottom-2 left-2 px-2 py-1 bg-black/60 text-white text-xs font-medium rounded">Foto {{ $photo->order + 1 }}</span>
+              </a>
+            @endforeach
           </div>
         </div>
       @endif
 
-      <!-- Kolektor -->
-      <div>
-        <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Kolektor</label>
-        @if($complaint->assignee)
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center flex-shrink-0">
-              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-semibold text-gray-900 dark:text-white text-sm">{{ $complaint->assignee->name }}</p>
-              <p class="text-xs text-gray-500">{{ $complaint->assignee->email }}</p>
-            </div>
-          </div>
-        @else
-          <div class="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
-            <p class="text-sm text-gray-500 italic">Belum ditugaskan</p>
-          </div>
-        @endif
-      </div>
-
-      <!-- Timeline -->
-      <div class="lg:col-span-2">
-        <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Timeline</label>
-        <div class="space-y-2">
-          <div class="flex items-center gap-2 text-sm">
-            <svg class="w-4 h-4 text-blue-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-            </svg>
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Dibuat {{ $complaint->created_at->translatedFormat('d M Y, H:i') }}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 text-sm">
-            <svg class="w-4 h-4 text-yellow-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-            </svg>
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Update {{ $complaint->updated_at->translatedFormat('d M Y, H:i') }}</p>
-            </div>
+      <!-- Foto Penyelesaian -->
+      @if($complaint->resolution_photo)
+        <div class="p-6 border-t border-gray-200 dark:border-gray-700">
+          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Foto Penyelesaian</h2>
+          <div class="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 border border-green-200 dark:border-green-700">
+            <a href="{{ asset('storage/' . $complaint->resolution_photo) }}" target="_blank" class="block max-w-md">
+              <img src="{{ asset('storage/' . $complaint->resolution_photo) }}" 
+                   alt="Foto Penyelesaian" 
+                   class="w-full rounded-lg shadow-md hover:shadow-lg transition-all">
+            </a>
           </div>
         </div>
+      @endif
+
+      @if($complaint->rejection_reason)
+        <div class="p-6 border-t border-gray-200 dark:border-gray-700">
+          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Alasan Penolakan</h2>
+          <div class="bg-red-50 dark:bg-red-900/20 rounded-lg p-6 border border-red-200 dark:border-red-700">
+            <p class="text-red-700 dark:text-red-300">{{ $complaint->rejection_reason }}</p>
+          </div>
+        </div>
+      @endif
+    </div>
+  </div>
+
+  <!-- Right Column - Sidebar (1/3) -->
+  <div class="lg:col-span-1 space-y-6">
+    <!-- Pelapor Card -->
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Pelapor</h3>
+      <div class="flex items-start gap-3 mb-4">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold text-gray-900 dark:text-white text-base truncate">{{ $complaint->user->name }}</p>
+          <p class="text-sm text-gray-500 truncate">{{ $complaint->user->email }}</p>
+        </div>
       </div>
+      @if($complaint->user->phone)
+        <a href="tel:{{ $complaint->user->phone }}" 
+           class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+          </svg>
+          Hubungi Pelapor
+        </a>
+      @endif
     </div>
-  </div>
 
-  <!-- Deskripsi Section -->
-  <div class="p-6 border-b border-gray-200 dark:border-gray-700">
-    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Deskripsi Pengaduan</h2>
-    <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
-      <p class="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{{ $complaint->description }}</p>
-    </div>
-  </div>
-
-  <!-- Foto Bukti Section -->
-  @if($complaint->photos->count() > 0)
-    <div class="p-6 border-b border-gray-200 dark:border-gray-700">
-      <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Foto Bukti</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        @foreach($complaint->photos as $photo)
-          <a href="{{ asset('storage/' . $photo->photo_url) }}" target="_blank" class="group relative overflow-hidden rounded-lg">
-            <img src="{{ asset('storage/' . $photo->photo_url) }}" 
-                 alt="Foto {{ $photo->order }}" 
-                 class="w-full h-32 object-cover rounded-lg shadow-md group-hover:shadow-lg transition-all group-hover:scale-105">
-            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all rounded-lg flex items-center justify-center">
-              <svg class="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-6l-4 4m0 0l-4-4m4 4v12"></path>
-              </svg>
-            </div>
-            <span class="block mt-2 text-xs text-gray-500 text-center font-medium">Foto {{ $photo->order }}</span>
+    <!-- Kolektor Card -->
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Petugas yang Ditugaskan</h3>
+      @if($complaint->assignee)
+        <div class="flex items-start gap-3 mb-4">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-900 dark:text-white text-base truncate">{{ $complaint->assignee->name }}</p>
+            <p class="text-sm text-gray-500 truncate">{{ $complaint->assignee->email }}</p>
+          </div>
+        </div>
+        @if($complaint->assignee->phone)
+          <a href="tel:{{ $complaint->assignee->phone }}" 
+             class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+            </svg>
+            Hubungi Petugas
           </a>
-        @endforeach
-      </div>
+        @endif
+      @else
+        <div class="text-center py-8">
+          <svg class="w-12 h-12 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+          </svg>
+          <p class="text-sm text-gray-500 italic">Belum ditugaskan</p>
+        </div>
+      @endif
     </div>
-  @endif
 
-  <!-- Actions -->
-  <div class="p-6 flex gap-3">
-    <!-- <x-button as="a" href="{{ route('admin.complaints.edit', $complaint) }}" variant="primary" size="md" class="flex-1 justify-center">
-      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-      </svg>
-      Edit Pengaduan
-    </x-button> -->
-    
-    <form action="{{ route('admin.complaints.destroy', $complaint) }}" method="POST" onsubmit="return confirm('Hapus pengaduan ini?')" class="flex-1">
-      @csrf
-      @method('DELETE')
-      <x-button type="submit" variant="danger" size="md" class="w-full justify-center">
-        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-        </svg>
-        Hapus Pengaduan
-      </x-button>
-    </form>
+    <!-- Service Account Card -->
+    @if($complaint->serviceAccount)
+      <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Akun Layanan</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-1">Nomor Akun</label>
+            <p class="font-semibold text-gray-900 dark:text-white">{{ $complaint->serviceAccount->account_number }}</p>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-1">Nama</label>
+            <p class="text-gray-900 dark:text-white">{{ $complaint->serviceAccount->name }}</p>
+          </div>
+          @if($complaint->serviceAccount->area)
+            <div>
+              <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-1">Area</label>
+              <p class="text-gray-900 dark:text-white">{{ $complaint->serviceAccount->area->name }}</p>
+            </div>
+          @endif
+          @if($complaint->serviceAccount->address)
+            <div>
+              <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-1">Alamat Service Account</label>
+              <p class="text-sm text-gray-700 dark:text-gray-300">{{ $complaint->serviceAccount->address }}</p>
+              @if($complaint->serviceAccount->latitude && $complaint->serviceAccount->longitude)
+                <a href="https://www.google.com/maps?q={{ $complaint->serviceAccount->latitude }},{{ $complaint->serviceAccount->longitude }}" 
+                   target="_blank"
+                   class="mt-2 inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+                  Lihat Lokasi
+                </a>
+              @endif
+            </div>
+          @endif
+          @if($complaint->serviceAccount->contact_phone)
+            <div>
+              <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-1">Kontak</label>
+              <a href="tel:{{ $complaint->serviceAccount->contact_phone }}" class="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                {{ $complaint->serviceAccount->contact_phone }}
+              </a>
+            </div>
+          @endif
+        </div>
+      </div>
+    @endif
+  </div>
+</div>
+
+<!-- Actions Footer -->
+<div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="p-6">
+
+    <div class="flex justify-between items-center gap-4">
+      <div class="flex gap-3">
+        <x-button as="a" href="{{ route('admin.complaints.index') }}" variant="secondary" size="md">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          </svg>
+          Kembali ke Daftar
+        </x-button>
+        
+        <!-- <x-button as="a" href="{{ route('admin.complaints.edit', $complaint) }}" variant="primary" size="md">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+          </svg>
+          Edit Pengaduan
+        </x-button> -->
+      </div>
+      
+      <form action="{{ route('admin.complaints.destroy', $complaint) }}" method="POST" onsubmit="return confirm('⚠️ Yakin ingin menghapus pengaduan ini?\n\nData yang akan dihapus:\n- Informasi pengaduan\n- Semua foto bukti\n- Riwayat pengaduan\n\nTindakan ini tidak dapat dibatalkan!')" class="inline-block">
+        @csrf
+        @method('DELETE')
+        <x-button type="submit" variant="danger" size="md">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+          </svg>
+          Hapus Pengaduan
+        </x-button>
+      </form>
+    </div>
   </div>
 </div>
 

@@ -63,6 +63,9 @@ class ComplaintController extends Controller
                     'id' => $complaint->serviceAccount->id,
                     'name' => $complaint->serviceAccount->name,
                     'address' => $complaint->serviceAccount->address,
+                    'latitude' => $complaint->serviceAccount->latitude,
+                    'longitude' => $complaint->serviceAccount->longitude,
+                    'contact_phone' => $complaint->serviceAccount->contact_phone,
                     'account_number' => $complaint->serviceAccount->account_number,
                 ] : null,
                 'created_at' => $complaint->created_at?->toIso8601String(),
@@ -122,6 +125,8 @@ class ComplaintController extends Controller
                     'id' => $complaint->serviceAccount->id,
                     'name' => $complaint->serviceAccount->name,
                     'address' => $complaint->serviceAccount->address,
+                    'latitude' => $complaint->serviceAccount->latitude,
+                    'longitude' => $complaint->serviceAccount->longitude,
                     'contact_phone' => $complaint->serviceAccount->contact_phone,
                     'account_number' => $complaint->serviceAccount->account_number,
                     'area' => $complaint->serviceAccount->area ? [
