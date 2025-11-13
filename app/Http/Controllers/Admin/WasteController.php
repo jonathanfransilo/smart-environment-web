@@ -30,6 +30,16 @@ class WasteController extends Controller
             'pocket_size_id' => 'required|exists:pocket_sizes,id',
             'price' => 'required|numeric|gt:0',
             'effective_to' => 'nullable|date|after_or_equal:today',
+        ], [
+            'effective_to.after_or_equal' => 'Tanggal berlaku sampai harus sama dengan atau lebih besar dari hari ini.',
+            'effective_to.date' => 'Tanggal berlaku sampai harus berupa tanggal yang valid.',
+            'price.required' => 'Harga harus diisi.',
+            'price.numeric' => 'Harga harus berupa angka.',
+            'price.gt' => 'Harga harus lebih besar dari 0.',
+            'waste_id.required' => 'Jenis sampah harus dipilih.',
+            'waste_id.exists' => 'Jenis sampah yang dipilih tidak valid.',
+            'pocket_size_id.required' => 'Ukuran harus dipilih.',
+            'pocket_size_id.exists' => 'Ukuran yang dipilih tidak valid.',
         ]);
 
         // Check if combination already exists
@@ -67,8 +77,21 @@ class WasteController extends Controller
             'waste_id' => 'required|exists:wastes,id',
             'pocket_size_id' => 'required|exists:pocket_sizes,id',
             'price' => 'required|numeric|gt:0',
-            'effective_from' => 'required|date',
+            'effective_from' => 'required|date|after_or_equal:today',
             'effective_to' => 'nullable|date|after_or_equal:effective_from',
+        ], [
+            'effective_from.after_or_equal' => 'Tanggal berlaku dari harus sama dengan atau lebih besar dari hari ini.',
+            'effective_from.required' => 'Tanggal berlaku dari harus diisi.',
+            'effective_from.date' => 'Tanggal berlaku dari harus berupa tanggal yang valid.',
+            'effective_to.after_or_equal' => 'Tanggal berlaku sampai harus sama dengan atau lebih besar dari tanggal berlaku dari.',
+            'effective_to.date' => 'Tanggal berlaku sampai harus berupa tanggal yang valid.',
+            'price.required' => 'Harga harus diisi.',
+            'price.numeric' => 'Harga harus berupa angka.',
+            'price.gt' => 'Harga harus lebih besar dari 0.',
+            'waste_id.required' => 'Jenis sampah harus dipilih.',
+            'waste_id.exists' => 'Jenis sampah yang dipilih tidak valid.',
+            'pocket_size_id.required' => 'Ukuran harus dipilih.',
+            'pocket_size_id.exists' => 'Ukuran yang dipilih tidak valid.',
         ]);
 
         // Check if combination already exists (excluding current record)

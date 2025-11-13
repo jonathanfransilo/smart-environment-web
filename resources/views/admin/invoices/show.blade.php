@@ -17,7 +17,7 @@
           </div>
         </div>
         <div class="flex items-center gap-3">
-          <x-button as="a" href="{{ route('admin.invoices.edit', $invoice->id) }}" variant="secondary" size="md">Edit</x-button>
+          <!-- <x-button as="a" href="{{ route('admin.invoices.edit', $invoice->id) }}" variant="secondary" size="md">Edit</x-button> -->
         </div>
       </div>
 

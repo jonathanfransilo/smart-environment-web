@@ -103,6 +103,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // Billing
     Route::resource('invoices', \App\Http\Controllers\Admin\InvoiceController::class, ['as' => 'admin']);
     Route::resource('payments', \App\Http\Controllers\Admin\PaymentController::class, ['as' => 'admin']);
+    Route::get('payments/{payment}/download-receipt', [\App\Http\Controllers\Admin\PaymentController::class, 'downloadReceipt'])->name('admin.payments.downloadReceipt');
 
     // Master Data
     Route::resource('areas', AreaController::class, ['as' => 'admin'])->except(['show']);

@@ -17,7 +17,7 @@
         <x-form.select name="pocket_size_id" label="Ukuran" :options="collect($sizes)->map(function($s) { return ['value' => $s->id, 'label' => $s->name]; })" placeholder="Pilih Ukuran" required :value="old('pocket_size_id', $waste->pocket_size_id)" />
         <x-form.input type="number" name="price" label="Harga (Rp)" step="0.01" min="0.01" placeholder="Masukkan harga" required>{{ old('price', number_format($waste->price, 2, '.', '')) }}</x-form.input>
         <x-form.input type="date" name="effective_from" label="Berlaku Dari" min="{{ now()->toDateString() }}" required>{{ old('effective_from', \Carbon\Carbon::parse($waste->effective_from)->toDateString()) }}</x-form.input>
-        <x-form.input type="date" name="effective_to" label="Berlaku Sampai (opsional)" help="Kosongkan jika harga berlaku selamanya">{{ old('effective_to', $waste->effective_to ? \Carbon\Carbon::parse($waste->effective_to)->toDateString() : '') }}</x-form.input>
+        <x-form.input type="date" name="effective_to" label="Berlaku Sampai (opsional)" :min="old('effective_from', \Carbon\Carbon::parse($waste->effective_from)->toDateString())" help="Kosongkan jika harga berlaku selamanya">{{ old('effective_to', $waste->effective_to ? \Carbon\Carbon::parse($waste->effective_to)->toDateString() : '') }}</x-form.input>
 
         <div class="flex justify-end gap-3">
           <x-button as="a" href="{{ route('admin.wastes.index') }}" variant="secondary">Batal</x-button>

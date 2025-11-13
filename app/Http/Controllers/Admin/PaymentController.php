@@ -8,12 +8,13 @@ use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PaymentController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('permission:read_payment')->only('index', 'show');
+        $this->middleware('permission:read_payment')->only('index', 'show', 'downloadReceipt');
         $this->middleware('permission:create_payment')->only('create', 'store');
         $this->middleware('permission:update_payment')->only('edit', 'update');
         $this->middleware('permission:delete_payment')->only('destroy');
@@ -24,11 +25,14 @@ class PaymentController extends Controller
         $query = Payment::query()
             ->with(['invoice.serviceAccount.user']);
 
-        // Search filter - transaction ID
-        if ($request->filled('transaction_id')) {
-            $query->where(function($q) use ($request) {
-                $q->where('provider_transaction_id', 'like', '%' . $request->input('transaction_id') . '%')
-                  ->orWhere('midtrans_transaction_id', 'like', '%' . $request->input('transaction_id') . '%');
+        // Search filter - service account name or user name
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->whereHas('invoice.serviceAccount', function($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                  ->orWhereHas('user', function($userQuery) use ($search) {
+                      $userQuery->where('name', 'like', '%' . $search . '%');
+                  });
             });
         }
 
@@ -236,5 +240,26 @@ class PaymentController extends Controller
         ]);
 
         return view('admin.payments.show', compact('payment'));
+    }
+
+    public function downloadReceipt(Payment $payment)
+    {
+        // Only allow download for successful payments
+        if (!in_array($payment->status, ['settlement', 'success'])) {
+            return back()->with('error', 'Bukti pembayaran hanya dapat diunduh untuk pembayaran yang sudah selesai.');
+        }
+
+        $payment->load([
+            'invoice.serviceAccount.user',
+            'invoice.wasteDelivery'
+        ]);
+
+        $appSetting = \App\Models\AppSetting::first();
+        
+        $pdf = Pdf::loadView('admin.payments.receipt', compact('payment', 'appSetting'));
+        
+        $filename = 'Bukti_Pembayaran_' . ($payment->midtrans_transaction_id ?? $payment->provider_transaction_id) . '.pdf';
+        
+        return $pdf->download($filename);
     }
 }

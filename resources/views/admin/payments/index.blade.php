@@ -22,8 +22,8 @@
       <div class="mb-4">
         <form method="GET" action="{{ route('admin.payments.index') }}" class="flex flex-wrap gap-3" id="paymentFilterForm">
           <div class="flex-1 min-w-[200px]">
-            <input type="text" name="transaction_id" value="{{ request('transaction_id') }}"
-                   placeholder="Cari ID transaksi..."
+            <input type="text" name="search" value="{{ request('search') }}"
+                   placeholder="Cari nama service account atau user..."
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <div class="min-w-[150px]">
@@ -62,14 +62,14 @@
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <x-button type="submit" variant="secondary" size="md">Filter</x-button>
-          @if(request()->hasAny(['transaction_id', 'payment_method', 'payment_type', 'payment_channel', 'status', 'date_from', 'date_to']))
+          @if(request()->hasAny(['search', 'payment_method', 'payment_type', 'payment_channel', 'status', 'date_from', 'date_to']))
             <x-button as="a" href="{{ route('admin.payments.index') }}" variant="secondary" size="md">Reset</x-button>
           @endif
         </form>
       </div>
 
       <x-table :headers="[
-          ['label' => 'ID Transaksi','class'=>'min-w-[160px]'],
+          ['label' => 'User','class'=>'min-w-[180px]'],
           ['label' => 'Tagihan','class'=>'min-w-[140px]'],
           ['label' => 'Jumlah','class'=>'min-w-[120px]'],
           ['label' => 'Metode','class'=>'min-w-[120px]'],
@@ -81,20 +81,18 @@
         @foreach($payments ?? [] as $payment)
           <x-table.row>
             <x-table.cell>
-              <div class="font-medium text-sm">{{ $payment->midtrans_transaction_id ?? $payment->provider_transaction_id ?? '-' }}</div>
-              @if($payment->provider_transaction_id)
+              <div class="font-medium text-sm">{{ $payment->invoice?->serviceAccount?->name ?? '-' }}</div>
+              @if($payment->invoice?->serviceAccount?->user)
                 <div class="text-xs text-gray-500 mt-1">
-                  Provider: {{ Str::limit($payment->provider_transaction_id, 20) }}
+                  {{ $payment->invoice->serviceAccount->user->name }}
                 </div>
               @endif
             </x-table.cell>
             <x-table.cell>
               <div class="font-medium">{{ $payment->invoice?->invoice_number ?? '-' }}</div>
-              @if($payment->invoice?->serviceAccount)
-                <div class="text-xs text-gray-500">
-                  {{ $payment->invoice->serviceAccount->user?->name ?? $payment->invoice->serviceAccount->name }}
-                </div>
-              @endif
+              <div class="text-xs text-gray-500 mt-1">
+                {{ $payment->midtrans_transaction_id ?? $payment->provider_transaction_id ?? '-' }}
+              </div>
             </x-table.cell>
             <x-table.cell>
               <div class="font-semibold text-blue-600">Rp {{ number_format($payment->amount, 0, ',', '.') }}</div>
@@ -134,7 +132,14 @@
             <x-table.cell>
               <div class="flex items-center gap-2">
                 <x-button as="a" href="{{ route('admin.payments.show', $payment->id) }}" variant="secondary" size="sm">Detail</x-button>
-                <x-button as="a" href="{{ route('admin.payments.edit', $payment->id) }}" variant="secondary" size="sm">Edit</x-button>
+                @if(in_array($payment->status, ['settlement', 'success']))
+                  <x-button as="a" href="{{ route('admin.payments.downloadReceipt', $payment->id) }}" variant="primary" size="sm" title="Download Bukti Pembayaran">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </x-button>
+                @endif
+                <!-- <x-button as="a" href="{{ route('admin.payments.edit', $payment->id) }}" variant="secondary" size="sm">Edit</x-button> -->
                 @if(in_array($payment->status, ['failed', 'cancelled', 'expired']))
                   <form action="{{ route('admin.payments.destroy', $payment->id) }}" method="POST" class="inline"
                         onsubmit="return confirm('Yakin ingin menghapus pembayaran ini?')">

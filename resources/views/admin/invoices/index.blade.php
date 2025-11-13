@@ -125,7 +125,7 @@
             <x-table.cell>
               <div class="flex items-center gap-2">
                 <x-button as="a" href="{{ route('admin.invoices.show', $invoice->id) }}" variant="secondary" size="sm">Detail</x-button>
-                <x-button as="a" href="{{ route('admin.invoices.edit', $invoice->id) }}" variant="secondary" size="sm">Edit</x-button>
+                <!-- <x-button as="a" href="{{ route('admin.invoices.edit', $invoice->id) }}" variant="secondary" size="sm">Edit</x-button> -->
                 <form action="{{ route('admin.invoices.destroy', $invoice->id) }}" method="POST" class="inline"
                       onsubmit="return confirm('Yakin ingin menghapus tagihan ini?')">
                   @csrf
