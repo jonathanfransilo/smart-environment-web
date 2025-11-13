@@ -33,6 +33,7 @@ use App\Http\Controllers\API\Mobile\Collector\ScheduleController as CollectorSch
 use App\Http\Controllers\API\Mobile\Collector\DeliveryController as CollectorDeliveryController;
 use App\Http\Controllers\API\Mobile\Collector\PickupController as CollectorPickupController;
 use App\Http\Controllers\API\Mobile\Collector\ComplaintController as CollectorComplaintController;
+use App\Http\Controllers\API\Mobile\Collector\ProfileController as CollectorProfileController;
 
 // Mobile Resident Controllers
 use App\Http\Controllers\API\Mobile\Resident\WasteDeliveryController as ResidentWasteDeliveryController;
@@ -46,14 +47,31 @@ use App\Http\Controllers\API\Mobile\Resident\PaymentController as ResidentPaymen
 // Webhook Controllers
 use App\Http\Controllers\API\MidtransWebhookController;
 
+// Password Reset & Email Verification Controllers
+use App\Http\Controllers\API\Mobile\Auth\PasswordResetController;
+use App\Http\Controllers\API\Mobile\Auth\EmailVerificationController;
+
 Route::prefix('v1')->group(function () {
     // Auth
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
+    
+    // Password Reset (Public routes)
+    Route::post('/mobile/auth/password/forgot', [PasswordResetController::class, 'forgotPassword']);
+    Route::post('/mobile/auth/password/reset', [PasswordResetController::class, 'resetPassword']);
+    Route::post('/mobile/auth/password/verify-token', [PasswordResetController::class, 'verifyToken']);
+    
+    // Email Verification (Public route for verification link)
+    Route::get('/mobile/auth/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->name('mobile.verification.verify');
 
     Route::middleware('auth:api')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+        
+        // Email Verification (Authenticated routes)
+        Route::post('/mobile/auth/email/resend-verification', [EmailVerificationController::class, 'resendVerification']);
+        Route::get('/mobile/auth/email/verification-status', [EmailVerificationController::class, 'checkStatus']);
 
         // Mobile Routes
         Route::prefix('mobile')->group(function () {
@@ -98,6 +116,12 @@ Route::prefix('v1')->group(function () {
                 Route::get('/complaints/statistics', [CollectorComplaintController::class, 'statistics']);
                 Route::get('/complaints/{id}', [CollectorComplaintController::class, 'show']);
                 Route::post('/complaints/{id}/update-status', [CollectorComplaintController::class, 'updateStatus']);
+
+                // Profile management
+                Route::get('/profile', [CollectorProfileController::class, 'show']);
+                Route::put('/profile', [CollectorProfileController::class, 'update']);
+                Route::post('/profile/change-password', [CollectorProfileController::class, 'changePassword']);
+                Route::delete('/profile', [CollectorProfileController::class, 'deleteAccount']);
             });
 
             // Resident-specific routes

@@ -36,39 +36,43 @@ class ProfileController extends Controller
      */
     public function update(Request $request)
     {
-        $user = $request->user();
+        try {
+            $user = $request->user();
 
-        $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|string|max:255',
-            'email' => 'sometimes|email|unique:users,email,' . $user->id,
-        ]);
+            $validator = Validator::make($request->all(), [
+                'name' => 'sometimes|string|max:255',
+                'email' => 'sometimes|email|unique:users,email,' . $user->id,
+            ]);
 
-        if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            if ($validator->fails()) {
+                return $this->error('Validation failed', 422, $validator->errors()->toArray());
+            }
+
+            $data = [];
+
+            if ($request->has('name')) {
+                $data['name'] = $request->name;
+            }
+
+            if ($request->has('email')) {
+                $data['email'] = $request->email;
+                // Reset email verification when email is changed
+                $data['email_verified_at'] = null;
+            }
+
+            $user->update($data);
+
+            return $this->ok([
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at?->toIso8601String(),
+                ],
+            ], 'Profile updated successfully.');
+        } catch (\Exception $e) {
+            return $this->error('Failed to update profile: ' . $e->getMessage(), 500);
         }
-
-        $data = [];
-
-        if ($request->has('name')) {
-            $data['name'] = $request->name;
-        }
-
-        if ($request->has('email')) {
-            $data['email'] = $request->email;
-            // Reset email verification when email is changed
-            $data['email_verified_at'] = null;
-        }
-
-        $user->update($data);
-
-        return $this->ok([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'email_verified_at' => $user->email_verified_at?->toIso8601String(),
-            ],
-        ], 'Profile updated successfully.');
     }
 
     /**
@@ -76,28 +80,50 @@ class ProfileController extends Controller
      */
     public function changePassword(Request $request)
     {
-        $user = $request->user();
+        try {
+            $user = $request->user();
 
-        $validator = Validator::make($request->all(), [
-            'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|confirmed',
-        ]);
+            $validator = Validator::make($request->all(), [
+                'current_password' => 'required|string',
+                'new_password' => 'required|string|min:8|confirmed',
+            ]);
 
-        if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            if ($validator->fails()) {
+                return $this->error('Validation failed', 422, $validator->errors()->toArray());
+            }
+
+            // Verify current password
+            if (!Hash::check($request->current_password, $user->password)) {
+                return $this->error('Current password is incorrect.', 400);
+            }
+
+            // Check if new password is same as current (optional but recommended)
+            if (Hash::check($request->new_password, $user->password)) {
+                return $this->error('New password must be different from current password.', 400);
+            }
+
+            // Update password
+            $user->update([
+                'password' => Hash::make($request->new_password),
+            ]);
+
+            // Log the password change for security audit
+            \Log::info('Password changed', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'role' => 'resident',
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent()
+            ]);
+
+            return $this->ok(null, 'Password changed successfully.');
+        } catch (\Exception $e) {
+            \Log::error('Password change error: ' . $e->getMessage(), [
+                'user_id' => $request->user()->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            return $this->error('Failed to change password: ' . $e->getMessage(), 500);
         }
-
-        // Verify current password
-        if (!Hash::check($request->current_password, $user->password)) {
-            return $this->error('Current password is incorrect.', 400);
-        }
-
-        // Update password
-        $user->update([
-            'password' => Hash::make($request->new_password),
-        ]);
-
-        return $this->ok(null, 'Password changed successfully.');
     }
 
     /**
@@ -112,7 +138,7 @@ class ProfileController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
         }
 
         // Verify password
