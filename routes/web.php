@@ -105,6 +105,14 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('payments', \App\Http\Controllers\Admin\PaymentController::class, ['as' => 'admin']);
     Route::get('payments/{payment}/download-receipt', [\App\Http\Controllers\Admin\PaymentController::class, 'downloadReceipt'])->name('admin.payments.downloadReceipt');
 
+    // Notifications
+    Route::get('/notifications', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('admin.notifications.index');
+    Route::get('/notifications/unread', [\App\Http\Controllers\Admin\NotificationController::class, 'getUnread'])->name('admin.notifications.unread');
+    Route::post('/notifications/{id}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'markAsRead'])->name('admin.notifications.markAsRead');
+    Route::post('/notifications/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'markAllAsRead'])->name('admin.notifications.markAllAsRead');
+    Route::delete('/notifications/{id}', [\App\Http\Controllers\Admin\NotificationController::class, 'destroy'])->name('admin.notifications.destroy');
+    Route::delete('/notifications/clear-all', [\App\Http\Controllers\Admin\NotificationController::class, 'clearAll'])->name('admin.notifications.clearAll');
+
     // Master Data
     Route::resource('areas', AreaController::class, ['as' => 'admin'])->except(['show']);
     Route::resource('rws', \App\Http\Controllers\Admin\RwController::class, ['as' => 'admin'])->except(['show']);

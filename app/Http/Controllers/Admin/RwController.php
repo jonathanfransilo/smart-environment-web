@@ -89,7 +89,13 @@ class RwController extends Controller
         }
         $validated['name'] = $rwName;
 
-        Rw::create($validated);
+        $rw = Rw::create($validated);
+
+        // Kirim notifikasi ke semua admin
+        $admins = \App\Models\User::role('admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new \App\Notifications\NewRwNotification($rw));
+        }
 
         return redirect()
             ->route('admin.rws.index')

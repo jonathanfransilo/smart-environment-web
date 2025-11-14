@@ -82,6 +82,10 @@
         <!-- ===== Content Area End ===== -->
     </div>
     <!-- ===== Page Wrapper End ===== -->
+    
+    <!-- Notification Script -->
+    @include('partials.notification-script')
+    
     @stack('body:end')
 </body>
 

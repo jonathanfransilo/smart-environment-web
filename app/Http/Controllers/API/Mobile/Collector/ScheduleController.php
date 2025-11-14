@@ -79,6 +79,8 @@ class ScheduleController extends Controller
                     ->whereDate('scheduled_at', $dateString)
                     ->whereHas('serviceAccount', function ($q) use ($areaIds) {
                         $q->whereIn('area_id', $areaIds);
+                        // Uncomment line below to filter only active service accounts
+                        // ->where('status', 'active');
                     })
                     ->with(['serviceAccount'])
                     ->get();
@@ -176,6 +178,8 @@ class ScheduleController extends Controller
             ->whereDate('scheduled_at', $date)
             ->whereHas('serviceAccount', function ($q) use ($areaId) {
                 $q->where('area_id', $areaId);
+                // Uncomment line below to filter only active service accounts
+                // ->where('status', 'active');
             })
             ->with(['serviceAccount', 'wasteDeliveryItems'])
             ->get()

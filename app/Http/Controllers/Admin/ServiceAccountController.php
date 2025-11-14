@@ -122,7 +122,13 @@ class ServiceAccountController extends Controller
             unset($data['rw']);
         }
 
-        ServiceAccount::create($data);
+        $serviceAccount = ServiceAccount::create($data);
+
+        // Kirim notifikasi ke semua admin
+        $admins = User::role('admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new \App\Notifications\NewServiceAccountNotification($serviceAccount));
+        }
 
         return redirect()->route('admin.service-accounts.index')
             ->with('success', 'Akun layanan berhasil ditambahkan.');
@@ -192,7 +198,19 @@ class ServiceAccountController extends Controller
             unset($data['rw']);
         }
 
+        // Cek apakah status berubah menjadi inactive
+        $wasActive = $serviceAccount->status === 'active';
+        $nowInactive = $data['status'] === 'inactive';
+
         $serviceAccount->update($data);
+
+        // Kirim notifikasi jika status berubah dari active ke inactive
+        if ($wasActive && $nowInactive) {
+            $admins = User::role('admin')->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\ServiceAccountDeactivatedNotification($serviceAccount));
+            }
+        }
 
         return redirect()->route('admin.service-accounts.index')
             ->with('success', 'Akun layanan berhasil diperbarui.');

@@ -55,6 +55,10 @@ class PickupController extends Controller
                         ->orWhere('end_date', '>=', now());
                   });
             })
+            // Uncomment line below to filter only active service accounts
+            // ->whereHas('serviceAccount', function($q) {
+            //     $q->where('status', 'active');
+            // })
             ->where('pickup_date', today())
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->get()
@@ -156,6 +160,10 @@ class PickupController extends Controller
                     ->orWhere('end_date', '>=', now());
               });
         })
+        // Uncomment line below to filter only active service accounts
+        // ->whereHas('serviceAccount', function($q) {
+        //     $q->where('status', 'active');
+        // })
         ->findOrFail($id);
 
         // Get history pickups dari service account ini
@@ -231,7 +239,12 @@ class PickupController extends Controller
                   $q->whereNull('end_date')
                     ->orWhere('end_date', '>=', now());
               });
-        })->findOrFail($id);
+        })
+        // Uncomment line below to filter only active service accounts
+        // ->whereHas('serviceAccount', function($q) {
+        //     $q->where('status', 'active');
+        // })
+        ->findOrFail($id);
 
         $delivery->update([
             'status' => 'in_progress',
@@ -268,6 +281,10 @@ class PickupController extends Controller
                         ->orWhere('end_date', '>=', now());
                   });
             })
+            // Uncomment line below to filter only active service accounts
+            // ->whereHas('serviceAccount', function($q) {
+            //     $q->where('status', 'active');
+            // })
             ->findOrFail($id);
 
         $validated = $request->validate([
@@ -385,7 +402,12 @@ class PickupController extends Controller
                   $q->whereNull('end_date')
                     ->orWhere('end_date', '>=', now());
               });
-        })->findOrFail($id);
+        })
+        // Uncomment line below to filter only active service accounts
+        // ->whereHas('serviceAccount', function($q) {
+        //     $q->where('status', 'active');
+        // })
+        ->findOrFail($id);
 
         $delivery->update([
             'status' => 'skipped',

@@ -50,6 +50,8 @@ class DashboardController extends Controller
             ->where('pickup_date', $today)
             ->whereHas('serviceAccount', function ($q) use ($areaIds) {
                 $q->whereIn('area_id', $areaIds);
+                // Uncomment line below to filter only active service accounts
+                // ->where('status', 'active');
             })
             ->with(['serviceAccount.area', 'user'])
             ->get();
