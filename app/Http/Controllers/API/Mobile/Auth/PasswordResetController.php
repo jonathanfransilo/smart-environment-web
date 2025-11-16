@@ -35,7 +35,7 @@ class PasswordResetController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
         }
 
         try {
@@ -60,8 +60,14 @@ class PasswordResetController extends Controller
                 'created_at' => now(),
             ]);
 
-            // Generate reset URL (for mobile, you might want to use deep link)
-            $resetUrl = config('app.url') . '/reset-password?token=' . $token . '&email=' . urlencode($request->email);
+            // Generate reset URL yang mengarah ke web form
+            // Deteksi apakah local development (dengan port 8000)
+            $appUrl = config('app.url');
+            if (config('app.env') === 'local' && !str_contains($appUrl, ':8000')) {
+                $appUrl = str_replace('http://localhost', 'http://localhost:8000', $appUrl);
+                $appUrl = str_replace('http://127.0.0.1', 'http://127.0.0.1:8000', $appUrl);
+            }
+            $resetUrl = $appUrl . '/reset-password/' . $token . '?email=' . urlencode($request->email);
 
             // Send email
             $sent = $this->emailService->sendPasswordReset(
@@ -95,7 +101,7 @@ class PasswordResetController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
         }
 
         try {
@@ -156,7 +162,7 @@ class PasswordResetController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->error('Validation failed', 422, $validator->errors());
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
         }
 
         try {

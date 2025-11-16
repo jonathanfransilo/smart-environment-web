@@ -5,16 +5,25 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\AppSetting;
+use App\Services\EmailService;
 use App\Http\Requests\Web\LoginRequest;
 use App\Http\Requests\Web\RegisterRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    protected EmailService $emailService;
+
+    public function __construct(EmailService $emailService)
+    {
+        $this->emailService = $emailService;
+    }
+
     public function showLogin()
     {
         $appSettings = AppSetting::first();
@@ -70,18 +79,96 @@ class AuthController extends Controller
 
     public function sendResetLink(Request $request)
     {
-        $request->validate(['email' => 'required|email']);
+        $request->validate(['email' => 'required|email|exists:users,email']);
 
-        $status = Password::sendResetLink($request->only('email'));
+        try {
+            $user = User::where('email', $request->email)->first();
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with(['status' => __($status)])
-            : back()->withErrors(['email' => __($status)]);
+            if (!$user) {
+                return back()->withErrors(['email' => 'User tidak ditemukan.']);
+            }
+
+            // Generate reset token
+            $token = Str::random(64);
+
+            // Delete existing tokens for this email
+            DB::table('password_reset_tokens')
+                ->where('email', $request->email)
+                ->delete();
+
+            // Store new token
+            DB::table('password_reset_tokens')->insert([
+                'email' => $request->email,
+                'token' => Hash::make($token),
+                'created_at' => now(),
+            ]);
+
+            // Generate reset URL
+            $appUrl = config('app.url');
+            if (config('app.env') === 'local' && !str_contains($appUrl, ':8000')) {
+                $appUrl = str_replace('http://localhost', 'http://localhost:8000', $appUrl);
+                $appUrl = str_replace('http://127.0.0.1', 'http://127.0.0.1:8000', $appUrl);
+            }
+            $resetUrl = $appUrl . '/reset-password/' . $token . '?email=' . urlencode($request->email);
+
+            // Send email using EmailService
+            $sent = $this->emailService->sendPasswordReset(
+                $request->email,
+                $resetUrl,
+                $token
+            );
+
+            if (!$sent) {
+                return back()->withErrors(['email' => 'Gagal mengirim email reset password.']);
+            }
+
+            return back()->with('status', 'Link reset password telah dikirim ke email Anda.');
+
+        } catch (\Exception $e) {
+            \Log::error('Failed to send password reset email', [
+                'email' => $request->email,
+                'error' => $e->getMessage(),
+            ]);
+            return back()->withErrors(['email' => 'Terjadi kesalahan. Silakan coba lagi.']);
+        }
     }
 
-    public function showResetPassword(string $token)
+    public function showResetPassword(string $token, Request $request)
     {
-        return view('auth.reset-password', ['token' => $token]);
+        $email = $request->query('email');
+        
+        // Validate token exists
+        $resetRecord = \DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->first();
+        
+        if (!$resetRecord) {
+            return view('auth.reset-password-form', [
+                'token' => $token,
+                'email' => $email,
+            ])->with('error', 'Token reset password tidak ditemukan atau sudah kadaluarsa.');
+        }
+        
+        // Check if token is valid (not expired - 24 hours)
+        if (now()->diffInHours($resetRecord->created_at) > 24) {
+            return view('auth.reset-password-form', [
+                'token' => $token,
+                'email' => $email,
+            ])->with('error', 'Token reset password sudah kadaluarsa. Silakan minta link baru.');
+        }
+        
+        // Check if token matches
+        if (!Hash::check($token, $resetRecord->token)) {
+            return view('auth.reset-password-form', [
+                'token' => $token,
+                'email' => $email,
+            ])->with('error', 'Token reset password tidak valid.');
+        }
+        
+        return view('auth.reset-password-form', [
+            'token' => $token,
+            'email' => $email,
+        ]);
     }
 
     public function resetPassword(Request $request)
@@ -92,19 +179,39 @@ class AuthController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                ])->save();
+        // Get reset token record
+        $resetRecord = \DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->first();
 
-                $user->setRememberToken(Str::random(60));
-            }
-        );
+        if (!$resetRecord) {
+            return back()->with('error', 'Token reset password tidak ditemukan.');
+        }
 
-        return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', __($status))
-            : back()->withErrors(['email' => [__($status)]]);
+        // Check if token is expired (24 hours)
+        if (now()->diffInHours($resetRecord->created_at) > 24) {
+            \DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            return back()->with('error', 'Token sudah kadaluarsa. Silakan minta link baru.');
+        }
+
+        // Verify token
+        if (!Hash::check($request->token, $resetRecord->token)) {
+            return back()->with('error', 'Token tidak valid.');
+        }
+
+        // Update password
+        $user = User::where('email', $request->email)->first();
+        
+        if (!$user) {
+            return back()->with('error', 'User tidak ditemukan.');
+        }
+
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        // Delete reset token
+        \DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+        return back()->with('success', 'Password berhasil diubah!');
     }
 }

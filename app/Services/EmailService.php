@@ -22,7 +22,7 @@ class EmailService
 
             $response = Http::post($this->apiUrl, [
                 'application' => $this->application,
-                'type' => 'verification',
+                'type' => 'register',
                 'subject' => 'Verifikasi Email - Smart Environment',
                 'message' => $message,
                 'to' => $email,
@@ -31,6 +31,7 @@ class EmailService
             Log::info('Email verification sent', [
                 'email' => $email,
                 'status' => $response->status(),
+                'response_body' => $response->json(),
             ]);
 
             return $response->successful();
@@ -55,7 +56,7 @@ class EmailService
 
             $response = Http::post($this->apiUrl, [
                 'application' => $this->application,
-                'type' => 'password_reset',
+                'type' => 'reset-password',
                 'subject' => 'Reset Password - Smart Environment',
                 'message' => $message,
                 'to' => $email,
@@ -64,6 +65,7 @@ class EmailService
             Log::info('Password reset email sent', [
                 'email' => $email,
                 'status' => $response->status(),
+                'response_body' => $response->json(),
             ]);
 
             return $response->successful();

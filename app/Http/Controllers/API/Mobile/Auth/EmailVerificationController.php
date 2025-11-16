@@ -62,39 +62,49 @@ class EmailVerificationController extends Controller
      */
     public function verify(Request $request)
     {
-        $user = User::findOrFail($request->route('id'));
-
-        // Check if hash matches
-        if (!hash_equals(
-            (string) $request->route('hash'),
-            sha1($user->getEmailForVerification())
-        )) {
-            return $this->error('Invalid verification link', 400);
-        }
-
-        // Check if signature is valid
-        if (!$request->hasValidSignature()) {
-            return $this->error('Invalid or expired verification link', 400);
-        }
-
-        if ($user->hasVerifiedEmail()) {
-            return $this->ok(null, 'Email already verified');
-        }
-
         try {
+            $user = User::findOrFail($request->route('id'));
+
+            // Check if hash matches
+            if (!hash_equals(
+                (string) $request->route('hash'),
+                sha1($user->getEmailForVerification())
+            )) {
+                return view('auth.email-verification-result', [
+                    'success' => false,
+                    'message' => 'Link verifikasi tidak valid.',
+                ]);
+            }
+
+            // Check if signature is valid
+            if (!$request->hasValidSignature()) {
+                return view('auth.email-verification-result', [
+                    'success' => false,
+                    'message' => 'Link verifikasi sudah kadaluarsa. Silakan minta link verifikasi baru.',
+                ]);
+            }
+
+            if ($user->hasVerifiedEmail()) {
+                return view('auth.email-verification-result', [
+                    'success' => true,
+                    'message' => 'Email Anda sudah terverifikasi sebelumnya.',
+                    'user' => $user,
+                ]);
+            }
+
             $user->markEmailAsVerified();
 
-            return $this->ok([
-                'verified' => true,
-                'user' => [
-                    'id' => $user->id,
-                    'email' => $user->email,
-                    'email_verified_at' => $user->email_verified_at?->toIso8601String(),
-                ],
-            ], 'Email verified successfully');
+            return view('auth.email-verification-result', [
+                'success' => true,
+                'message' => 'Email berhasil diverifikasi! Sekarang Anda bisa menggunakan akun Anda.',
+                'user' => $user,
+            ]);
 
         } catch (\Exception $e) {
-            return $this->error('Failed to verify email: ' . $e->getMessage(), 500);
+            return view('auth.email-verification-result', [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ]);
         }
     }
 

@@ -4,14 +4,23 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\EmailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use App\Support\ApiResponse;
 
 class AuthController extends Controller
 {
     use ApiResponse;
+
+    protected EmailService $emailService;
+
+    public function __construct(EmailService $emailService)
+    {
+        $this->emailService = $emailService;
+    }
 
     public function register(Request $request)
     {
@@ -28,12 +37,27 @@ class AuthController extends Controller
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->password = bcrypt($data['password']);
-        $user->email_verified_at = now();
+        // Email belum verified, akan diverifikasi melalui email
+        $user->email_verified_at = null;
         $user->save();
 
         // Optional: assign default role
         if (method_exists($user, 'assignRole')) {
             try { $user->assignRole('warga'); } catch (\Throwable $e) { /* ignore if role missing */ }
+        }
+
+        // Generate email verification URL
+        $verificationUrl = $this->generateVerificationUrl($user);
+        
+        // Send verification email
+        try {
+            $this->emailService->sendEmailVerification($user->email, $verificationUrl);
+        } catch (\Exception $e) {
+            // Log error tapi tetap return success karena user sudah berhasil dibuat
+            \Log::error('Failed to send verification email during registration', [
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         $tokenName = $data['device_name'] ?? 'mobile';
@@ -46,7 +70,9 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'email_verified' => false,
             ],
+            'message' => 'Registration successful. Please check your email to verify your account.',
         ]);
     }
 
@@ -113,5 +139,29 @@ class AuthController extends Controller
         ];
 
         return $this->ok($userData);
+    }
+
+    /**
+     * Generate email verification URL
+     */
+    private function generateVerificationUrl(User $user): string
+    {
+        // Generate signed URL for email verification
+        $url = URL::temporarySignedRoute(
+            'mobile.verification.verify',
+            now()->addHours(24), // Valid for 24 hours
+            [
+                'id' => $user->id,
+                'hash' => sha1($user->email),
+            ]
+        );
+
+        // Fix URL untuk local development (tambahkan port 8000)
+        if (config('app.env') === 'local' && !str_contains($url, ':8000')) {
+            $url = str_replace('http://localhost', 'http://localhost:8000', $url);
+            $url = str_replace('http://127.0.0.1', 'http://127.0.0.1:8000', $url);
+        }
+
+        return $url;
     }
 }
