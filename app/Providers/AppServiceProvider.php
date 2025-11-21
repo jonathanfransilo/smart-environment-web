@@ -9,6 +9,7 @@ use App\Models\ServiceAccount;
 use App\Models\Invoice;
 use App\Observers\ServiceAccountObserver;
 use App\Observers\InvoiceObserver;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
@@ -30,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Custom Reset Password URL untuk Production
+        ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
+            return "https://smart-environment-web.citiasiainc.id/reset-password/{$token}?email={$notifiable->getEmailForPasswordReset()}";
+        });
+
         // Register observers for auto-generating waste deliveries
         ServiceAccount::observe(ServiceAccountObserver::class);
         Invoice::observe(InvoiceObserver::class);
