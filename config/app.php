@@ -53,6 +53,7 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+    'production_url' => env('APP_PRODUCTION_URL', 'https://smart-environment-web.citiasiainc.id'),
 
     /*
     |--------------------------------------------------------------------------

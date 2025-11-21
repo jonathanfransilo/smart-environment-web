@@ -103,13 +103,8 @@ class AuthController extends Controller
                 'created_at' => now(),
             ]);
 
-            // Generate reset URL
-            $appUrl = config('app.url');
-            if (config('app.env') === 'local' && !str_contains($appUrl, ':8000')) {
-                $appUrl = str_replace('http://localhost', 'http://localhost:8000', $appUrl);
-                $appUrl = str_replace('http://127.0.0.1', 'http://127.0.0.1:8000', $appUrl);
-            }
-            $resetUrl = $appUrl . '/reset-password/' . $token . '?email=' . urlencode($request->email);
+            // Generate reset URL using detected base domain
+            $resetUrl = $this->resolveAppBaseUrl() . '/reset-password/' . $token . '?email=' . urlencode($request->email);
 
             // Send email using EmailService
             $sent = $this->emailService->sendPasswordReset(
@@ -213,5 +208,22 @@ class AuthController extends Controller
         \DB::table('password_reset_tokens')->where('email', $request->email)->delete();
 
         return back()->with('success', 'Password berhasil diubah!');
+    }
+
+    private function resolveAppBaseUrl(): string
+    {
+        $currentUrl = rtrim(url('/'), '/');
+
+        if ($this->isPlaceholderUrl($currentUrl)) {
+            $fallback = config('app.production_url', config('app.url'));
+            return rtrim($fallback, '/');
+        }
+
+        return $currentUrl;
+    }
+
+    private function isPlaceholderUrl(string $url): bool
+    {
+        return Str::contains($url, ['localhost', '127.0.0.1']);
     }
 }

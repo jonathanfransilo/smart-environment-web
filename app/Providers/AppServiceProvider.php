@@ -31,9 +31,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Custom Reset Password URL untuk Production
-        ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return "https://smart-environment-web.citiasiainc.id/reset-password/{$token}?email={$notifiable->getEmailForPasswordReset()}";
+        $baseUrl = $this->resolveBaseAppUrl();
+        config(['app.url' => $baseUrl]);
+
+        ResetPassword::createUrlUsing(function (object $notifiable, string $token) use ($baseUrl) {
+            $email = urlencode($notifiable->getEmailForPasswordReset());
+            return $baseUrl . '/reset-password/' . $token . '?email=' . $email;
         });
 
         // Register observers for auto-generating waste deliveries
@@ -106,5 +109,32 @@ class AppServiceProvider extends ServiceProvider
                 'appSettings' => $appSettings
             ]);
         });
+    }
+
+    private function resolveBaseAppUrl(): string
+    {
+        $configuredUrl = rtrim((string) config('app.url'), '/');
+
+        if (!app()->runningInConsole()) {
+            $requestUrl = rtrim(url('/'), '/');
+            if (!$this->isPlaceholderUrl($requestUrl)) {
+                return $requestUrl;
+            }
+        }
+
+        if ($this->isPlaceholderUrl($configuredUrl)) {
+            return rtrim(config('app.production_url', $configuredUrl), '/');
+        }
+
+        return $configuredUrl;
+    }
+
+    private function isPlaceholderUrl(?string $url): bool
+    {
+        if (!$url) {
+            return true;
+        }
+
+        return str_contains($url, 'localhost') || str_contains($url, '127.0.0.1');
     }
 }
