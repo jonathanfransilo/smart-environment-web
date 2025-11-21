@@ -248,8 +248,8 @@ class PickupController extends Controller
 
         $delivery->update([
             'status' => 'in_progress',
-            'confirmation_status' => 'confirmed', // Auto-confirm when collector starts pickup
-            'confirmed_at' => now(),
+            // 'confirmation_status' => 'confirmed', // Auto-confirm when collector starts pickup
+            // 'confirmed_at' => now(),
         ]);
 
         return response()->json([
@@ -304,8 +304,8 @@ class PickupController extends Controller
             // Update delivery
             $delivery->update([
                 'status' => 'collected',
-                'confirmation_status' => 'confirmed', // Auto-confirm saat collected
-                'confirmed_at' => $delivery->confirmed_at ?? now(), // Set jika belum ada
+                'confirmation_status' => 'pending', // Menunggu konfirmasi warga
+                'confirmed_at' => null, // Reset confirmed_at jika sebelumnya terisi
                 'collected_at' => now(),
                 'photo_url' => $photoPath,
                 'collector_notes' => $validated['collector_notes'] ?? null,
@@ -358,7 +358,7 @@ class PickupController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Pickup berhasil dikonfirmasi',
+                'message' => 'Pickup berhasil disimpan, menunggu konfirmasi warga',
                 'data' => [
                     'waste_delivery_id' => $delivery->id,
                     'status' => $delivery->status,
