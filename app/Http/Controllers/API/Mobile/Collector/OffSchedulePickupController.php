@@ -117,6 +117,8 @@ class OffSchedulePickupController extends Controller
                 'id' => $delivery->serviceAccount?->id,
                 'name' => $delivery->serviceAccount?->name,
                 'address' => $delivery->serviceAccount?->address,
+                'latitude' => $delivery->serviceAccount?->latitude,
+                'longitude' => $delivery->serviceAccount?->longitude,
                 'resident_name' => $delivery->serviceAccount?->user?->name,
                 'phone_number' => $delivery->serviceAccount?->contact_phone ?? $delivery->serviceAccount?->user?->phone_number,
             ],
