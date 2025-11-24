@@ -32,6 +32,7 @@ use App\Http\Controllers\API\Mobile\Collector\DashboardController as CollectorDa
 use App\Http\Controllers\API\Mobile\Collector\ScheduleController as CollectorScheduleController;
 use App\Http\Controllers\API\Mobile\Collector\DeliveryController as CollectorDeliveryController;
 use App\Http\Controllers\API\Mobile\Collector\PickupController as CollectorPickupController;
+use App\Http\Controllers\API\Mobile\Collector\OffSchedulePickupController as CollectorOffSchedulePickupController;
 use App\Http\Controllers\API\Mobile\Collector\ComplaintController as CollectorComplaintController;
 use App\Http\Controllers\API\Mobile\Collector\ProfileController as CollectorProfileController;
 
@@ -43,6 +44,7 @@ use App\Http\Controllers\API\Mobile\Resident\ProfileController as ResidentProfil
 use App\Http\Controllers\API\Mobile\Resident\InvoiceController as ResidentInvoiceController;
 use App\Http\Controllers\API\Mobile\Resident\PickupController as ResidentPickupController;
 use App\Http\Controllers\API\Mobile\Resident\PaymentController as ResidentPaymentController;
+use App\Http\Controllers\API\Mobile\Resident\OffSchedulePickupController as ResidentOffSchedulePickupController;
 
 // Webhook Controllers
 use App\Http\Controllers\API\MidtransWebhookController;
@@ -108,6 +110,12 @@ Route::prefix('v1')->group(function () {
                 Route::put('/pickups/{id}/complete', [CollectorPickupController::class, 'complete']);
                 Route::put('/pickups/{id}/skip', [CollectorPickupController::class, 'skip']);
 
+                // Off-schedule pickups assignments
+                Route::get('/off-schedule-pickups', [CollectorOffSchedulePickupController::class, 'index']);
+                Route::get('/off-schedule-pickups/{id}', [CollectorOffSchedulePickupController::class, 'show']);
+                Route::put('/off-schedule-pickups/{id}/complete', [CollectorOffSchedulePickupController::class, 'complete']);
+                Route::put('/off-schedule-pickups/{id}/skip', [CollectorOffSchedulePickupController::class, 'skip']);
+
                 // Waste Items with Pricing
                 Route::get('/waste-items', [CollectorPickupController::class, 'wasteItems']);
 
@@ -139,6 +147,12 @@ Route::prefix('v1')->group(function () {
                 Route::get('/pickups/{id}', [ResidentPickupController::class, 'show']);
                 Route::put('/pickups/{id}/confirm', [ResidentPickupController::class, 'confirm']);
                 Route::put('/pickups/{id}/note', [ResidentPickupController::class, 'updateNote']);
+
+                // Off-schedule pickups
+                Route::get('/off-schedule-pickups', [ResidentOffSchedulePickupController::class, 'index']);
+                Route::post('/off-schedule-pickups', [ResidentOffSchedulePickupController::class, 'store']);
+                Route::get('/off-schedule-pickups/{id}', [ResidentOffSchedulePickupController::class, 'show']);
+                Route::put('/off-schedule-pickups/{id}/confirm', [ResidentOffSchedulePickupController::class, 'confirm']);
 
                 // Articles
                 Route::get('/articles', [ResidentArticleController::class, 'index']);

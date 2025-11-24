@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\MidtransService;
+use App\Services\OffSchedulePickupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,10 @@ class PaymentController extends Controller
 {
     protected MidtransService $midtransService;
 
-    public function __construct(MidtransService $midtransService)
-    {
+    public function __construct(
+        MidtransService $midtransService,
+        private OffSchedulePickupService $offSchedulePickupService
+    ) {
         $this->midtransService = $midtransService;
     }
 
@@ -622,9 +625,10 @@ class PaymentController extends Controller
                 'status' => 'paid',
                 'paid_at' => now(),
             ]);
+            $this->markRequestIfNeeded($invoice);
 
             // Also mark other invoices with same payment_type and created around same time
-            Invoice::where('status', 'unpaid')
+            $relatedInvoices = Invoice::where('status', 'unpaid')
                 ->where('payment_type', $payment->payment_type)
                 ->where('payment_channel', $payment->payment_channel)
                 ->whereHas('serviceAccount', function ($query) use ($invoice) {
@@ -633,12 +637,25 @@ class PaymentController extends Controller
                 ->whereBetween('created_at', [
                     $payment->created_at->subMinutes(5),
                     $payment->created_at->addMinutes(5)
-                ])
-                ->update([
+                ])->get();
+
+            foreach ($relatedInvoices as $relatedInvoice) {
+                $relatedInvoice->update([
                     'status' => 'paid',
                     'paid_at' => now(),
                 ]);
+                $this->markRequestIfNeeded($relatedInvoice);
+            }
         });
+    }
+
+    private function markRequestIfNeeded(Invoice $invoice): void
+    {
+        $delivery = $invoice->wasteDelivery;
+
+        if ($delivery && $delivery->pickup_type === 'request') {
+            $this->offSchedulePickupService->markPaid($delivery);
+        }
     }
 
     /**

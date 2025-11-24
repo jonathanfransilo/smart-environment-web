@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('app_logo_url')->nullable();
             $table->string('app_banner_url')->nullable();
             $table->string('configured_city_name')->nullable();
+            $table->decimal('off_schedule_surcharge', 12, 2)->default(0);
             $table->timestamps();
         });
     }

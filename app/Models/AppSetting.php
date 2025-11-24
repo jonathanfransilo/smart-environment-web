@@ -14,5 +14,6 @@ class AppSetting extends Model
         'configured_city_name',
         'configured_city_id',
         'province_id',
+        'off_schedule_surcharge',
     ];
 }

@@ -44,9 +44,13 @@ class AppServiceProvider extends ServiceProvider
         Invoice::observe(InvoiceObserver::class);
 
         // Force HTTPS in production
-        if (config('app.env') === 'production' || str_contains(config('app.url'), 'https://')) {
+        // if (config('app.env') === 'production' || str_contains(config('app.url'), 'https://')) {
+        //     URL::forceScheme('https');
+        // }
+        if (app()->environment('production')) {
             URL::forceScheme('https');
         }
+
 
         View::composer(['layouts.sidebar', 'layouts.master'], function ($view) {
             $user = Auth::user();

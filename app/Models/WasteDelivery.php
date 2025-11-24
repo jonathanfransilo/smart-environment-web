@@ -14,6 +14,18 @@ class WasteDelivery extends Model
         'service_account_id',
         'schedule_id',
         'pickup_date',
+        'pickup_type',
+        'request_status',
+        'requested_at',
+        'requested_pickup_date',
+        'requested_pickup_time',
+        'requested_by',
+        'assigned_collector_id',
+        'rejection_reason',
+        'bag_count',
+        'unit_price_snapshot',
+        'base_amount',
+        'extra_fee',
         'scheduled_at',
         'status',
         'confirmation_status',
@@ -29,9 +41,16 @@ class WasteDelivery extends Model
     protected $casts = [
         'pickup_date' => 'date',
         'scheduled_at' => 'datetime',
+        'requested_at' => 'datetime',
+        'requested_pickup_date' => 'date',
+        'requested_pickup_time' => 'string',
         'confirmed_at' => 'datetime',
         'collected_at' => 'datetime',
         'completed_at' => 'datetime',
+        'unit_price_snapshot' => 'float',
+        'base_amount' => 'float',
+        'extra_fee' => 'float',
+        'bag_count' => 'integer',
         'total_amount' => 'float',
     ];
 
@@ -54,6 +73,16 @@ class WasteDelivery extends Model
     public function invoice()
     {
         return $this->hasOne(Invoice::class);
+    }
+
+    public function requestedBy()
+    {
+        return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    public function assignedCollector()
+    {
+        return $this->belongsTo(User::class, 'assigned_collector_id');
     }
 
     // Accessor untuk mendapatkan collector dari schedule assignment

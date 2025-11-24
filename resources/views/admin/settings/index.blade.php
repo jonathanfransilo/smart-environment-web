@@ -21,8 +21,6 @@
         </div>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.settings.store') }}" method="POST" enctype="multipart/form-data" class="space-y-8"
             x-data="{
                 selectedProvince: '{{ old('province_id', $settings->province_id ?? '') }}',
@@ -88,6 +86,7 @@
             <div class="md:col-span-2">
               <x-form.input name="app_name" label="Nama Aplikasi" :value="old('app_name', $settings->app_name)" required placeholder="Masukkan nama aplikasi" />
             </div>
+
 
             <!-- Logo Upload Section -->
             <div class="space-y-2">
@@ -190,6 +189,27 @@
                 <x-form.input type="url" name="app_banner_url" :value="old('app_banner_url', $settings->app_banner_url)" placeholder="https://example.com/banner.png" class="mt-1" />
               </div> -->
             </div>
+          </div>
+        </div>
+
+        <!-- Off-schedule surcharge section -->
+        <div class="rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="p-2 bg-amber-500 rounded-lg">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2a1 1 0 01-1 1H7a1 1 0 00-1 1v5a2 2 0 002 2h8a2 2 0 002-2v-5a1 1 0 00-1-1h-1a1 1 0 01-1-1c0-1.105-1.343-2-3-2z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 3h4" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Tarif Tambahan Pickup Luar Jadwal</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-400">Atur biaya default untuk setiap permintaan pickup di luar jadwal rutin.</p>
+            </div>
+          </div>
+
+          <div class="max-w-lg">
+            <x-form.input name="off_schedule_surcharge" label="Tarif tambahan pickup luar jadwal" type="number" step="1000" min="0" :value="old('off_schedule_surcharge', $settings->off_schedule_surcharge ?? 0)" placeholder="Contoh: 5000" />
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Nilai ini digunakan sebagai biaya tambahan standar saat warga mengajukan pickup di luar jadwal terjadwal.</p>
           </div>
         </div>
 

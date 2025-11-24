@@ -49,10 +49,14 @@ class AppSettingsController extends Controller
             'app_banner_file' => 'nullable|image|mimes:jpeg,jpg,png|max:5120', // Max 5MB
             'province_id' => 'nullable|string',
             'configured_city_id' => 'nullable|string',
+            'off_schedule_surcharge' => 'nullable|numeric|min:0',
         ]);
 
         $settings = AppSetting::firstOrNew();
-        $settings->fill($request->only(['app_name', 'province_id']));
+        $settings->fill($request->only(['app_name', 'province_id', 'off_schedule_surcharge']));
+        if (!$request->filled('off_schedule_surcharge')) {
+            $settings->off_schedule_surcharge = 0;
+        }
 
         // Handle logo upload/URL
         if ($request->hasFile('app_logo_file')) {

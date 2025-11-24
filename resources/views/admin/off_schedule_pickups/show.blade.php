@@ -1,0 +1,123 @@
+@extends('layouts.master')
+
+@section('title', 'Detail Pickup Luar Jadwal')
+
+@php
+  use Illuminate\Support\Facades\Storage;
+
+    $statusLabels = [
+        'sent' => 'Terkirim',
+        'processing' => 'Diproses',
+        'pending' => 'Pending',
+        'completed' => 'Selesai',
+        'paid' => 'Paid',
+        'rejected' => 'Ditolak',
+    ];
+@endphp
+
+@section('content')
+<div class="grid grid-cols-12 gap-4 md:gap-6">
+  <div class="col-span-12 lg:col-span-8">
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
+      @include('partials.flash')
+      <div class="mb-6 flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-bold text-black dark:text-white">{{ $delivery->serviceAccount->name ?? 'Akun Layanan' }}</h2>
+          <p class="text-sm text-gray-500 mt-1">{{ $delivery->serviceAccount->address }}</p>
+        </div>
+        <span class="rounded-full px-4 py-1 text-sm font-semibold bg-gray-100 text-gray-700">
+          {{ $statusLabels[$delivery->request_status] ?? ucfirst($delivery->request_status ?? 'unknown') }}
+        </span>
+      </div>
+
+      <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <dt class="text-sm text-gray-500">Tanggal diminta</dt>
+          <dd class="text-base font-semibold text-black dark:text-white">{{ optional($delivery->requested_pickup_date)->format('d M Y') ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Jam</dt>
+          <dd class="text-base font-semibold text-black dark:text-white">{{ $delivery->requested_pickup_time ? substr($delivery->requested_pickup_time, 0, 5) : '-' }}</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Jumlah kantong</dt>
+          <dd class="text-base font-semibold text-black dark:text-white">{{ $delivery->bag_count }} kantong</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Perkiraan biaya</dt>
+          <dd class="text-base font-semibold text-black dark:text-white">Rp {{ number_format($delivery->base_amount, 0, ',', '.') }}</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Biaya tambahan</dt>
+          <dd class="text-base font-semibold text-black dark:text-white">Rp {{ number_format($delivery->extra_fee, 0, ',', '.') }}</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Total</dt>
+          <dd class="text-2xl font-bold text-black dark:text-white">Rp {{ number_format($delivery->total_amount, 0, ',', '.') }}</dd>
+        </div>
+      </dl>
+
+      <div class="mt-6 space-y-4">
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase">Catatan Warga</h3>
+          <p class="text-base text-black dark:text-white mt-1">{{ $delivery->resident_note ?? '-' }}</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase">Catatan Kolektor</h3>
+          <p class="text-base text-black dark:text-white mt-1">{{ $delivery->collector_notes ?? '-' }}</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase">Bukti Pickup</h3>
+          @if($delivery->photo_url)
+            <img src="{{ Storage::url($delivery->photo_url) }}" alt="Bukti pickup" class="mt-2 rounded-lg border border-gray-200 max-w-md">
+          @else
+            <p class="text-sm text-gray-500">Belum ada foto</p>
+          @endif
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-span-12 lg:col-span-4">
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] space-y-6">
+      <div>
+        <h3 class="text-lg font-semibold text-black dark:text-white">Tugas Kolektor</h3>
+        <form action="{{ route('admin.off-schedule-pickups.assign', $delivery->id) }}" method="POST" class="space-y-3">
+          @csrf
+          <x-form.select name="collector_id" label="Pilih Kolektor" :options="$collectors->pluck('name','id')->toArray()" :value="$delivery->assigned_collector_id" />
+          <x-form.input name="bag_count" label="Perkiraan kantong" type="number" min="0" value="{{ old('bag_count', $delivery->bag_count) }}" />
+          <x-form.input name="extra_fee" label="Biaya tambahan" type="number" step="1000" value="{{ old('extra_fee', $delivery->extra_fee) }}" />
+          <x-button type="submit" variant="primary" class="w-full">Simpan penugasan</x-button>
+        </form>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-semibold text-black dark:text-white">Update Biaya</h3>
+        <form action="{{ route('admin.off-schedule-pickups.update-cost', $delivery->id) }}" method="POST" class="space-y-3">
+          @csrf
+          <x-form.input name="bag_count" label="Jumlah kantong" type="number" min="0" value="{{ old('bag_count', $delivery->bag_count) }}" />
+          <x-form.input name="extra_fee" label="Biaya tambahan" type="number" step="1000" value="{{ old('extra_fee', $delivery->extra_fee) }}" />
+          <x-button type="submit" variant="secondary" class="w-full">Perbarui estimasi</x-button>
+        </form>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-semibold text-black dark:text-white">Aksi</h3>
+        <form action="{{ route('admin.off-schedule-pickups.reject', $delivery->id) }}" method="POST" class="space-y-3" onsubmit="return confirm('Tolak request ini?');">
+          @csrf
+          <x-form.textarea name="reason" label="Alasan penolakan" rows="3" required></x-form.textarea>
+          <x-button type="submit" variant="danger" class="w-full">Tolak Request</x-button>
+        </form>
+
+        @if($delivery->invoice)
+          <div class="mt-4 border-t border-gray-200 pt-4">
+            <p class="text-sm text-gray-500">Invoice</p>
+            <p class="text-base font-semibold text-black dark:text-white">#{{ $delivery->invoice->invoice_number }} ({{ strtoupper($delivery->invoice->status) }})</p>
+            <x-button as="a" href="{{ route('admin.invoices.show', $delivery->invoice_id) }}" variant="secondary" size="sm" class="mt-2 w-full">Lihat Invoice</x-button>
+          </div>
+        @endif
+      </div>
+    </div>
+  </div>
+</div>
+@endsection

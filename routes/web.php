@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\View;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\WasteController;
 use App\Http\Controllers\Admin\CollectorAssignmentController;
+use App\Http\Controllers\Admin\OffSchedulePickupController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -92,6 +93,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/pickups/generate-deliveries', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'generateDeliveries'])->name('admin.pickups.generate');
     Route::post('/pickups/{id}/approve', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'approve'])->name('admin.pickups.approve');
     Route::post('/pickups/{id}/reject', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'reject'])->name('admin.pickups.reject');
+
+    // Off-schedule pickup requests
+    Route::get('/off-schedule-pickups', [OffSchedulePickupController::class, 'index'])->name('admin.off-schedule-pickups.index');
+    Route::get('/off-schedule-pickups/{id}', [OffSchedulePickupController::class, 'show'])->name('admin.off-schedule-pickups.show');
+    Route::post('/off-schedule-pickups/{id}/assign', [OffSchedulePickupController::class, 'assignCollector'])->name('admin.off-schedule-pickups.assign');
+    Route::post('/off-schedule-pickups/{id}/update-cost', [OffSchedulePickupController::class, 'updateCost'])->name('admin.off-schedule-pickups.update-cost');
+    Route::post('/off-schedule-pickups/{id}/reject', [OffSchedulePickupController::class, 'reject'])->name('admin.off-schedule-pickups.reject');
 
         // Analytics
     Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');

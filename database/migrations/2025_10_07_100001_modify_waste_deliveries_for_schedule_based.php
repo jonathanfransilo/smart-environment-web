@@ -32,6 +32,24 @@ return new class extends Migration
             // Note: collector_id TIDAK DIPERLUKAN karena sudah ada di collector_assignments
             $table->date('pickup_date')->nullable()->after('schedule_id');
 
+            // Metadata untuk request pickup di luar jadwal
+            $table->enum('pickup_type', ['scheduled', 'request'])->default('scheduled')->after('pickup_date');
+            $table->enum('request_status', ['sent', 'processing', 'pending', 'completed', 'paid', 'rejected'])
+                  ->nullable()
+                  ->after('pickup_type');
+            $table->dateTime('requested_at')->nullable()->after('request_status');
+            $table->date('requested_pickup_date')->nullable()->after('requested_at');
+            $table->time('requested_pickup_time')->nullable()->after('requested_pickup_date');
+            $table->unsignedBigInteger('requested_by')->nullable()->after('requested_pickup_time');
+            $table->unsignedBigInteger('assigned_collector_id')->nullable()->after('requested_by');
+            $table->text('rejection_reason')->nullable()->after('assigned_collector_id');
+
+            // Estimasi kantong & biaya
+            $table->unsignedInteger('bag_count')->default(0)->after('rejection_reason');
+            $table->decimal('unit_price_snapshot', 12, 2)->nullable()->after('bag_count');
+            $table->decimal('base_amount', 12, 2)->default(0)->after('unit_price_snapshot');
+            $table->decimal('extra_fee', 12, 2)->default(0)->after('base_amount');
+
             // Add confirmation status
             $table->enum('confirmation_status', ['pending', 'confirmed', 'skipped', 'no_waste'])
                   ->default('pending')
@@ -63,10 +81,23 @@ return new class extends Migration
                   ->on('schedules')
                   ->cascadeOnDelete();
 
+            $table->foreign('requested_by')
+                ->references('id')
+                ->on('users')
+                ->nullOnDelete();
+
+            $table->foreign('assigned_collector_id')
+                ->references('id')
+                ->on('users')
+                ->nullOnDelete();
+
             // Add indexes for better query performance
             $table->index('pickup_date');
             $table->index('confirmation_status');
             $table->index(['schedule_id', 'pickup_date']);
+            $table->index(['pickup_type', 'request_status']);
+            $table->index('assigned_collector_id');
+            $table->index('requested_by');
         });
 
         // Migrate existing data: set pickup_date from scheduled_at
@@ -91,16 +122,33 @@ return new class extends Migration
 
             // Drop foreign keys
             $table->dropForeign(['schedule_id']);
+            $table->dropForeign(['requested_by']);
+            $table->dropForeign(['assigned_collector_id']);
 
             // Drop indexes
-            $table->dropIndex(['pickup_date']);
-            $table->dropIndex(['confirmation_status']);
-            $table->dropIndex(['schedule_id', 'pickup_date']);
+            $table->dropIndex('waste_deliveries_pickup_date_index');
+            $table->dropIndex('waste_deliveries_confirmation_status_index');
+            $table->dropIndex('waste_deliveries_schedule_id_pickup_date_index');
+            $table->dropIndex('waste_deliveries_pickup_type_request_status_index');
+            $table->dropIndex('waste_deliveries_assigned_collector_id_index');
+            $table->dropIndex('waste_deliveries_requested_by_index');
 
             // Drop new columns
             $table->dropColumn([
                 'schedule_id',
                 'pickup_date',
+                'pickup_type',
+                'request_status',
+                'requested_at',
+                'requested_pickup_date',
+                'requested_pickup_time',
+                'requested_by',
+                'assigned_collector_id',
+                'rejection_reason',
+                'bag_count',
+                'unit_price_snapshot',
+                'base_amount',
+                'extra_fee',
                 'confirmation_status',
                 'confirmed_at',
                 'collected_at',

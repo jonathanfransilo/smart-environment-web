@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Invoice;
 use App\Services\MidtransService;
+use App\Services\OffSchedulePickupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -14,8 +15,10 @@ class MidtransWebhookController extends Controller
 {
     protected MidtransService $midtransService;
 
-    public function __construct(MidtransService $midtransService)
-    {
+    public function __construct(
+        MidtransService $midtransService,
+        private OffSchedulePickupService $offSchedulePickupService
+    ) {
         $this->midtransService = $midtransService;
     }
 
@@ -143,6 +146,7 @@ class MidtransWebhookController extends Controller
                 'status' => 'paid',
                 'paid_at' => now(),
             ]);
+            $this->markRequestIfNeeded($invoice);
 
             Log::info('Invoice marked as paid', [
                 'invoice_id' => $invoice->id,
@@ -169,11 +173,21 @@ class MidtransWebhookController extends Controller
                 'status' => 'paid',
                 'paid_at' => now(),
             ]);
+            $this->markRequestIfNeeded($relInvoice);
 
             Log::info('Related invoice marked as paid', [
                 'invoice_id' => $relInvoice->id,
                 'invoice_number' => $relInvoice->invoice_number,
             ]);
+        }
+    }
+
+    private function markRequestIfNeeded(Invoice $invoice): void
+    {
+        $delivery = $invoice->wasteDelivery;
+
+        if ($delivery && $delivery->pickup_type === 'request') {
+            $this->offSchedulePickupService->markPaid($delivery);
         }
     }
 

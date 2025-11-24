@@ -16,8 +16,6 @@
         </div>
       </div>
 
-      @include('partials.flash')
-
       <x-table :headers="[
           ['label' => 'Jenis Sampah','class'=>'min-w-[160px]'],
           ['label' => 'Ukuran','class'=>'min-w-[120px]'],
