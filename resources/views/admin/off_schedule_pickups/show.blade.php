@@ -84,7 +84,14 @@
         <h3 class="text-lg font-semibold text-black dark:text-white">Tugas Kolektor</h3>
         <form action="{{ route('admin.off-schedule-pickups.assign', $delivery->id) }}" method="POST" class="space-y-3">
           @csrf
-          <x-form.select name="collector_id" label="Pilih Kolektor" :options="$collectors->pluck('name','id')->toArray()" :value="$delivery->assigned_collector_id" />
+          <x-form.select 
+            name="collector_id" 
+            label="Pilih Kolektor" 
+            :options="$collectors->mapWithKeys(fn($c) => [$c->id => $c->name])->toArray()" 
+            :value="old('collector_id', $delivery->assigned_collector_id)" 
+            placeholder="Pilih kolektor..."
+            required
+          />
           <x-form.input name="bag_count" label="Perkiraan kantong" type="number" min="0" value="{{ old('bag_count', $delivery->bag_count) }}" />
           <x-form.input name="extra_fee" label="Biaya tambahan" type="number" step="1000" value="{{ old('extra_fee', $delivery->extra_fee) }}" />
           <x-button type="submit" variant="primary" class="w-full">Simpan penugasan</x-button>

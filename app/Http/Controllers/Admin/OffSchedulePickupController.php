@@ -42,7 +42,11 @@ class OffSchedulePickupController extends Controller
             ->where('pickup_type', 'request')
             ->findOrFail($id);
 
-        $collectors = User::role('collector')->get(['id', 'name']);
+        // Get collectors with their active status
+        $collectors = User::role('collector')
+            ->where('active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         return view('admin.off_schedule_pickups.show', compact('delivery', 'collectors'));
     }
@@ -51,22 +55,43 @@ class OffSchedulePickupController extends Controller
     {
         $delivery = $this->findDelivery($id);
 
+        // Log incoming request for debugging
+        \Log::info('Assignment Request', [
+            'delivery_id' => $id,
+            'collector_id' => $request->input('collector_id'),
+            'bag_count' => $request->input('bag_count'),
+            'extra_fee' => $request->input('extra_fee'),
+        ]);
+
         $data = $request->validate([
             'collector_id' => 'required|exists:users,id',
             'bag_count' => 'nullable|integer|min:0',
             'extra_fee' => 'nullable|numeric|min:0',
         ]);
 
+        // Verify the user has collector role
         $collector = User::findOrFail($data['collector_id']);
+        
+        if (!$collector->hasRole('collector')) {
+            \Log::warning('Invalid collector role', ['user_id' => $collector->id, 'roles' => $collector->getRoleNames()]);
+            return back()->withErrors(['collector_id' => 'User yang dipilih bukan kolektor.']);
+        }
 
-        $this->service->assignCollector(
-            $delivery,
-            $collector,
-            $data['bag_count'] ?? null,
-            $data['extra_fee'] ?? null
-        );
+        try {
+            $this->service->assignCollector(
+                $delivery,
+                $collector,
+                $data['bag_count'] ?? null,
+                $data['extra_fee'] ?? null
+            );
 
-        return back()->with('success', 'Kolektor berhasil ditugaskan.');
+            \Log::info('Collector assigned successfully', ['delivery_id' => $id, 'collector_id' => $collector->id]);
+            
+            return back()->with('success', 'Kolektor berhasil ditugaskan.');
+        } catch (\Exception $e) {
+            \Log::error('Assignment failed', ['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => 'Gagal menugaskan kolektor: ' . $e->getMessage()]);
+        }
     }
 
     public function updateCost(Request $request, int $id)
