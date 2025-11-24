@@ -44,7 +44,7 @@ class OffSchedulePickupController extends Controller
 
         // Get collectors with their active status
         $collectors = User::role('collector')
-            ->where('active', true)
+            ->whereNull('deleted_at')
             ->orderBy('name')
             ->get(['id', 'name']);
 

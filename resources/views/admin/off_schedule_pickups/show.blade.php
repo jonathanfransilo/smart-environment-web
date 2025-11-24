@@ -84,14 +84,20 @@
         <h3 class="text-lg font-semibold text-black dark:text-white">Tugas Kolektor</h3>
         <form action="{{ route('admin.off-schedule-pickups.assign', $delivery->id) }}" method="POST" class="space-y-3">
           @csrf
-          <x-form.select 
-            name="collector_id" 
-            label="Pilih Kolektor" 
-            :options="$collectors->mapWithKeys(fn($c) => [$c->id => $c->name])->toArray()" 
-            :value="old('collector_id', $delivery->assigned_collector_id)" 
-            placeholder="Pilih kolektor..."
-            required
-          />
+          <div class="space-y-1">
+            <label for="collector_id" class="mb-1.5 block text-sm font-medium text-black dark:text-white">Pilih Kolektor <span class="text-red-500">*</span></label>
+            <select id="collector_id" name="collector_id" required class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 pr-10 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+              <option value="">Pilih kolektor...</option>
+              @foreach($collectors as $collector)
+                <option value="{{ $collector->id }}" {{ old('collector_id', $delivery->assigned_collector_id) == $collector->id ? 'selected' : '' }}>
+                  {{ $collector->name }}
+                </option>
+              @endforeach
+            </select>
+            @error('collector_id')
+              <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+            @enderror
+          </div>
           <x-form.input name="bag_count" label="Perkiraan kantong" type="number" min="0" value="{{ old('bag_count', $delivery->bag_count) }}" />
           <x-form.input name="extra_fee" label="Biaya tambahan" type="number" step="1000" value="{{ old('extra_fee', $delivery->extra_fee) }}" />
           <x-button type="submit" variant="primary" class="w-full">Simpan penugasan</x-button>
