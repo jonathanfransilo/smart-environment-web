@@ -299,6 +299,20 @@ class PickupMonitorController extends Controller
      */
     private function getCollectorInfo($pickup)
     {
+        // For off-schedule pickups, check assigned_collector_id first
+        if ($pickup->assigned_collector_id) {
+            $collector = User::find($pickup->assigned_collector_id);
+            if ($collector) {
+                return [
+                    'id' => $collector->id,
+                    'name' => $collector->name,
+                    'email' => $collector->email ?? '-',
+                    'phone' => $collector->phone ?? '-',
+                ];
+            }
+        }
+
+        // For scheduled pickups, get from schedule assignments
         if (!$pickup->schedule) {
             return [
                 'id' => null,
@@ -359,10 +373,10 @@ class PickupMonitorController extends Controller
                 'status' => $pickup->status,
                 'confirmation_status' => $pickup->confirmation_status,
                 'resident' => [
-                    'name' => optional(optional($pickup->serviceAccount)->user)->name ?? '-',
+                    'name' => optional($pickup->serviceAccount)->name ?? '-',
                     'account_number' => optional($pickup->serviceAccount)->account_number ?? '-',
-                    'address' => optional(optional($pickup->serviceAccount)->user)->address ?? '-',
-                    'phone' => optional(optional($pickup->serviceAccount)->user)->phone ?? '-',
+                    'address' => optional($pickup->serviceAccount)->address ?? '-',
+                    'phone' => optional($pickup->serviceAccount)->contact_phone ?? '-',
                 ],
                 'area' => [
                     'name' => optional(optional($pickup->serviceAccount)->area)->name ?? '-',

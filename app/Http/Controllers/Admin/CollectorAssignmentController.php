@@ -81,7 +81,7 @@ class CollectorAssignmentController extends Controller
 
         $statusOptions = [
             ['value' => 'active', 'label' => 'Aktif'],
-            ['value' => 'ended', 'label' => 'Selesai'],
+            ['value' => 'ended', 'label' => 'Nonaktif'],
         ];
 
         return view('admin.collector_assignments.index', compact(
@@ -115,10 +115,35 @@ class CollectorAssignmentController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'schedule_id' => ['required', 'exists:schedules,id'],
             'rw_id' => ['nullable', 'exists:rws,id'],
-            'start_date' => ['required', 'date'],
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'generate_deliveries' => ['nullable', 'boolean'],
         ]);
+
+        // Check for kecamatan conflict - collector can only work in 1 kecamatan per day
+        $kecamatanConflict = CollectorAssignment::checkKecamatanConflict(
+            $data['user_id'],
+            $data['schedule_id'],
+            $data['start_date'],
+            $data['end_date'] ?? null,
+            null // excludeId
+        );
+
+        if ($kecamatanConflict) {
+            $errorMessage = sprintf(
+                'Collector %s sudah ditugaskan di kecamatan "%s" (kelurahan %s) pada hari %s (periode %s - %s). Collector hanya boleh ditugaskan ke kelurahan-kelurahan dalam 1 kecamatan yang sama pada hari yang sama.',
+                $kecamatanConflict['collector_name'],
+                $kecamatanConflict['existing_kecamatan'],
+                $kecamatanConflict['existing_kelurahan'],
+                $this->translateDay($kecamatanConflict['day']),
+                $kecamatanConflict['existing_start'],
+                $kecamatanConflict['existing_end']
+            );
+            
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['schedule_id' => $errorMessage]);
+        }
 
         // Check for conflicts with existing assignments for same collector
         $conflict = CollectorAssignment::checkConflict(
@@ -252,13 +277,62 @@ class CollectorAssignmentController extends Controller
 
     public function update(Request $request, CollectorAssignment $collectorAssignment): RedirectResponse
     {
-        $data = $request->validate([
+        // Build validation rules dynamically
+        $rules = [
             'user_id' => ['sometimes', 'exists:users,id'],
             'schedule_id' => ['sometimes', 'exists:schedules,id'],
             'rw_id' => ['nullable', 'exists:rws,id'],
             'start_date' => ['sometimes', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-        ]);
+            'status' => ['sometimes', 'in:active,ended'],
+        ];
+
+        // If start_date is being changed and is different from original, it must be >= today
+        if ($request->has('start_date') && $request->start_date !== $collectorAssignment->start_date->format('Y-m-d')) {
+            $rules['start_date'][] = 'after_or_equal:today';
+        }
+
+        $data = $request->validate($rules);
+
+        // Handle status change to 'ended' - set end_date to yesterday if not already set
+        if (isset($data['status']) && $data['status'] === 'ended') {
+            if (empty($data['end_date']) && (!$collectorAssignment->end_date || $collectorAssignment->end_date->gte(now()))) {
+                $data['end_date'] = now()->subDay()->toDateString();
+            }
+        } elseif (isset($data['status']) && $data['status'] === 'active') {
+            // If activating, clear end_date if it's in the past
+            if ($collectorAssignment->end_date && $collectorAssignment->end_date->lt(now())) {
+                $data['end_date'] = null;
+            }
+        }
+
+        // Remove status from data as it's not a database column
+        unset($data['status']);
+
+        // Check for kecamatan conflict - collector can only work in 1 kecamatan per day
+        $kecamatanConflict = CollectorAssignment::checkKecamatanConflict(
+            $data['user_id'] ?? $collectorAssignment->user_id,
+            $data['schedule_id'] ?? $collectorAssignment->schedule_id,
+            $data['start_date'] ?? $collectorAssignment->start_date,
+            $data['end_date'] ?? $collectorAssignment->end_date,
+            $collectorAssignment->id // excludeId
+        );
+
+        if ($kecamatanConflict) {
+            $errorMessage = sprintf(
+                'Collector %s sudah ditugaskan di kecamatan "%s" (kelurahan %s) pada hari %s (periode %s - %s). Collector hanya boleh ditugaskan ke kelurahan-kelurahan dalam 1 kecamatan yang sama pada hari yang sama.',
+                $kecamatanConflict['collector_name'],
+                $kecamatanConflict['existing_kecamatan'],
+                $kecamatanConflict['existing_kelurahan'],
+                $this->translateDay($kecamatanConflict['day']),
+                $kecamatanConflict['existing_start'],
+                $kecamatanConflict['existing_end']
+            );
+            
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['schedule_id' => $errorMessage]);
+        }
 
         // Check for conflicts with existing assignments (excluding current assignment)
         $conflict = CollectorAssignment::checkConflict(
@@ -394,6 +468,103 @@ class CollectorAssignmentController extends Controller
             ->get(['id', 'name']);
 
         return response()->json($rws);
+    }
+
+    /**
+     * Get RWs with their assignment status for a specific kelurahan, day, and date range
+     * Used to show which RWs are already assigned to other collectors
+     */
+    public function getRwsWithAssignmentStatus(Request $request)
+    {
+        $kelurahanId = $request->input('kelurahan_id');
+        $scheduleId = $request->input('schedule_id');
+        $startDate = $request->input('start_date', now()->toDateString());
+        $endDate = $request->input('end_date');
+        $excludeAssignmentId = $request->input('exclude_assignment_id');
+
+        if (!$kelurahanId) {
+            return response()->json([]);
+        }
+
+        // Get all RWs for this kelurahan
+        $rws = \App\Models\Rw::where('kelurahan_id', $kelurahanId)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        // If no schedule selected, return RWs without assignment info
+        if (!$scheduleId) {
+            return response()->json($rws->map(function($rw) {
+                return [
+                    'id' => $rw->id,
+                    'name' => $rw->name,
+                    'assigned' => false,
+                    'assigned_to' => null,
+                ];
+            }));
+        }
+
+        // Get schedule to find day_of_week
+        $schedule = Schedule::find($scheduleId);
+        if (!$schedule) {
+            return response()->json($rws->map(function($rw) {
+                return [
+                    'id' => $rw->id,
+                    'name' => $rw->name,
+                    'assigned' => false,
+                    'assigned_to' => null,
+                ];
+            }));
+        }
+
+        // Check if entire kelurahan is assigned
+        $entireKelurahanAssigned = CollectorAssignment::checkEntireKelurahanAssigned(
+            $kelurahanId,
+            $schedule->day_of_week,
+            $startDate,
+            $endDate,
+            $excludeAssignmentId
+        );
+
+        if ($entireKelurahanAssigned) {
+            // All RWs are blocked because entire kelurahan is assigned
+            return response()->json([
+                'entire_kelurahan_assigned' => true,
+                'assigned_to' => $entireKelurahanAssigned['collector_name'],
+                'rws' => $rws->map(function($rw) use ($entireKelurahanAssigned) {
+                    return [
+                        'id' => $rw->id,
+                        'name' => $rw->name,
+                        'assigned' => true,
+                        'assigned_to' => $entireKelurahanAssigned['collector_name'],
+                    ];
+                }),
+            ]);
+        }
+
+        // Get assigned RWs
+        $assignedRws = CollectorAssignment::getAssignedRws(
+            $kelurahanId,
+            $schedule->day_of_week,
+            $startDate,
+            $endDate,
+            $excludeAssignmentId
+        );
+
+        // Create a map of assigned RW IDs
+        $assignedRwMap = collect($assignedRws)->keyBy('rw_id');
+
+        return response()->json([
+            'entire_kelurahan_assigned' => false,
+            'rws' => $rws->map(function($rw) use ($assignedRwMap) {
+                $isAssigned = $assignedRwMap->has($rw->id);
+                return [
+                    'id' => $rw->id,
+                    'name' => $rw->name,
+                    'assigned' => $isAssigned,
+                    'assigned_to' => $isAssigned ? $assignedRwMap[$rw->id]['collector_name'] : null,
+                ];
+            }),
+        ]);
     }
 
     private function dayOptions(): array

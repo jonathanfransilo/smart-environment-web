@@ -56,7 +56,7 @@ class CollectorAssignment extends Model
     public static function checkConflict($userId, $scheduleId, $startDate, $endDate = null, $excludeId = null, $rwId = null)
     {
         // Get the schedule details to check day_of_week and area
-        $newSchedule = Schedule::with('area')->findOrFail($scheduleId);
+        $newSchedule = Schedule::with('area.parent')->findOrFail($scheduleId);
         $newDayOfWeek = $newSchedule->day_of_week;
         $newAreaId = $newSchedule->area_id;
         
@@ -127,6 +127,213 @@ class CollectorAssignment extends Model
                     'new_area' => $newSchedule->area->name,
                     'rw_info' => $rwInfo,
                     'is_same_area' => true, // Always true now since we only check same area
+                    'existing_start' => $existing->start_date->format('d M Y'),
+                    'existing_end' => $existing->end_date ? $existing->end_date->format('d M Y') : 'Tidak terbatas',
+                ];
+            }
+        }
+        
+        return null;
+    }
+
+    /**
+     * Check if collector is already assigned to a different kecamatan on the same day
+     * A collector can only be assigned to kelurahans within the SAME kecamatan on a given day
+     * 
+     * @param int $userId
+     * @param int $scheduleId
+     * @param string $startDate
+     * @param string|null $endDate
+     * @param int|null $excludeId
+     * @return array|null Array with conflict details if found, null otherwise
+     */
+    public static function checkKecamatanConflict($userId, $scheduleId, $startDate, $endDate = null, $excludeId = null)
+    {
+        // Get the schedule details to check day_of_week and kecamatan
+        $newSchedule = Schedule::with('area.parent')->findOrFail($scheduleId);
+        $newDayOfWeek = $newSchedule->day_of_week;
+        $newKecamatanId = $newSchedule->area->parent_id; // parent of kelurahan = kecamatan
+        
+        if (!$newKecamatanId) {
+            return null; // No parent kecamatan, skip check
+        }
+        
+        $startDate = Carbon::parse($startDate);
+        $endDate = $endDate ? Carbon::parse($endDate) : null;
+        
+        // Find existing assignments for this collector on the same day but DIFFERENT kecamatan
+        $query = self::where('user_id', $userId)
+            ->whereHas('schedule', function($q) use ($newDayOfWeek) {
+                $q->where('day_of_week', $newDayOfWeek);
+            })
+            ->whereHas('schedule.area', function($q) use ($newKecamatanId) {
+                $q->where('parent_id', '!=', $newKecamatanId);
+            })
+            ->with(['schedule.area.parent', 'user']);
+            
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+        
+        $existingAssignments = $query->get();
+        
+        foreach ($existingAssignments as $existing) {
+            // Check date overlap
+            $existingStart = Carbon::parse($existing->start_date);
+            $existingEnd = $existing->end_date ? Carbon::parse($existing->end_date) : null;
+            
+            // Check if date ranges overlap
+            $hasOverlap = false;
+            
+            if ($existingEnd === null && $endDate === null) {
+                // Both are ongoing
+                $hasOverlap = true;
+            } elseif ($existingEnd === null) {
+                // Existing is ongoing, new has end date
+                $hasOverlap = $existingStart->lte($endDate);
+            } elseif ($endDate === null) {
+                // New is ongoing, existing has end date
+                $hasOverlap = $startDate->lte($existingEnd);
+            } else {
+                // Both have end dates
+                $hasOverlap = $startDate->lte($existingEnd) && $endDate->gte($existingStart);
+            }
+            
+            if ($hasOverlap) {
+                $existingKecamatan = $existing->schedule->area->parent;
+                $newKecamatan = $newSchedule->area->parent;
+                
+                return [
+                    'conflict' => true,
+                    'existing_assignment' => $existing,
+                    'collector_name' => $existing->user->name,
+                    'day' => $newDayOfWeek,
+                    'existing_kecamatan' => $existingKecamatan ? $existingKecamatan->name : '-',
+                    'existing_kelurahan' => $existing->schedule->area->name,
+                    'new_kecamatan' => $newKecamatan ? $newKecamatan->name : '-',
+                    'new_kelurahan' => $newSchedule->area->name,
+                    'existing_start' => $existing->start_date->format('d M Y'),
+                    'existing_end' => $existing->end_date ? $existing->end_date->format('d M Y') : 'Tidak terbatas',
+                ];
+            }
+        }
+        
+        return null;
+    }
+
+    /**
+     * Get assigned RWs for a kelurahan on a specific day with overlapping dates
+     * Used to disable already-assigned RWs in the dropdown
+     * 
+     * @param int $kelurahanId
+     * @param string $dayOfWeek
+     * @param string $startDate
+     * @param string|null $endDate
+     * @param int|null $excludeAssignmentId
+     * @return array Array of assigned RW IDs
+     */
+    public static function getAssignedRws($kelurahanId, $dayOfWeek, $startDate, $endDate = null, $excludeAssignmentId = null)
+    {
+        $startDate = Carbon::parse($startDate);
+        $endDate = $endDate ? Carbon::parse($endDate) : null;
+        
+        // Find assignments for this kelurahan on this day
+        $query = self::whereHas('schedule', function($q) use ($kelurahanId, $dayOfWeek) {
+                $q->where('area_id', $kelurahanId)
+                  ->where('day_of_week', $dayOfWeek);
+            })
+            ->whereNotNull('rw_id') // Only specific RW assignments
+            ->with(['rw', 'user']);
+            
+        if ($excludeAssignmentId) {
+            $query->where('id', '!=', $excludeAssignmentId);
+        }
+        
+        $assignments = $query->get();
+        $assignedRws = [];
+        
+        foreach ($assignments as $existing) {
+            // Check date overlap
+            $existingStart = Carbon::parse($existing->start_date);
+            $existingEnd = $existing->end_date ? Carbon::parse($existing->end_date) : null;
+            
+            // Check if date ranges overlap
+            $hasOverlap = false;
+            
+            if ($existingEnd === null && $endDate === null) {
+                $hasOverlap = true;
+            } elseif ($existingEnd === null) {
+                $hasOverlap = $existingStart->lte($endDate);
+            } elseif ($endDate === null) {
+                $hasOverlap = $startDate->lte($existingEnd);
+            } else {
+                $hasOverlap = $startDate->lte($existingEnd) && $endDate->gte($existingStart);
+            }
+            
+            if ($hasOverlap && $existing->rw_id) {
+                $assignedRws[] = [
+                    'rw_id' => $existing->rw_id,
+                    'rw_name' => $existing->rw ? $existing->rw->name : '-',
+                    'collector_name' => $existing->user ? $existing->user->name : '-',
+                ];
+            }
+        }
+        
+        return $assignedRws;
+    }
+
+    /**
+     * Check if entire kelurahan is already assigned to a collector on specific day
+     * (meaning rw_id is null = covers all RWs)
+     * 
+     * @param int $kelurahanId
+     * @param string $dayOfWeek
+     * @param string $startDate
+     * @param string|null $endDate
+     * @param int|null $excludeAssignmentId
+     * @return array|null
+     */
+    public static function checkEntireKelurahanAssigned($kelurahanId, $dayOfWeek, $startDate, $endDate = null, $excludeAssignmentId = null)
+    {
+        $startDate = Carbon::parse($startDate);
+        $endDate = $endDate ? Carbon::parse($endDate) : null;
+        
+        // Find assignments for entire kelurahan (rw_id = null)
+        $query = self::whereHas('schedule', function($q) use ($kelurahanId, $dayOfWeek) {
+                $q->where('area_id', $kelurahanId)
+                  ->where('day_of_week', $dayOfWeek);
+            })
+            ->whereNull('rw_id') // Entire kelurahan assignment
+            ->with(['user']);
+            
+        if ($excludeAssignmentId) {
+            $query->where('id', '!=', $excludeAssignmentId);
+        }
+        
+        $assignments = $query->get();
+        
+        foreach ($assignments as $existing) {
+            // Check date overlap
+            $existingStart = Carbon::parse($existing->start_date);
+            $existingEnd = $existing->end_date ? Carbon::parse($existing->end_date) : null;
+            
+            // Check if date ranges overlap
+            $hasOverlap = false;
+            
+            if ($existingEnd === null && $endDate === null) {
+                $hasOverlap = true;
+            } elseif ($existingEnd === null) {
+                $hasOverlap = $existingStart->lte($endDate);
+            } elseif ($endDate === null) {
+                $hasOverlap = $startDate->lte($existingEnd);
+            } else {
+                $hasOverlap = $startDate->lte($existingEnd) && $endDate->gte($existingStart);
+            }
+            
+            if ($hasOverlap) {
+                return [
+                    'assigned' => true,
+                    'collector_name' => $existing->user ? $existing->user->name : '-',
                     'existing_start' => $existing->start_date->format('d M Y'),
                     'existing_end' => $existing->end_date ? $existing->end_date->format('d M Y') : 'Tidak terbatas',
                 ];
