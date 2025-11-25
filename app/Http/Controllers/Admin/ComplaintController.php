@@ -102,7 +102,10 @@ class ComplaintController extends Controller
     {
         $complaint->load(['user', 'serviceAccount', 'assignee', 'photos']);
         
-        return view('admin.complaints.show', compact('complaint'));
+        // Get collectors for assignment
+        $collectors = User::role('collector')->orderBy('name')->get();
+        
+        return view('admin.complaints.show', compact('complaint', 'collectors'));
     }
 
     public function edit(Complaint $complaint)

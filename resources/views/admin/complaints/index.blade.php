@@ -2,23 +2,6 @@
 
 @section('title','Pengaduan')
 
-@push('styles')
-<style>
-  [x-cloak] { display: none !important; }
-  
-  /* Override table overflow to allow dropdowns to show */
-  .overflow-x-auto {
-    overflow-x: auto;
-    overflow-y: visible !important;
-  }
-  
-  /* Ensure table rows allow overflow */
-  table tbody tr {
-    position: relative;
-  }
-</style>
-@endpush
-
 @section('content')
 @php
     $statusBadges = [
@@ -50,7 +33,7 @@
 
       <form method="GET" class="mb-6 flex flex-wrap items-end gap-3">
         <div class="w-full md:w-[260px]">
-          <x-form.input name="search" label="Cari" placeholder="Cari nama warga">{{ request('search') }}</x-form.input>
+          <x-form.input name="search" label="Cari Nama User" placeholder="Cari nama warga">{{ request('search') }}</x-form.input>
         </div>
         <div class="w-full md:w-[200px]">
           <x-form.select name="status" label="Status" :options="$statusOptions" placeholder="Semua Status" :value="request('status')" />
@@ -69,7 +52,7 @@
           ['label' => 'Pelapor','class'=>'min-w-[180px]'],
           ['label' => 'Kategori','class'=>'min-w-[120px]'],
           ['label' => 'Status','class'=>'min-w-[130px]'],
-          ['label' => 'Kolektor','class'=>'min-w-[150px]'],
+          ['label' => 'Petugas','class'=>'min-w-[150px]'],
           ['label' => 'Tanggal','class'=>'min-w-[140px]'],
           ['label' => 'Aksi','class'=>'w-[120px]']
       ]" empty="Belum ada pengaduan.">
@@ -103,117 +86,16 @@
               </span>
             </x-table.cell>
             <x-table.cell muted>
-              <div x-data="{ open: false }">
-                <button @click="open = true" type="button" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium {{ $statusBadges[$complaint->status] ?? 'bg-gray-100 text-gray-700' }} hover:opacity-80 transition-opacity">
-                  {{ $statusLabels[$complaint->status] ?? ucfirst($complaint->status) }}
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4 4 4-4"></path>
-                  </svg>
-                </button>
-                
-                <!-- Modal Popup -->
-                <div x-show="open" 
-                     x-cloak
-                     @click.self="open = false"
-                     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-                     style="margin: 0;">
-                  <div @click.away="open = false" class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
-                    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Ubah Status Pengaduan #{{ $complaint->id }}</h3>
-                    </div>
-                    <div class="p-6 space-y-2">
-                      @foreach($statusOptions as $option)
-                        <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST">
-                          @csrf
-                          <input type="hidden" name="status" value="{{ $option['value'] }}">
-                          <button type="submit" class="w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors {{ $complaint->status === $option['value'] ? 'bg-gray-100 dark:bg-gray-700 font-semibold' : '' }}">
-                            <div class="flex items-center justify-between">
-                              <span>{{ $option['label'] }}</span>
-                              @if($complaint->status === $option['value'])
-                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                </svg>
-                              @endif
-                            </div>
-                          </button>
-                        </form>
-                      @endforeach
-                    </div>
-                    <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
-                      <button @click="open = false" type="button" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-                        Batal
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $statusBadges[$complaint->status] ?? 'bg-gray-100 text-gray-700' }}">
+                {{ $statusLabels[$complaint->status] ?? ucfirst($complaint->status) }}
+              </span>
             </x-table.cell>
             <x-table.cell muted>
-              <div x-data="{ open: false }">
-                @if($complaint->assignee)
-                  <button @click="open = true" type="button" class="inline-flex items-center gap-1 text-sm hover:underline text-blue-600 dark:text-blue-400">
-                    {{ $complaint->assignee->name }}
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4 4 4-4"></path>
-                    </svg>
-                  </button>
-                @else
-                  <button @click="open = true" type="button" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                    </svg>
-                    Tugaskan
-                  </button>
-                @endif
-                
-                <!-- Modal Popup -->
-                <div x-show="open" 
-                     x-cloak
-                     @click.self="open = false"
-                     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-                     style="margin: 0;">
-                  <div @click.away="open = false" class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4 max-h-[80vh] flex flex-col">
-                    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Tugaskan Collector - Pengaduan #{{ $complaint->id }}</h3>
-                    </div>
-                    <div class="p-6 space-y-2 overflow-y-auto">
-                      @if($collectors->count() > 0)
-                        @foreach($collectors as $collector)
-                          <form action="{{ route('admin.complaints.assign-collector', $complaint) }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="assignee_id" value="{{ $collector->id }}">
-                            <button type="submit" class="w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors {{ $complaint->assignee_id === $collector->id ? 'bg-gray-100 dark:bg-gray-700 font-semibold' : '' }}">
-                              <div class="flex items-center justify-between">
-                                <div>
-                                  <div class="font-medium text-gray-900 dark:text-white">{{ $collector->name }}</div>
-                                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ $collector->email }}</div>
-                                </div>
-                                @if($complaint->assignee_id === $collector->id)
-                                  <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                  </svg>
-                                @endif
-                              </div>
-                            </button>
-                          </form>
-                        @endforeach
-                      @else
-                        <div class="text-center py-8 text-gray-500">
-                          <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                          </svg>
-                          <p>Tidak ada collector tersedia</p>
-                        </div>
-                      @endif
-                    </div>
-                    <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
-                      <button @click="open = false" type="button" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-                        Batal
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              @if($complaint->assignee)
+                <span class="text-sm text-gray-900 dark:text-white">{{ $complaint->assignee->name }}</span>
+              @else
+                <span class="text-sm text-gray-400 dark:text-gray-500">Belum ditugaskan</span>
+              @endif
             </x-table.cell>
             <x-table.cell muted>{{ $complaint->created_at->translatedFormat('d M Y H:i') }}</x-table.cell>
             <x-table.cell muted>

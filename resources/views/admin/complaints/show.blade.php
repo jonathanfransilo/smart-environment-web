@@ -234,6 +234,58 @@
 
   <!-- Right Column - Sidebar (1/3) -->
   <div class="lg:col-span-1 space-y-6">
+    <!-- Update Status Card -->
+    @if(!in_array($complaint->status, ['resolved', 'rejected']))
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Ubah Status</h3>
+      <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" class="space-y-3">
+        @csrf
+        <div class="space-y-2">
+          @foreach([
+            ['value' => 'open', 'label' => 'Menunggu', 'color' => 'blue'],
+            ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+            ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
+          ] as $option)
+            <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors {{ $complaint->status === $option['value'] ? 'border-'.$option['color'].'-500 bg-'.$option['color'].'-50 dark:bg-'.$option['color'].'-900/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+              <input type="radio" name="status" value="{{ $option['value'] }}" {{ $complaint->status === $option['value'] ? 'checked' : '' }} class="w-4 h-4 text-{{ $option['color'] }}-600">
+              <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $option['label'] }}</span>
+              @if($complaint->status === $option['value'])
+                <svg class="w-4 h-4 ml-auto text-{{ $option['color'] }}-600" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                </svg>
+              @endif
+            </label>
+          @endforeach
+        </div>
+        <x-button type="submit" variant="primary" class="w-full">Simpan Status</x-button>
+      </form>
+    </div>
+    @endif
+
+    <!-- Assign Collector Card -->
+    @if(!in_array($complaint->status, ['resolved', 'rejected']))
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Tugaskan Petugas</h3>
+      <form action="{{ route('admin.complaints.assign-collector', $complaint) }}" method="POST" class="space-y-3">
+        @csrf
+        <div class="space-y-1">
+          <label for="assignee_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Pilih Collector</label>
+          <select name="assignee_id" id="assignee_id" class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+            <option value="">-- Pilih Collector --</option>
+            @foreach($collectors as $collector)
+              <option value="{{ $collector->id }}" {{ $complaint->assignee_id == $collector->id ? 'selected' : '' }}>
+                {{ $collector->name }}
+              </option>
+            @endforeach
+          </select>
+        </div>
+        <x-button type="submit" variant="secondary" class="w-full">
+          {{ $complaint->assignee_id ? 'Ubah Petugas' : 'Tugaskan' }}
+        </x-button>
+      </form>
+    </div>
+    @endif
+
     <!-- Pelapor Card -->
     <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
       <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Pelapor</h3>
