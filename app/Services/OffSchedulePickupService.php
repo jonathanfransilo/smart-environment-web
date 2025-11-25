@@ -71,14 +71,20 @@ class OffSchedulePickupService
                 $delivery->bag_count = max(0, (int) $bagCount);
             }
 
+            // Use provided extra_fee or get from app settings
             if ($extraFee !== null) {
                 $delivery->extra_fee = max(0, (float) $extraFee);
+            } else {
+                // Auto-apply surcharge from settings if not specified
+                $settings = AppSetting::first();
+                $delivery->extra_fee = (float) ($settings?->off_schedule_surcharge ?? 0);
             }
 
             $this->recalculateTotals($delivery);
 
             $delivery->assigned_collector_id = $collector->id;
             $delivery->request_status = 'processing';
+            $delivery->status = 'pending'; // Ensure status is pending
             $delivery->save();
 
             return $delivery->fresh();
@@ -120,6 +126,7 @@ class OffSchedulePickupService
             $delivery->status = 'completed';
             $delivery->completed_at = now();
             $delivery->confirmation_status = 'confirmed';
+            $delivery->confirmed_at = now(); // Add confirmed_at timestamp
             $delivery->save();
 
             $invoice = $delivery->invoice;
@@ -232,13 +239,11 @@ class OffSchedulePickupService
 
     protected function recalculateTotals(WasteDelivery $delivery): void
     {
-        if (!$delivery->unit_price_snapshot) {
-            throw ValidationException::withMessages([
-                'unit_price_snapshot' => 'Harga kantong belum ditetapkan untuk request ini.',
-            ]);
-        }
+        // For off-schedule pickups, pricing will be determined by collector when completing
+        // So we allow assignment without unit_price_snapshot
+        $unitPrice = $delivery->unit_price_snapshot ?? 0;
 
-        $delivery->base_amount = $delivery->bag_count * $delivery->unit_price_snapshot;
+        $delivery->base_amount = $delivery->bag_count * $unitPrice;
         $delivery->total_amount = $delivery->base_amount + $delivery->extra_fee;
     }
 

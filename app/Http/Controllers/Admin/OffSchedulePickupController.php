@@ -38,7 +38,7 @@ class OffSchedulePickupController extends Controller
 
     public function show(int $id)
     {
-        $delivery = WasteDelivery::with(['serviceAccount.area', 'serviceAccount.user', 'assignedCollector', 'invoice'])
+        $delivery = WasteDelivery::with(['serviceAccount.area', 'serviceAccount.user', 'assignedCollector', 'invoice', 'wasteDeliveryItems.waste', 'wasteDeliveryItems.pocketSize'])
             ->where('pickup_type', 'request')
             ->findOrFail($id);
 
@@ -48,7 +48,11 @@ class OffSchedulePickupController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('admin.off_schedule_pickups.show', compact('delivery', 'collectors'));
+        // Get default surcharge from app settings
+        $settings = \App\Models\AppSetting::first();
+        $defaultSurcharge = (float) ($settings?->off_schedule_surcharge ?? 0);
+
+        return view('admin.off_schedule_pickups.show', compact('delivery', 'collectors', 'defaultSurcharge'));
     }
 
     public function assignCollector(Request $request, int $id)
