@@ -32,19 +32,7 @@ class OffSchedulePickupService
                 ? Carbon::parse($payload['requested_pickup_time'])->format('H:i:s')
                 : null;
 
-            $bagCount = (int) $payload['bag_count'];
-            if ($bagCount <= 0) {
-                throw ValidationException::withMessages([
-                    'bag_count' => 'Jumlah kantong harus lebih dari 0',
-                ]);
-            }
-
-            $pricing = $this->resolveActivePricing($payload['waste_id'] ?? null, $payload['pocket_size_id'] ?? null);
-            $unitPrice = (float) $pricing->price;
-            $baseAmount = $bagCount * $unitPrice;
-            $extraFee = $this->resolveExtraFee($payload['extra_fee'] ?? null);
-            $totalAmount = $baseAmount + $extraFee;
-
+            // Create delivery without pricing - collector will input waste items later
             $delivery = WasteDelivery::create([
                 'service_account_id' => $serviceAccount->id,
                 'schedule_id' => null,
@@ -55,15 +43,15 @@ class OffSchedulePickupService
                 'requested_pickup_date' => $requestedPickupDate,
                 'requested_pickup_time' => $requestedPickupTime,
                 'requested_by' => $resident->id,
-                'bag_count' => $bagCount,
-                'unit_price_snapshot' => $unitPrice,
-                'base_amount' => $baseAmount,
-                'extra_fee' => $extraFee,
+                'bag_count' => 0, // Will be updated by collector
+                'unit_price_snapshot' => 0,
+                'base_amount' => 0,
+                'extra_fee' => 0,
                 'scheduled_at' => $this->buildScheduledAt($requestedPickupDate, $requestedPickupTime),
                 'status' => 'pending',
                 'confirmation_status' => 'pending',
                 'resident_note' => $payload['resident_note'] ?? null,
-                'total_amount' => $totalAmount,
+                'total_amount' => 0,
             ]);
 
             return $delivery->fresh();

@@ -234,7 +234,7 @@ class ComplaintController extends Controller
     private function getStatusOptions()
     {
         return [
-            ['value' => 'open', 'label' => 'Terbuka'],
+            ['value' => 'open', 'label' => 'Menunggu'],
             ['value' => 'in_progress', 'label' => 'Dalam Proses'],
             ['value' => 'resolved', 'label' => 'Selesai'],
             ['value' => 'rejected', 'label' => 'Ditolak'],

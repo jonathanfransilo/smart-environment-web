@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\Mobile\Resident;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\WasteDelivery;
 use App\Services\OffSchedulePickupService;
 use Illuminate\Http\Request;
@@ -13,6 +14,25 @@ class OffSchedulePickupController extends Controller
 {
     public function __construct(private OffSchedulePickupService $service)
     {
+    }
+
+    /**
+     * Get pricing info including off-schedule surcharge
+     * Allows resident to see additional fee before creating request
+     */
+    public function getPricingInfo()
+    {
+        $settings = AppSetting::first();
+        $surcharge = (float) ($settings?->off_schedule_surcharge ?? 0);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'off_schedule_surcharge' => $surcharge,
+                'surcharge_label' => 'Biaya tambahan pickup di luar jadwal',
+                'note' => 'Biaya ini akan ditambahkan ke total tagihan Anda untuk setiap request pickup di luar jadwal.',
+            ],
+        ]);
     }
 
     public function index(Request $request)
@@ -52,7 +72,6 @@ class OffSchedulePickupController extends Controller
             'service_account_id' => 'required|exists:service_accounts,id',
             'requested_pickup_date' => 'required|date|after_or_equal:today',
             'requested_pickup_time' => 'nullable|date_format:H:i',
-            'bag_count' => 'required|integer|min:1',
             'resident_note' => 'nullable|string',
         ]);
 

@@ -2,6 +2,12 @@
 
 @section('title','Detail Pengaduan')
 
+@push('styles')
+<style>
+  [x-cloak] { display: none !important; }
+</style>
+@endpush
+
 @section('content')
 @php
     $statusBadges = [
@@ -12,7 +18,7 @@
     ];
     
     $statusLabels = [
-        'open' => 'Terbuka',
+        'open' => 'Menunggu',
         'in_progress' => 'Dalam Proses',
         'resolved' => 'Selesai',
         'rejected' => 'Ditolak',
@@ -338,7 +344,7 @@
 </div>
 
 <!-- Actions Footer -->
-<div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
+<div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]" x-data="{ showRejectModal: false }">
   <div class="p-6">
 
     <div class="flex justify-between items-center gap-4">
@@ -349,24 +355,107 @@
           </svg>
           Kembali ke Daftar
         </x-button>
-        
-        <!-- <x-button as="a" href="{{ route('admin.complaints.edit', $complaint) }}" variant="primary" size="md">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-          </svg>
-          Edit Pengaduan
-        </x-button> -->
       </div>
       
-      <form action="{{ route('admin.complaints.destroy', $complaint) }}" method="POST" onsubmit="return confirm('⚠️ Yakin ingin menghapus pengaduan ini?\n\nData yang akan dihapus:\n- Informasi pengaduan\n- Semua foto bukti\n- Riwayat pengaduan\n\nTindakan ini tidak dapat dibatalkan!')" class="inline-block">
+      <div class="flex gap-3">
+        @if($complaint->status !== 'rejected')
+          <!-- Tombol Tolak Pengaduan -->
+          <button @click="showRejectModal = true" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 shadow-theme-xs transition-colors hover:bg-red-50 hover:text-red-800 dark:border-red-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path>
+            </svg>
+            Tolak Pengaduan
+          </button>
+        @endif
+        
+        <form action="{{ route('admin.complaints.destroy', $complaint) }}" method="POST" onsubmit="return confirm('⚠️ Yakin ingin menghapus pengaduan ini?\n\nData yang akan dihapus:\n- Informasi pengaduan\n- Semua foto bukti\n- Riwayat pengaduan\n\nTindakan ini tidak dapat dibatalkan!')" class="inline-block">
+          @csrf
+          @method('DELETE')
+          <x-button type="submit" variant="danger" size="md">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+            Hapus Pengaduan
+          </x-button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tolak Pengaduan -->
+  <div x-show="showRejectModal" 
+       x-cloak
+       x-transition:enter="transition ease-out duration-300"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-200"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       @click.self="showRejectModal = false"
+       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+       style="margin: 0;">
+    <div @click.away="showRejectModal = false" 
+         x-show="showRejectModal"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 scale-95"
+         x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 scale-100"
+         x-transition:leave-end="opacity-0 scale-95"
+         class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg">
+      <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+            <svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Tolak Pengaduan #{{ $complaint->id }}</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Pengaduan akan ditandai sebagai ditolak</p>
+          </div>
+        </div>
+      </div>
+      
+      <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" x-data="{ reason: '' }">
         @csrf
-        @method('DELETE')
-        <x-button type="submit" variant="danger" size="md">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-          </svg>
-          Hapus Pengaduan
-        </x-button>
+        <input type="hidden" name="status" value="rejected">
+        
+        <div class="p-6">
+          <label for="rejection_reason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Alasan Penolakan <span class="text-red-500">*</span>
+          </label>
+          <textarea 
+            name="rejection_reason" 
+            id="rejection_reason"
+            x-model="reason"
+            rows="4"
+            required
+            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-3 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 dark:focus:border-red-400"
+            placeholder="Jelaskan alasan mengapa pengaduan ini ditolak..."
+          ></textarea>
+          <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            Alasan ini akan ditampilkan kepada pelapor. Mohon berikan penjelasan yang jelas.
+          </p>
+        </div>
+        
+        <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+          <button @click="showRejectModal = false" type="button" class="px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+            Batal
+          </button>
+          <button type="submit" 
+                  :disabled="!reason.trim()"
+                  :class="reason.trim() ? 'bg-red-600 hover:bg-red-700 cursor-pointer' : 'bg-red-300 dark:bg-red-800 cursor-not-allowed'"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path>
+            </svg>
+            Tolak Pengaduan
+          </button>
+        </div>
       </form>
     </div>
   </div>

@@ -112,6 +112,7 @@ Route::prefix('v1')->group(function () {
 
                 // Off-schedule pickups assignments
                 Route::get('/off-schedule-pickups', [CollectorOffSchedulePickupController::class, 'index']);
+                Route::get('/off-schedule-pickups/waste-options', [CollectorOffSchedulePickupController::class, 'getWasteOptions']);
                 Route::get('/off-schedule-pickups/{id}', [CollectorOffSchedulePickupController::class, 'show']);
                 Route::put('/off-schedule-pickups/{id}/complete', [CollectorOffSchedulePickupController::class, 'complete']);
                 Route::put('/off-schedule-pickups/{id}/skip', [CollectorOffSchedulePickupController::class, 'skip']);
@@ -149,6 +150,7 @@ Route::prefix('v1')->group(function () {
                 Route::put('/pickups/{id}/note', [ResidentPickupController::class, 'updateNote']);
 
                 // Off-schedule pickups
+                Route::get('/off-schedule-pickups/pricing-info', [ResidentOffSchedulePickupController::class, 'getPricingInfo']);
                 Route::get('/off-schedule-pickups', [ResidentOffSchedulePickupController::class, 'index']);
                 Route::post('/off-schedule-pickups', [ResidentOffSchedulePickupController::class, 'store']);
                 Route::get('/off-schedule-pickups/{id}', [ResidentOffSchedulePickupController::class, 'show']);

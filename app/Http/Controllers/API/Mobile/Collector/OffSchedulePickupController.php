@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\API\Mobile\Collector;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\WasteDelivery;
+use App\Models\WastePricing;
+use App\Models\Waste;
+use App\Models\PocketSize;
 use App\Services\OffSchedulePickupService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class OffSchedulePickupController extends Controller
@@ -56,26 +61,86 @@ class OffSchedulePickupController extends Controller
         $delivery = $this->getCollectorDelivery($request->user()->id, $id);
 
         $data = $request->validate([
-            'bag_count' => 'required|integer|min:0',
             'photo' => 'required|string',
             'collector_notes' => 'nullable|string',
-            'extra_fee' => 'nullable|numeric|min:0',
+            'waste_items' => 'required|array|min:1',
+            'waste_items.*.waste_id' => 'required|exists:wastes,id',
+            'waste_items.*.pocket_size_id' => 'required|exists:pocket_sizes,id',
+            'waste_items.*.quantity' => 'required|integer|min:1',
         ]);
 
-        $photoPath = $this->storePhoto($data['photo'], $delivery->id);
+        DB::beginTransaction();
+        try {
+            $photoPath = $this->storePhoto($data['photo'], $delivery->id);
 
-        $updated = $this->service->collectorSubmit($delivery, [
-            'bag_count' => $data['bag_count'],
-            'collector_notes' => $data['collector_notes'] ?? null,
-            'extra_fee' => $data['extra_fee'] ?? null,
-            'photo_path' => $photoPath,
-        ]);
+            // Calculate totals from waste_items
+            $totalAmount = 0;
+            $totalBagCount = 0;
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pickup berhasil diperbarui dan menunggu konfirmasi warga',
-            'data' => $this->transform($updated),
-        ]);
+            // Clear existing waste items
+            $delivery->wasteDeliveryItems()->delete();
+
+            foreach ($data['waste_items'] as $item) {
+                // Get current pricing
+                $pricing = WastePricing::where('waste_id', $item['waste_id'])
+                    ->where('pocket_size_id', $item['pocket_size_id'])
+                    ->where('effective_from', '<=', today())
+                    ->where(function($q) {
+                        $q->whereNull('effective_to')
+                          ->orWhere('effective_to', '>=', today());
+                    })
+                    ->first();
+
+                $unitPrice = $pricing ? $pricing->price : 0;
+                $itemTotal = $item['quantity'] * $unitPrice;
+
+                $delivery->wasteDeliveryItems()->create([
+                    'waste_id' => $item['waste_id'],
+                    'pocket_size_id' => $item['pocket_size_id'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $unitPrice,
+                    'total_price' => $itemTotal,
+                ]);
+
+                $totalAmount += $itemTotal;
+                $totalBagCount += $item['quantity'];
+            }
+
+            // Get off-schedule surcharge from app settings
+            $settings = AppSetting::first();
+            $surcharge = (float) ($settings?->off_schedule_surcharge ?? 0);
+
+            // Calculate final total with surcharge
+            $baseAmount = $totalAmount;
+            $finalTotal = $baseAmount + $surcharge;
+
+            // Update delivery
+            $delivery->update([
+                'bag_count' => $totalBagCount,
+                'base_amount' => $baseAmount,
+                'extra_fee' => $surcharge,
+                'total_amount' => $finalTotal,
+                'photo_url' => $photoPath,
+                'collector_notes' => $data['collector_notes'] ?? null,
+                'collected_at' => now(),
+                'status' => 'collected',
+                'request_status' => 'pending',
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pickup berhasil diperbarui dan menunggu konfirmasi warga',
+                'data' => $this->transform($delivery->fresh()->load(['wasteDeliveryItems.waste', 'wasteDeliveryItems.pocketSize'])),
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan pickup: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     public function skip(Request $request, int $id)
@@ -109,6 +174,49 @@ class OffSchedulePickupController extends Controller
             ->firstOrFail();
     }
 
+    /**
+     * Get waste types and pocket sizes for collector form
+     */
+    public function getWasteOptions()
+    {
+        $wastes = Waste::all()->map(fn($w) => [
+            'id' => $w->id,
+            'name' => $w->name,
+        ]);
+
+        $pocketSizes = PocketSize::all()->map(fn($p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+        ]);
+
+        // Get current pricing
+        $pricings = WastePricing::where('effective_from', '<=', today())
+            ->where(function($q) {
+                $q->whereNull('effective_to')
+                  ->orWhere('effective_to', '>=', today());
+            })
+            ->get()
+            ->map(fn($p) => [
+                'waste_id' => $p->waste_id,
+                'pocket_size_id' => $p->pocket_size_id,
+                'price' => $p->price,
+            ]);
+
+        // Get off-schedule surcharge
+        $settings = AppSetting::first();
+        $surcharge = (float) ($settings?->off_schedule_surcharge ?? 0);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'wastes' => $wastes,
+                'pocket_sizes' => $pocketSizes,
+                'pricings' => $pricings,
+                'off_schedule_surcharge' => $surcharge,
+            ],
+        ]);
+    }
+
     protected function transform(WasteDelivery $delivery): array
     {
         return [
@@ -127,14 +235,22 @@ class OffSchedulePickupController extends Controller
                 ? substr($delivery->requested_pickup_time, 0, 5)
                 : null,
             'bag_count' => $delivery->bag_count,
-            'unit_price' => $delivery->unit_price_snapshot,
             'base_amount' => $delivery->base_amount,
-            'extra_fee' => $delivery->extra_fee,
+            'surcharge' => $delivery->extra_fee,
             'total_amount' => $delivery->total_amount,
             'request_status' => $delivery->request_status,
             'photo_url' => $delivery->photo_url ? Storage::url($delivery->photo_url) : null,
             'collector_notes' => $delivery->collector_notes,
             'resident_note' => $delivery->resident_note,
+            'waste_items' => $delivery->wasteDeliveryItems?->map(fn($item) => [
+                'waste_id' => $item->waste_id,
+                'waste_name' => $item->waste?->name,
+                'pocket_size_id' => $item->pocket_size_id,
+                'pocket_size_name' => $item->pocketSize?->name,
+                'quantity' => $item->quantity,
+                'unit_price' => $item->unit_price,
+                'total_price' => $item->total_price,
+            ]) ?? [],
         ];
     }
 

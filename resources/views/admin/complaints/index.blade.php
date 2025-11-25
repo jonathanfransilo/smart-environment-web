@@ -29,7 +29,7 @@
     ];
     
     $statusLabels = [
-        'open' => 'Terbuka',
+        'open' => 'Menunggu',
         'in_progress' => 'Dalam Proses',
         'resolved' => 'Selesai',
         'rejected' => 'Ditolak',
@@ -50,7 +50,7 @@
 
       <form method="GET" class="mb-6 flex flex-wrap items-end gap-3">
         <div class="w-full md:w-[260px]">
-          <x-form.input name="search" label="Cari">{{ request('search') }}</x-form.input>
+          <x-form.input name="search" label="Cari" placeholder="Cari nama warga">{{ request('search') }}</x-form.input>
         </div>
         <div class="w-full md:w-[200px]">
           <x-form.select name="status" label="Status" :options="$statusOptions" placeholder="Semua Status" :value="request('status')" />
@@ -65,13 +65,13 @@
       </form>
 
       <x-table :headers="[
-          ['label' => 'ID','class'=>'w-[80px]'],
-          ['label' => 'Pelapor','class'=>'min-w-[200px]'],
+          ['label' => 'ID','class'=>'w-[60px]'],
+          ['label' => 'Pelapor','class'=>'min-w-[180px]'],
           ['label' => 'Kategori','class'=>'min-w-[120px]'],
-          ['label' => 'Status','class'=>'min-w-[150px]'],
-          ['label' => 'Kolektor','class'=>'min-w-[200px]'],
-          ['label' => 'Tanggal','class'=>'min-w-[150px]'],
-          ['label' => 'Aksi','class'=>'w-[180px] text-right']
+          ['label' => 'Status','class'=>'min-w-[130px]'],
+          ['label' => 'Kolektor','class'=>'min-w-[150px]'],
+          ['label' => 'Tanggal','class'=>'min-w-[140px]'],
+          ['label' => 'Aksi','class'=>'w-[120px]']
       ]" empty="Belum ada pengaduan.">
         @foreach($complaints as $complaint)
           <x-table.row>
@@ -216,15 +216,14 @@
               </div>
             </x-table.cell>
             <x-table.cell muted>{{ $complaint->created_at->translatedFormat('d M Y H:i') }}</x-table.cell>
-            <x-table.cell class="text-right" muted>
-              <div class="flex justify-end gap-2">
+            <x-table.cell muted>
+              <div class="flex items-center gap-2">
                 <x-button as="a" href="{{ route('admin.complaints.show', $complaint) }}" variant="secondary" size="sm" title="Lihat">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                   </svg>
                 </x-button>
-                <!-- <x-button as="a" href="{{ route('admin.complaints.edit', $complaint) }}" variant="secondary" size="sm">Edit</x-button> -->
                 <form action="{{ route('admin.complaints.destroy', $complaint) }}" method="POST" onsubmit="return confirm('Hapus pengaduan ini?')">
                   @csrf
                   @method('DELETE')
