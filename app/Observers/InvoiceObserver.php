@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Invoice;
 use App\Models\Schedule;
+use App\Models\WasteDelivery;
 use App\Services\WasteDeliveryGeneratorService;
 use Illuminate\Support\Facades\Log;
 
@@ -30,6 +31,9 @@ class InvoiceObserver
         if ($invoice->status !== 'paid') {
             return;
         }
+
+        // Update request_status to 'paid' for off-schedule pickup requests
+        $this->updateOffSchedulePickupStatus($invoice);
 
         // Get service account
         $serviceAccount = $invoice->serviceAccount;
@@ -58,6 +62,25 @@ class InvoiceObserver
             Log::info("Auto-generated {$count} deliveries for next period after Invoice {$invoice->id} was paid (ServiceAccount: {$serviceAccount->id})");
         } catch (\Exception $e) {
             Log::error("Failed to auto-generate deliveries after Invoice {$invoice->id} payment: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Update off-schedule pickup request_status to 'paid' when invoice is paid.
+     */
+    protected function updateOffSchedulePickupStatus(Invoice $invoice): void
+    {
+        // Find the waste delivery associated with this invoice (off-schedule pickup)
+        $delivery = WasteDelivery::where('id', $invoice->waste_delivery_id)
+            ->where('pickup_type', 'request')
+            ->where('request_status', 'completed')
+            ->first();
+
+        if ($delivery) {
+            $delivery->request_status = 'paid';
+            $delivery->save();
+
+            Log::info("Updated off-schedule pickup #{$delivery->id} request_status to 'paid' after Invoice #{$invoice->id} payment.");
         }
     }
 }
