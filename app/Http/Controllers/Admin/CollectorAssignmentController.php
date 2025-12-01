@@ -242,6 +242,16 @@ class CollectorAssignmentController extends Controller
         $schedules = collect();
         $selectedAreaId = null;
 
+        $dayLabels = [
+            'Monday' => 'Senin',
+            'Tuesday' => 'Selasa',
+            'Wednesday' => 'Rabu',
+            'Thursday' => 'Kamis',
+            'Friday' => 'Jumat',
+            'Saturday' => 'Sabtu',
+            'Sunday' => 'Minggu',
+        ];
+
         if ($collectorAssignment->schedule && $collectorAssignment->schedule->area) {
             $area = $collectorAssignment->schedule->area;
             $selectedAreaId = $area->id;
@@ -256,11 +266,19 @@ class CollectorAssignmentController extends Controller
                     ->orderBy('name')
                     ->get();
 
-                // Get schedules for this area
+                // Get schedules for this area - formatted for JavaScript
                 $schedules = Schedule::where('area_id', $selectedAreaId)
                     ->orderBy('day_of_week')
                     ->orderBy('pickup_time')
-                    ->get();
+                    ->get()
+                    ->map(function($schedule) use ($dayLabels) {
+                        return [
+                            'id' => $schedule->id,
+                            'day' => $dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week,
+                            'time' => \Carbon\Carbon::parse($schedule->pickup_time)->format('H:i'),
+                            'label' => ($dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week) . ' - ' . \Carbon\Carbon::parse($schedule->pickup_time)->format('H:i'),
+                        ];
+                    });
             }
         }
 
@@ -307,14 +325,23 @@ class CollectorAssignmentController extends Controller
         }
 
         // Remove status from data as it's not a database column
+        $statusChanged = isset($data['status']);
+        $newStatus = $data['status'] ?? null;
         unset($data['status']);
+
+        // Determine effective values for conflict checking
+        $effectiveUserId = $data['user_id'] ?? $collectorAssignment->user_id;
+        $effectiveScheduleId = $data['schedule_id'] ?? $collectorAssignment->schedule_id;
+        $effectiveStartDate = $data['start_date'] ?? $collectorAssignment->start_date;
+        $effectiveEndDate = array_key_exists('end_date', $data) ? $data['end_date'] : $collectorAssignment->end_date;
+        $effectiveRwId = array_key_exists('rw_id', $data) ? $data['rw_id'] : $collectorAssignment->rw_id;
 
         // Check for kecamatan conflict - collector can only work in 1 kecamatan per day
         $kecamatanConflict = CollectorAssignment::checkKecamatanConflict(
-            $data['user_id'] ?? $collectorAssignment->user_id,
-            $data['schedule_id'] ?? $collectorAssignment->schedule_id,
-            $data['start_date'] ?? $collectorAssignment->start_date,
-            $data['end_date'] ?? $collectorAssignment->end_date,
+            $effectiveUserId,
+            $effectiveScheduleId,
+            $effectiveStartDate,
+            $effectiveEndDate,
             $collectorAssignment->id // excludeId
         );
 
@@ -336,12 +363,12 @@ class CollectorAssignmentController extends Controller
 
         // Check for conflicts with existing assignments (excluding current assignment)
         $conflict = CollectorAssignment::checkConflict(
-            $data['user_id'] ?? $collectorAssignment->user_id,
-            $data['schedule_id'] ?? $collectorAssignment->schedule_id,
-            $data['start_date'] ?? $collectorAssignment->start_date,
-            $data['end_date'] ?? $collectorAssignment->end_date,
+            $effectiveUserId,
+            $effectiveScheduleId,
+            $effectiveStartDate,
+            $effectiveEndDate,
             $collectorAssignment->id, // Exclude current assignment from check
-            $data['rw_id'] ?? $collectorAssignment->rw_id
+            $effectiveRwId
         );
 
         if ($conflict) {
@@ -363,11 +390,11 @@ class CollectorAssignmentController extends Controller
 
         // Check if area/RW already has another collector assigned (excluding current assignment)
         $areaRwConflict = CollectorAssignment::checkAreaRwConflict(
-            $data['schedule_id'] ?? $collectorAssignment->schedule_id,
-            $data['start_date'] ?? $collectorAssignment->start_date,
-            $data['end_date'] ?? $collectorAssignment->end_date,
+            $effectiveScheduleId,
+            $effectiveStartDate,
+            $effectiveEndDate,
             $collectorAssignment->id, // Exclude current assignment from check
-            $data['rw_id'] ?? $collectorAssignment->rw_id
+            $effectiveRwId
         );
 
         if ($areaRwConflict) {

@@ -272,6 +272,18 @@
         // Watch for date changes to reload RW status
         this.$watch('startDate', () => this.loadRwsWithStatus());
         this.$watch('endDate', () => this.loadRwsWithStatus());
+        
+        // Watch for status changes - if activated, clear past end_date
+        this.$watch('status', (newStatus) => {
+          if (newStatus === 'active' && this.endDate) {
+            const endDateObj = new Date(this.endDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (endDateObj < today) {
+              this.endDate = ''; // Clear past end_date when activating
+            }
+          }
+        });
       },
 
       async loadKelurahans() {

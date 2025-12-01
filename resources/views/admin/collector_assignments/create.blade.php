@@ -58,7 +58,7 @@
               name="area_id_select"
               class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 pr-10 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
               x-model="areaId"
-              @change="loadSchedules();"
+              @change="loadSchedules(); loadRws();"
               :disabled="!kecamatanId || kelurahans.length === 0"
             >
               <option value="">Pilih Kelurahan</option>
@@ -78,7 +78,7 @@
               name="rw_id"
               class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 pr-10 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
               x-model="rwId"
-              :disabled="!areaId || !scheduleId || rws.length === 0"
+              :disabled="!areaId || rws.length === 0"
             >
               <option value="">Semua RW (tidak spesifik)</option>
               <template x-for="rw in rws" :key="rw.id">
@@ -95,13 +95,13 @@
             <p class="mt-1.5 text-xs text-gray-500" x-show="!areaId">
               Pilih kelurahan terlebih dahulu untuk melihat RW
             </p>
-            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && !scheduleId">
-              Pilih jadwal terlebih dahulu untuk melihat status RW
+            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && rws.length === 0 && !loadingRws">
+              Tidak ada RW terdaftar untuk kelurahan ini
             </p>
-            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && scheduleId && rws.length === 0">
+            <p class="mt-1.5 text-xs text-gray-500" x-show="loadingRws">
               Memuat data RW...
             </p>
-            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && scheduleId && rws.length > 0 && !entireKelurahanAssigned">
+            <p class="mt-1.5 text-xs text-gray-500" x-show="areaId && rws.length > 0 && !entireKelurahanAssigned">
               Kosongkan jika collector menangani semua RW dalam kelurahan ini. <span class="text-amber-600">RW yang sudah ditugaskan ke collector lain tidak dapat dipilih.</span>
             </p>
             <p class="mt-1.5 text-xs text-red-600 font-medium" x-show="entireKelurahanAssigned">
@@ -251,6 +251,7 @@
       schedules: [],
       entireKelurahanAssigned: false,
       entireKelurahanAssignedTo: '',
+      loadingRws: false,
 
       async init() {
         // If there are old values (validation failed), restore the dependent dropdowns
@@ -262,6 +263,7 @@
             // Wait a bit for kelurahans to be set
             await this.$nextTick();
             await this.loadSchedules();
+            await this.loadRws();
             if (this.scheduleId) {
               await this.loadRwsWithStatus();
             }
@@ -269,8 +271,12 @@
         }
         
         // Watch for date changes to reload RW status
-        this.$watch('startDate', () => this.loadRwsWithStatus());
-        this.$watch('endDate', () => this.loadRwsWithStatus());
+        this.$watch('startDate', () => {
+          if (this.scheduleId) this.loadRwsWithStatus();
+        });
+        this.$watch('endDate', () => {
+          if (this.scheduleId) this.loadRwsWithStatus();
+        });
       },
 
       async loadKelurahans() {
@@ -297,7 +303,8 @@
         }
       },
 
-      async loadRwsWithStatus() {
+      async loadRws() {
+        this.loadingRws = true;
         this.rws = [];
         this.entireKelurahanAssigned = false;
         this.entireKelurahanAssignedTo = '';
@@ -308,7 +315,38 @@
           this.rwId = '';
         }
 
+        if (!this.areaId) {
+          this.loadingRws = false;
+          return;
+        }
+
+        try {
+          const response = await fetch(`{{ route('admin.collector-assignments.rws') }}?kelurahan_id=${this.areaId}`);
+          const data = await response.json();
+          
+          // Format data to match expected structure
+          this.rws = data.map(rw => ({
+            id: rw.id,
+            name: rw.name,
+            assigned: false,
+            assigned_to: null
+          }));
+          
+          console.log(`✅ Loaded ${this.rws.length} RWs for kelurahan ${this.areaId}`);
+        } catch (error) {
+          console.error('❌ Error loading RWs:', error);
+          this.rws = [];
+        } finally {
+          this.loadingRws = false;
+        }
+      },
+
+      async loadRwsWithStatus() {
         if (!this.areaId || !this.scheduleId) return;
+
+        this.loadingRws = true;
+        this.entireKelurahanAssigned = false;
+        this.entireKelurahanAssignedTo = '';
 
         try {
           let url = `{{ route('admin.collector-assignments.rws-with-status') }}?kelurahan_id=${this.areaId}&schedule_id=${this.scheduleId}&start_date=${this.startDate}`;
@@ -328,7 +366,8 @@
           console.log(`✅ Loaded ${this.rws.length} RWs with status for kelurahan ${this.areaId}`);
         } catch (error) {
           console.error('❌ Error loading RWs with status:', error);
-          this.rws = [];
+        } finally {
+          this.loadingRws = false;
         }
       },
 
@@ -338,8 +377,6 @@
         const shouldResetSchedule = !('{{ old('schedule_id') }}');
         if (shouldResetSchedule) {
           this.scheduleId = '';
-          this.rws = [];
-          this.rwId = '';
           this.entireKelurahanAssigned = false;
           this.entireKelurahanAssignedTo = '';
         }

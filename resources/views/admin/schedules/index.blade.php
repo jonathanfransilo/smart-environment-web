@@ -67,6 +67,7 @@
           ['label' => 'Area','class'=>'min-w-[200px]'],
           ['label' => 'Hari','class'=>'min-w-[120px]'],
           ['label' => 'Waktu Pengambilan','class'=>'min-w-[150px]'],
+          ['label' => 'Penugasan Aktif','class'=>'min-w-[130px] text-center'],
           ['label' => 'Dibuat','class'=>'min-w-[140px]'],
           ['label' => 'Actions','class'=>'w-[140px] text-right']
       ]" empty="Belum ada jadwal.">
@@ -86,13 +87,29 @@
             <x-table.cell muted>
               <span class="text-base font-semibold text-gray-800 dark:text-gray-200">{{ \Carbon\Carbon::parse($schedule->pickup_time)->format('H:i') }}</span>
             </x-table.cell>
+            <x-table.cell class="text-center">
+              @if($schedule->active_assignments_count > 0)
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300" title="Ada collector yang ditugaskan">
+                  <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+                  {{ $schedule->active_assignments_count }}
+                </span>
+              @else
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400" title="Belum ada collector ditugaskan">
+                  0
+                </span>
+              @endif
+            </x-table.cell>
             <x-table.cell muted>
               {{ optional($schedule->created_at)->translatedFormat('d M Y H:i') ?? '—' }}
             </x-table.cell>
             <x-table.cell class="text-right" muted>
               <div class="flex justify-end gap-2">
                 <x-button as="a" href="{{ route('admin.schedules.edit', $schedule) }}" variant="secondary" size="sm">Edit</x-button>
-                <form action="{{ route('admin.schedules.destroy', $schedule) }}" method="POST" class="delete-form" data-area-name="{{ $schedule->area->name ?? 'jadwal ini' }}" data-day="{{ $dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week }}">
+                <form action="{{ route('admin.schedules.destroy', $schedule) }}" method="POST" class="delete-form" 
+                      data-area-name="{{ $schedule->area->name ?? 'jadwal ini' }}" 
+                      data-day="{{ $dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week }}"
+                      data-has-assignments="{{ $schedule->active_assignments_count > 0 ? 'true' : 'false' }}"
+                      data-assignment-count="{{ $schedule->active_assignments_count }}">
                   @csrf
                   @method('DELETE')
                   <x-button type="submit" variant="danger" size="sm">Hapus</x-button>
@@ -167,6 +184,19 @@
     });
   @endif
 
+  @if(session('error'))
+    Swal.fire({
+      icon: 'error',
+      title: 'Gagal!',
+      text: '{{ session('error') }}',
+      customClass: {
+        popup: 'dark:bg-gray-800 dark:text-white',
+        title: 'dark:text-white',
+        htmlContainer: 'dark:text-gray-300'
+      }
+    });
+  @endif
+
   // SweetAlert2 confirmation for delete
   document.addEventListener('DOMContentLoaded', function() {
     const deleteForms = document.querySelectorAll('.delete-form');
@@ -177,6 +207,26 @@
         
         const areaName = this.dataset.areaName;
         const day = this.dataset.day;
+        const hasAssignments = this.dataset.hasAssignments === 'true';
+        const assignmentCount = parseInt(this.dataset.assignmentCount) || 0;
+
+        // If schedule has active assignments, show warning and prevent deletion
+        if (hasAssignments) {
+          Swal.fire({
+            title: 'Tidak Dapat Menghapus',
+            html: `Jadwal untuk <strong>${areaName}</strong> (${day}) tidak dapat dihapus karena masih memiliki <strong>${assignmentCount}</strong> penugasan collector aktif.<br><br>Silakan akhiri penugasan terlebih dahulu melalui menu <strong>Penugasan Collector</strong>.`,
+            icon: 'error',
+            confirmButtonColor: '#3b82f6',
+            confirmButtonText: 'Mengerti',
+            customClass: {
+              popup: 'dark:bg-gray-800 dark:text-white',
+              title: 'dark:text-white',
+              htmlContainer: 'dark:text-gray-300',
+              confirmButton: 'font-semibold'
+            }
+          });
+          return;
+        }
         
         Swal.fire({
           title: 'Hapus jadwal ini?',
