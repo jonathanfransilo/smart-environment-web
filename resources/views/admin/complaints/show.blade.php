@@ -13,6 +13,7 @@
     $statusBadges = [
         'open' => 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
         'in_progress' => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300',
+        'pending_confirmation' => 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
         'resolved' => 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
         'rejected' => 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
     ];
@@ -20,6 +21,7 @@
     $statusLabels = [
         'open' => 'Menunggu',
         'in_progress' => 'Dalam Proses',
+        'pending_confirmation' => 'Menunggu Konfirmasi Warga',
         'resolved' => 'Selesai',
         'rejected' => 'Ditolak',
     ];
@@ -123,6 +125,7 @@
                       $borderColors = [
                         'blue' => 'border-blue-500',
                         'yellow' => 'border-yellow-500',
+                        'purple' => 'border-purple-500',
                         'green' => 'border-green-500',
                         'red' => 'border-red-500',
                         'gray' => 'border-gray-500',
@@ -130,6 +133,7 @@
                       $iconColors = [
                         'blue' => 'text-blue-500',
                         'yellow' => 'text-yellow-500',
+                        'purple' => 'text-purple-500',
                         'green' => 'text-green-500',
                         'red' => 'text-red-500',
                         'gray' => 'text-gray-500',
@@ -153,6 +157,10 @@
                           <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                          </svg>
+                        @elseif($history->status === 'pending_confirmation')
+                          <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                           </svg>
                         @elseif($history->status === 'resolved')
                           <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -293,63 +301,150 @@
   <!-- Right Column - Sidebar (1/3) -->
   <div class="lg:col-span-1 space-y-6">
     <!-- Update Status Card -->
+    @php
+      // Untuk kategori sampah_tidak_diangkut, konfirmasi penyelesaian harus dari warga
+      $isUserConfirmationType = $complaint->type === 'sampah_tidak_diangkut';
+    @endphp
     @if(!in_array($complaint->status, ['resolved', 'rejected']))
     <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
       <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Ubah Status</h3>
-      <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" class="space-y-3">
-        @csrf
-        <div class="space-y-2">
-          @php
-            // Jika status sudah in_progress (sudah assign collector), hanya bisa selesaikan
-            $statusOptions = $complaint->status === 'in_progress' 
-              ? [
-                  ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
-                  ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
-                ]
-              : [
-                  ['value' => 'open', 'label' => 'Menunggu', 'color' => 'blue'],
-                  ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
-                  ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
-                ];
-          @endphp
-          @foreach($statusOptions as $option)
-            <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors {{ $complaint->status === $option['value'] ? 'border-'.$option['color'].'-500 bg-'.$option['color'].'-50 dark:bg-'.$option['color'].'-900/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
-              <input type="radio" name="status" value="{{ $option['value'] }}" {{ $complaint->status === $option['value'] ? 'checked' : '' }} class="w-4 h-4 text-{{ $option['color'] }}-600">
-              <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $option['label'] }}</span>
-              @if($complaint->status === $option['value'])
-                <svg class="w-4 h-4 ml-auto text-{{ $option['color'] }}-600" fill="currentColor" viewBox="0 0 20 20">
-                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                </svg>
-              @endif
-            </label>
-          @endforeach
+      
+      @if($complaint->status === 'pending_confirmation')
+        {{-- Status pending_confirmation: menunggu konfirmasi warga --}}
+        <div class="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-4 border border-purple-200 dark:border-purple-700">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <h4 class="font-semibold text-purple-900 dark:text-purple-200">Menunggu Konfirmasi Warga</h4>
+              <p class="text-sm text-purple-700 dark:text-purple-300 mt-1">
+                Petugas sudah menyelesaikan tugas dan mengupload bukti. Menunggu konfirmasi dari warga melalui aplikasi mobile.
+              </p>
+            </div>
+          </div>
         </div>
-        <x-button type="submit" variant="primary" class="w-full">Simpan Status</x-button>
-      </form>
+      @elseif($isUserConfirmationType && $complaint->status === 'in_progress')
+        {{-- Untuk sampah_tidak_diangkut yang sudah in_progress, info konfirmasi dari warga --}}
+        <div class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-700">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <h4 class="font-semibold text-blue-900 dark:text-blue-200">Menunggu Penyelesaian Petugas</h4>
+              <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                Untuk kategori "Sampah Tidak Diangkut", setelah petugas mengirim bukti, warga akan mengkonfirmasi penyelesaian melalui aplikasi mobile.
+              </p>
+            </div>
+          </div>
+        </div>
+      @else
+        <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" class="space-y-3">
+          @csrf
+          <div class="space-y-2">
+            @php
+              // Jika status sudah in_progress (sudah assign collector), hanya bisa selesaikan
+              // Untuk kategori sampah_tidak_diangkut, opsi resolved tidak ditampilkan karena harus dari warga
+              if ($complaint->status === 'in_progress') {
+                $statusOptions = $isUserConfirmationType 
+                  ? [
+                      ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+                    ]
+                  : [
+                      ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+                      ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
+                    ];
+              } else {
+                $statusOptions = $isUserConfirmationType 
+                  ? [
+                      ['value' => 'open', 'label' => 'Menunggu', 'color' => 'blue'],
+                      ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+                    ]
+                  : [
+                      ['value' => 'open', 'label' => 'Menunggu', 'color' => 'blue'],
+                      ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+                      ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
+                    ];
+              }
+            @endphp
+            @foreach($statusOptions as $option)
+              <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors {{ $complaint->status === $option['value'] ? 'border-'.$option['color'].'-500 bg-'.$option['color'].'-50 dark:bg-'.$option['color'].'-900/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                <input type="radio" name="status" value="{{ $option['value'] }}" {{ $complaint->status === $option['value'] ? 'checked' : '' }} class="w-4 h-4 text-{{ $option['color'] }}-600">
+                <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $option['label'] }}</span>
+                @if($complaint->status === $option['value'])
+                  <svg class="w-4 h-4 ml-auto text-{{ $option['color'] }}-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                  </svg>
+                @endif
+              </label>
+            @endforeach
+          </div>
+          <x-button type="submit" variant="primary" class="w-full">Simpan Status</x-button>
+        </form>
+        
+        @if($isUserConfirmationType)
+          <p class="text-xs text-amber-600 dark:text-amber-400 mt-3 flex items-start gap-1">
+            <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+            <span>Untuk kategori ini, status "Selesai" hanya dapat dikonfirmasi oleh warga melalui aplikasi mobile.</span>
+          </p>
+        @endif
+      @endif
     </div>
     @endif
 
     <!-- Assign Collector Card -->
-    @if(!in_array($complaint->status, ['resolved', 'rejected']))
+    @php
+      // Hanya tampilkan form penugasan untuk kategori sampah_menumpuk dan sampah_tidak_diangkut
+      $showAssignForm = in_array($complaint->type, ['sampah_menumpuk', 'sampah_tidak_diangkut']);
+      // Disable tombol jika sudah ada collector yang ditugaskan
+      $collectorAssigned = !is_null($complaint->assignee_id);
+    @endphp
+    @if(!in_array($complaint->status, ['resolved', 'rejected', 'pending_confirmation']) && $showAssignForm)
     <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
       <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Tugaskan Petugas</h3>
-      <form action="{{ route('admin.complaints.assign-collector', $complaint) }}" method="POST" class="space-y-3">
-        @csrf
-        <div class="space-y-1">
-          <label for="assignee_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Pilih Collector</label>
-          <select name="assignee_id" id="assignee_id" class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-            <option value="">-- Pilih Collector --</option>
-            @foreach($collectors as $collector)
-              <option value="{{ $collector->id }}" {{ $complaint->assignee_id == $collector->id ? 'selected' : '' }}>
-                {{ $collector->name }}
-              </option>
-            @endforeach
-          </select>
+      @if($collectorAssigned)
+        {{-- Jika collector sudah ditugaskan, tampilkan info dan disable form --}}
+        <div class="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 border border-green-200 dark:border-green-700 mb-3">
+          <div class="flex items-center gap-2 text-green-700 dark:text-green-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span class="text-sm font-medium">Petugas sudah ditugaskan</span>
+          </div>
+          <p class="text-sm text-green-600 dark:text-green-400 mt-1">{{ $complaint->assignee->name }}</p>
         </div>
-        <x-button type="submit" variant="secondary" class="w-full">
-          {{ $complaint->assignee_id ? 'Ubah Petugas' : 'Tugaskan' }}
-        </x-button>
-      </form>
+        <p class="text-xs text-gray-500 dark:text-gray-400 italic">
+          <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          Petugas tidak dapat diubah setelah ditugaskan.
+        </p>
+      @else
+        <form action="{{ route('admin.complaints.assign-collector', $complaint) }}" method="POST" class="space-y-3">
+          @csrf
+          <div class="space-y-1">
+            <label for="assignee_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Pilih Collector</label>
+            <select name="assignee_id" id="assignee_id" class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+              <option value="">-- Pilih Collector --</option>
+              @foreach($collectors as $collector)
+                <option value="{{ $collector->id }}">
+                  {{ $collector->name }}
+                </option>
+              @endforeach
+            </select>
+          </div>
+          <x-button type="submit" variant="secondary" class="w-full">
+            Tugaskan
+          </x-button>
+        </form>
+      @endif
     </div>
     @endif
 

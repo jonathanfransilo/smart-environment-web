@@ -169,6 +169,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('/complaints/{id}', [ResidentComplaintController::class, 'show']);
                 Route::put('/complaints/{id}', [ResidentComplaintController::class, 'update']);
                 Route::post('/complaints/{id}/cancel', [ResidentComplaintController::class, 'cancel']);
+                Route::post('/complaints/{id}/confirm-resolution', [ResidentComplaintController::class, 'confirmResolution']);
 
                 // Profile
                 Route::get('/profile', [ResidentProfileController::class, 'show']);

@@ -363,6 +363,72 @@ class ComplaintController extends Controller
     }
 
     /**
+     * Confirm resolution of complaint by resident
+     * This is used when collector has completed the task and awaiting resident confirmation
+     * Only applicable for complaints with type 'sampah_tidak_diangkut'
+     */
+    public function confirmResolution(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        $complaint = Complaint::where('user_id', $user->id)->find($id);
+
+        if (!$complaint) {
+            return $this->error('Complaint not found.', 404);
+        }
+
+        // Only allow confirmation if status is 'pending_confirmation'
+        if ($complaint->status !== 'pending_confirmation') {
+            return $this->error('Pengaduan ini tidak dalam status menunggu konfirmasi.', 400);
+        }
+
+        // Validate the confirmation action
+        $validator = Validator::make($request->all(), [
+            'confirmed' => 'required|boolean',
+            'rejection_note' => 'nullable|string|max:500', // Optional note if resident rejects
+        ]);
+
+        if ($validator->fails()) {
+            return $this->error('Validation failed', 422, $validator->errors()->toArray());
+        }
+
+        $confirmed = $request->boolean('confirmed');
+
+        if ($confirmed) {
+            // Resident confirms the resolution
+            $complaint->update(['status' => 'resolved']);
+            $complaint->addHistory(
+                'resolved', 
+                'Penyelesaian dikonfirmasi oleh warga ' . $user->name, 
+                null, 
+                $user->id
+            );
+
+            return $this->ok([
+                'id' => $complaint->id,
+                'status' => $complaint->status,
+                'updated_at' => $complaint->updated_at?->toIso8601String(),
+            ], 'Terima kasih! Pengaduan telah dikonfirmasi selesai.');
+        } else {
+            // Resident rejects the resolution - return to in_progress
+            $rejectionNote = $request->input('rejection_note', 'Warga tidak menerima penyelesaian');
+            $complaint->update(['status' => 'in_progress']);
+            $complaint->addHistory(
+                'in_progress', 
+                'Warga ' . $user->name . ' tidak menerima penyelesaian: ' . $rejectionNote, 
+                $rejectionNote, 
+                $user->id
+            );
+
+            return $this->ok([
+                'id' => $complaint->id,
+                'status' => $complaint->status,
+                'updated_at' => $complaint->updated_at?->toIso8601String(),
+            ], 'Pengaduan dikembalikan ke status dalam proses.');
+        }
+    }
+
+    /**
      * Get complaint statistics
      */
     public function statistics(Request $request)

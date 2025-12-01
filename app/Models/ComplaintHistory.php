@@ -23,6 +23,7 @@ class ComplaintHistory extends Model
     public const STATUS_LABELS = [
         'open' => 'Status Menunggu',
         'in_progress' => 'Status Dalam Proses',
+        'pending_confirmation' => 'Menunggu Konfirmasi Warga',
         'resolved' => 'Status Selesai',
         'rejected' => 'Status Ditolak',
     ];
@@ -33,6 +34,7 @@ class ComplaintHistory extends Model
     public const STATUS_DESCRIPTIONS = [
         'open' => 'Pengaduan dibuat oleh warga',
         'in_progress' => 'Pengaduan sedang ditangani oleh tim',
+        'pending_confirmation' => 'Petugas sudah menyelesaikan, menunggu konfirmasi warga',
         'resolved' => 'Pengaduan telah diselesaikan',
         'rejected' => 'Pengaduan telah ditolak',
     ];
@@ -88,6 +90,7 @@ class ComplaintHistory extends Model
         return match($this->status) {
             'open' => 'clock',
             'in_progress' => 'cog',
+            'pending_confirmation' => 'question-mark-circle',
             'resolved' => 'check-circle',
             'rejected' => 'x-circle',
             default => 'info-circle',
@@ -102,6 +105,7 @@ class ComplaintHistory extends Model
         return match($this->status) {
             'open' => 'blue',
             'in_progress' => 'yellow',
+            'pending_confirmation' => 'purple',
             'resolved' => 'green',
             'rejected' => 'red',
             default => 'gray',

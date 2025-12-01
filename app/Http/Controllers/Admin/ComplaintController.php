@@ -228,18 +228,23 @@ class ComplaintController extends Controller
     public function updateStatus(Request $request, Complaint $complaint)
     {
         $validated = $request->validate([
-            'status' => ['required', Rule::in(['open', 'in_progress', 'resolved', 'rejected'])],
+            'status' => ['required', Rule::in(['open', 'in_progress', 'pending_confirmation', 'resolved', 'rejected'])],
             'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
         ]);
 
         // Validasi: Tidak bisa menolak jika sudah in_progress (sudah assign collector)
-        if ($validated['status'] === 'rejected' && $complaint->status === 'in_progress') {
+        if ($validated['status'] === 'rejected' && in_array($complaint->status, ['in_progress', 'pending_confirmation'])) {
             return back()->with('error', 'Tidak dapat menolak pengaduan yang sudah ditugaskan ke collector.');
         }
 
-        // Validasi: Jika status sudah in_progress, hanya bisa ke resolved
-        if ($complaint->status === 'in_progress' && !in_array($validated['status'], ['in_progress', 'resolved'])) {
+        // Validasi: Jika status sudah in_progress, hanya bisa ke resolved atau pending_confirmation
+        if ($complaint->status === 'in_progress' && !in_array($validated['status'], ['in_progress', 'pending_confirmation', 'resolved'])) {
             return back()->with('error', 'Pengaduan yang sudah dalam proses hanya bisa diselesaikan.');
+        }
+
+        // Validasi: Jika status pending_confirmation, hanya bisa ke resolved (dari konfirmasi warga) atau kembali ke in_progress
+        if ($complaint->status === 'pending_confirmation' && !in_array($validated['status'], ['pending_confirmation', 'in_progress', 'resolved'])) {
+            return back()->with('error', 'Pengaduan yang menunggu konfirmasi hanya dapat diselesaikan oleh warga.');
         }
 
         $oldStatus = $complaint->status;
@@ -269,6 +274,7 @@ class ComplaintController extends Controller
         return [
             ['value' => 'open', 'label' => 'Menunggu'],
             ['value' => 'in_progress', 'label' => 'Dalam Proses'],
+            ['value' => 'pending_confirmation', 'label' => 'Menunggu Konfirmasi'],
             ['value' => 'resolved', 'label' => 'Selesai'],
             ['value' => 'rejected', 'label' => 'Ditolak'],
         ];

@@ -159,10 +159,18 @@ class ComplaintController extends Controller
         ]);
 
         $oldStatus = $complaint->status;
-        $data = ['status' => $validated['status']];
+        
+        // Untuk kategori sampah_tidak_diangkut, jika collector menyelesaikan,
+        // status menjadi pending_confirmation (menunggu konfirmasi warga)
+        $finalStatus = $validated['status'];
+        if ($validated['status'] === 'resolved' && $complaint->type === 'sampah_tidak_diangkut') {
+            $finalStatus = 'pending_confirmation';
+        }
+        
+        $data = ['status' => $finalStatus];
 
-        // If status is resolved and photo is uploaded, save the photo
-        if ($validated['status'] === 'resolved' && $request->hasFile('resolution_photo')) {
+        // If status is resolved/pending_confirmation and photo is uploaded, save the photo
+        if (in_array($validated['status'], ['resolved']) && $request->hasFile('resolution_photo')) {
             $path = $request->file('resolution_photo')->store('complaints/resolutions', 'public');
             $data['resolution_photo'] = $path;
         }
@@ -170,12 +178,16 @@ class ComplaintController extends Controller
         $complaint->update($data);
 
         // Catat history jika status berubah
-        if ($oldStatus !== $validated['status']) {
-            $description = $validated['status'] === 'resolved' 
-                ? 'Pengaduan diselesaikan oleh petugas ' . $user->name
-                : 'Status diubah oleh petugas ' . $user->name;
+        if ($oldStatus !== $finalStatus) {
+            if ($finalStatus === 'pending_confirmation') {
+                $description = 'Petugas ' . $user->name . ' telah menyelesaikan tugas, menunggu konfirmasi warga';
+            } elseif ($finalStatus === 'resolved') {
+                $description = 'Pengaduan diselesaikan oleh petugas ' . $user->name;
+            } else {
+                $description = 'Status diubah oleh petugas ' . $user->name;
+            }
             
-            $complaint->addHistory($validated['status'], $description, null, $user->id);
+            $complaint->addHistory($finalStatus, $description, null, $user->id);
         }
 
         return $this->ok([
@@ -183,7 +195,9 @@ class ComplaintController extends Controller
             'status' => $complaint->status,
             'resolution_photo' => $complaint->resolution_photo ? Storage::url($complaint->resolution_photo) : null,
             'updated_at' => $complaint->updated_at?->toIso8601String(),
-        ], 'Status updated successfully.');
+        ], $finalStatus === 'pending_confirmation' 
+            ? 'Bukti penyelesaian terkirim. Menunggu konfirmasi warga.' 
+            : 'Status updated successfully.');
     }
 
     /**
