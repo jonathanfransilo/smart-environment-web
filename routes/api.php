@@ -151,6 +151,7 @@ Route::prefix('v1')->group(function () {
 
                 // Off-schedule pickups
                 Route::get('/off-schedule-pickups/pricing-info', [ResidentOffSchedulePickupController::class, 'getPricingInfo']);
+                Route::post('/off-schedule-pickups/preview-skip', [ResidentOffSchedulePickupController::class, 'previewSkipScheduled']);
                 Route::get('/off-schedule-pickups', [ResidentOffSchedulePickupController::class, 'index']);
                 Route::post('/off-schedule-pickups', [ResidentOffSchedulePickupController::class, 'store']);
                 Route::get('/off-schedule-pickups/{id}', [ResidentOffSchedulePickupController::class, 'show']);

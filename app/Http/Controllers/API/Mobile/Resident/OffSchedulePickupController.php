@@ -4,8 +4,10 @@ namespace App\Http\Controllers\API\Mobile\Resident;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
+use App\Models\ServiceAccount;
 use App\Models\WasteDelivery;
 use App\Services\OffSchedulePickupService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +33,61 @@ class OffSchedulePickupController extends Controller
                 'off_schedule_surcharge' => $surcharge,
                 'surcharge_label' => 'Biaya tambahan pickup di luar jadwal',
                 'note' => 'Biaya ini akan ditambahkan ke total tagihan Anda untuk setiap request pickup di luar jadwal.',
+            ],
+        ]);
+    }
+
+    /**
+     * Preview scheduled pickups that will be skipped if skip_next_scheduled is enabled
+     * Allows resident to see what pickups will be cancelled before creating request
+     */
+    public function previewSkipScheduled(Request $request)
+    {
+        $resident = $request->user();
+
+        $data = $request->validate([
+            'service_account_id' => 'required|exists:service_accounts,id',
+            'requested_pickup_date' => 'required|date|after_or_equal:today',
+        ]);
+
+        // Verify service account belongs to resident
+        $serviceAccount = ServiceAccount::query()
+            ->where('id', $data['service_account_id'])
+            ->where('user_id', $resident->id)
+            ->first();
+
+        if (!$serviceAccount) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Service account tidak ditemukan atau bukan milik Anda.',
+            ], 404);
+        }
+
+        $requestedDate = Carbon::parse($data['requested_pickup_date'])->startOfDay();
+        
+        $scheduledPickups = $this->service->getNextScheduledPickupsInWeek(
+            $serviceAccount->id,
+            $requestedDate
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'requested_pickup_date' => $requestedDate->toDateString(),
+                'week_end_date' => $requestedDate->copy()->endOfWeek(Carbon::SUNDAY)->toDateString(),
+                'scheduled_pickups_to_skip' => $scheduledPickups->map(fn ($pickup) => [
+                    'id' => $pickup->id,
+                    'pickup_date' => $pickup->pickup_date->toDateString(),
+                    'day_name' => $pickup->pickup_date->translatedFormat('l'),
+                    'schedule_time' => $pickup->schedule?->pickup_time 
+                        ? Carbon::parse($pickup->schedule->pickup_time)->format('H:i')
+                        : null,
+                    'status' => $pickup->status,
+                ]),
+                'total_pickups_to_skip' => $scheduledPickups->count(),
+                'note' => $scheduledPickups->count() > 0 
+                    ? 'Jadwal pickup di atas akan di-skip jika Anda memilih opsi skip_next_scheduled.'
+                    : 'Tidak ada jadwal pickup yang akan di-skip dalam minggu ini.',
             ],
         ]);
     }
@@ -73,15 +130,35 @@ class OffSchedulePickupController extends Controller
             'requested_pickup_date' => 'required|date|after_or_equal:today',
             'requested_pickup_time' => 'nullable|date_format:H:i',
             'resident_note' => 'nullable|string',
+            'skip_next_scheduled' => 'nullable|boolean',
         ]);
 
-        $delivery = $this->service->createRequest($resident, $data);
+        $result = $this->service->createRequest($resident, $data);
 
-        return response()->json([
+        // Handle result - bisa delivery saja atau dengan skipped pickups
+        if (is_array($result)) {
+            [$delivery, $skippedPickups] = $result;
+        } else {
+            $delivery = $result;
+            $skippedPickups = [];
+        }
+
+        $response = [
             'success' => true,
             'message' => 'Request pengambilan berhasil dikirim',
             'data' => $this->transform($delivery),
-        ], 201);
+        ];
+
+        if (!empty($skippedPickups)) {
+            $response['skipped_pickups'] = collect($skippedPickups)->map(fn ($pickup) => [
+                'id' => $pickup->id,
+                'pickup_date' => $pickup->pickup_date->toDateString(),
+                'day_name' => $pickup->pickup_date->translatedFormat('l'),
+            ]);
+            $response['message'] = 'Request pengambilan berhasil dikirim. Jadwal pickup berikutnya dalam minggu ini telah di-skip.';
+        }
+
+        return response()->json($response, 201);
     }
 
     public function show(Request $request, int $id)

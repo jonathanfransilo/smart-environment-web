@@ -16,8 +16,10 @@ class OffSchedulePickupService
 {
     /**
      * Create new off-schedule pickup request for resident
+     * 
+     * @return WasteDelivery|array Returns WasteDelivery or [WasteDelivery, array of skipped pickups]
      */
-    public function createRequest(User $resident, array $payload): WasteDelivery
+    public function createRequest(User $resident, array $payload): WasteDelivery|array
     {
         return DB::transaction(function () use ($resident, $payload) {
             $serviceAccount = ServiceAccount::query()
@@ -54,7 +56,20 @@ class OffSchedulePickupService
                 'total_amount' => 0,
             ]);
 
-            return $delivery->fresh();
+            // Handle skip_next_scheduled option
+            $skippedPickups = [];
+            if (!empty($payload['skip_next_scheduled'])) {
+                $skippedPickups = $this->skipNextScheduledPickups($serviceAccount->id, $requestedPickupDate);
+            }
+
+            $freshDelivery = $delivery->fresh();
+
+            // Return delivery with skipped pickups info if any
+            if (!empty($skippedPickups)) {
+                return [$freshDelivery, $skippedPickups];
+            }
+
+            return $freshDelivery;
         });
     }
 
@@ -194,6 +209,66 @@ class OffSchedulePickupService
                 'service_account_id' => 'Masih ada pengajuan pickup di luar jadwal yang belum selesai atau dibayar.',
             ]);
         }
+    }
+
+    /**
+     * Skip next scheduled pickups in the same week after the requested date
+     * 
+     * @param int $serviceAccountId
+     * @param Carbon $requestedDate
+     * @return array Array of skipped WasteDelivery
+     */
+    protected function skipNextScheduledPickups(int $serviceAccountId, Carbon $requestedDate): array
+    {
+        // Get end of week (Sunday) from requested date
+        $endOfWeek = $requestedDate->copy()->endOfWeek(Carbon::SUNDAY);
+
+        // Find scheduled pickups after requested date until end of week
+        $scheduledPickups = WasteDelivery::query()
+            ->where('service_account_id', $serviceAccountId)
+            ->where('pickup_type', 'scheduled')
+            ->whereBetween('pickup_date', [$requestedDate->copy()->addDay(), $endOfWeek])
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereNotIn('confirmation_status', ['skipped', 'no_waste'])
+            ->get();
+
+        $skippedPickups = [];
+
+        foreach ($scheduledPickups as $pickup) {
+            $pickup->update([
+                'status' => 'skipped',
+                'confirmation_status' => 'skipped',
+                'resident_note' => ($pickup->resident_note ? $pickup->resident_note . ' | ' : '') 
+                    . 'Di-skip karena request pickup di luar jadwal pada ' . $requestedDate->format('d/m/Y'),
+            ]);
+
+            $skippedPickups[] = $pickup->fresh();
+        }
+
+        return $skippedPickups;
+    }
+
+    /**
+     * Get next scheduled pickups in the same week for preview
+     * Used to show user what pickups will be skipped
+     * 
+     * @param int $serviceAccountId
+     * @param Carbon $requestedDate
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getNextScheduledPickupsInWeek(int $serviceAccountId, Carbon $requestedDate): \Illuminate\Database\Eloquent\Collection
+    {
+        $endOfWeek = $requestedDate->copy()->endOfWeek(Carbon::SUNDAY);
+
+        return WasteDelivery::query()
+            ->where('service_account_id', $serviceAccountId)
+            ->where('pickup_type', 'scheduled')
+            ->whereBetween('pickup_date', [$requestedDate->copy()->addDay(), $endOfWeek])
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereNotIn('confirmation_status', ['skipped', 'no_waste'])
+            ->with('schedule')
+            ->orderBy('pickup_date')
+            ->get();
     }
 
     protected function resolveExtraFee(?float $override): float
