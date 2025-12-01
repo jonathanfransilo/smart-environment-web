@@ -55,4 +55,25 @@ class Complaint extends Model
     {
         return $this->hasMany(ComplaintPhoto::class)->orderBy('order');
     }
+
+    /**
+     * Get the status histories for the complaint.
+     */
+    public function histories()
+    {
+        return $this->hasMany(ComplaintHistory::class)->orderBy('created_at', 'asc');
+    }
+
+    /**
+     * Add a status history record.
+     */
+    public function addHistory(string $status, ?string $description = null, ?string $note = null, ?int $changedBy = null): ComplaintHistory
+    {
+        return $this->histories()->create([
+            'status' => $status,
+            'description' => $description,
+            'note' => $note,
+            'changed_by' => $changedBy ?? auth()->id(),
+        ]);
+    }
 }

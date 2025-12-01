@@ -81,6 +81,9 @@ class ComplaintController extends Controller
 
         $complaint = Complaint::create($data);
 
+        // Catat history awal
+        $complaint->addHistory($data['status'], 'Pengaduan dibuat oleh admin');
+
         // Handle photo uploads
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $index => $photo) {
@@ -100,7 +103,7 @@ class ComplaintController extends Controller
 
     public function show(Complaint $complaint)
     {
-        $complaint->load(['user', 'serviceAccount', 'assignee', 'photos']);
+        $complaint->load(['user', 'serviceAccount', 'assignee', 'photos', 'histories']);
         
         // Get collectors for assignment
         $collectors = User::role('collector')->orderBy('name')->get();
@@ -201,10 +204,20 @@ class ComplaintController extends Controller
             return back()->with('error', 'User yang dipilih bukan collector.');
         }
 
+        $oldStatus = $complaint->status;
+
         $complaint->update([
             'assignee_id' => $request->assignee_id,
             'status' => 'in_progress', // Auto change status to in_progress when assigned
         ]);
+
+        // Catat history jika status berubah
+        if ($oldStatus !== 'in_progress') {
+            $complaint->addHistory(
+                'in_progress',
+                'Pengaduan ditugaskan ke ' . $collector->name
+            );
+        }
 
         return back()->with('success', 'Kolektor berhasil ditugaskan.');
     }
@@ -219,6 +232,17 @@ class ComplaintController extends Controller
             'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
         ]);
 
+        // Validasi: Tidak bisa menolak jika sudah in_progress (sudah assign collector)
+        if ($validated['status'] === 'rejected' && $complaint->status === 'in_progress') {
+            return back()->with('error', 'Tidak dapat menolak pengaduan yang sudah ditugaskan ke collector.');
+        }
+
+        // Validasi: Jika status sudah in_progress, hanya bisa ke resolved
+        if ($complaint->status === 'in_progress' && !in_array($validated['status'], ['in_progress', 'resolved'])) {
+            return back()->with('error', 'Pengaduan yang sudah dalam proses hanya bisa diselesaikan.');
+        }
+
+        $oldStatus = $complaint->status;
         $data = ['status' => $validated['status']];
 
         // If status is rejected, require rejection reason
@@ -230,6 +254,12 @@ class ComplaintController extends Controller
         }
 
         $complaint->update($data);
+
+        // Catat history jika status berubah
+        if ($oldStatus !== $validated['status']) {
+            $note = $validated['status'] === 'rejected' ? $validated['rejection_reason'] : null;
+            $complaint->addHistory($validated['status'], null, $note);
+        }
 
         return back()->with('success', 'Status pengaduan berhasil diperbarui.');
     }

@@ -4,10 +4,13 @@ namespace App\Http\Controllers\API\Mobile\Resident;
 
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
+use App\Models\ComplaintHistory;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ComplaintController extends Controller
 {
@@ -127,6 +130,19 @@ class ComplaintController extends Controller
         ];
 
         $complaint = Complaint::create($data);
+
+        // Catat history awal - gunakan model langsung untuk memastikan tersimpan
+        try {
+            ComplaintHistory::create([
+                'complaint_id' => $complaint->id,
+                'status' => 'open',
+                'description' => 'Pengaduan dibuat oleh warga',
+                'note' => null,
+                'changed_by' => $user->id,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to create complaint history: ' . $e->getMessage());
+        }
 
         // Handle multiple photo uploads
         if ($request->hasFile('evidence_photos')) {

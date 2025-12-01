@@ -114,27 +114,85 @@
           <!-- Timeline -->
           <div class="md:col-span-2">
             <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide block mb-3">Timeline</label>
-            <div class="flex gap-4">
-              <div class="flex-1 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
-                <div class="flex items-center gap-2 mb-1">
-                  <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path>
-                  </svg>
-                  <span class="text-xs font-semibold text-blue-700 dark:text-blue-300 uppercase">Dibuat</span>
+            <div class="bg-white dark:bg-gray-900/50 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              @if($complaint->histories->count() > 0)
+                <div class="relative">
+                  @foreach($complaint->histories as $index => $history)
+                    @php
+                      $isLast = $loop->last;
+                      $borderColors = [
+                        'blue' => 'border-blue-500',
+                        'yellow' => 'border-yellow-500',
+                        'green' => 'border-green-500',
+                        'red' => 'border-red-500',
+                        'gray' => 'border-gray-500',
+                      ];
+                      $iconColors = [
+                        'blue' => 'text-blue-500',
+                        'yellow' => 'text-yellow-500',
+                        'green' => 'text-green-500',
+                        'red' => 'text-red-500',
+                        'gray' => 'text-gray-500',
+                      ];
+                      $borderColor = $borderColors[$history->status_color] ?? $borderColors['gray'];
+                      $iconColor = $iconColors[$history->status_color] ?? $iconColors['gray'];
+                    @endphp
+                    <div class="flex items-start gap-4 relative">
+                      <!-- Vertical Line (behind icon) -->
+                      @if(!$isLast)
+                        <div class="absolute left-5 top-10 w-0.5 h-full bg-blue-400" style="transform: translateX(-50%);"></div>
+                      @endif
+                      
+                      <!-- Icon -->
+                      <div class="w-10 h-10 rounded-full bg-white dark:bg-gray-800 border-2 {{ $borderColor }} flex items-center justify-center flex-shrink-0 z-10">
+                        @if($history->status === 'open')
+                          <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                          </svg>
+                        @elseif($history->status === 'in_progress')
+                          <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                          </svg>
+                        @elseif($history->status === 'resolved')
+                          <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                          </svg>
+                        @elseif($history->status === 'rejected')
+                          <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                          </svg>
+                        @else
+                          <svg class="w-5 h-5 {{ $iconColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                          </svg>
+                        @endif
+                      </div>
+                      
+                      <!-- Content -->
+                      <div class="flex-1 {{ !$isLast ? 'pb-8' : '' }}">
+                        <h4 class="font-semibold text-gray-900 dark:text-white text-base">{{ $history->status_label }}</h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ $history->status_description }}</p>
+                        <p class="text-sm text-gray-400 dark:text-gray-500 mt-1">{{ $history->created_at->translatedFormat('d M Y H:i') }}</p>
+                      </div>
+                    </div>
+                  @endforeach
                 </div>
-                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $complaint->created_at->translatedFormat('d M Y') }}</p>
-                <p class="text-xs text-gray-500">{{ $complaint->created_at->translatedFormat('H:i') }} WIB</p>
-              </div>
-              <div class="flex-1 px-4 py-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
-                <div class="flex items-center gap-2 mb-1">
-                  <svg class="w-4 h-4 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"></path>
-                  </svg>
-                  <span class="text-xs font-semibold text-yellow-700 dark:text-yellow-300 uppercase">Update</span>
+              @else
+                <!-- Fallback jika belum ada history -->
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 rounded-full bg-white dark:bg-gray-800 border-2 border-blue-500 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </div>
+                  <div class="flex-1">
+                    <h4 class="font-semibold text-gray-900 dark:text-white text-base">Status Menunggu</h4>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Pengaduan dibuat oleh warga</p>
+                    <p class="text-sm text-gray-400 dark:text-gray-500 mt-1">{{ $complaint->created_at->translatedFormat('d M Y H:i') }}</p>
+                  </div>
                 </div>
-                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $complaint->updated_at->translatedFormat('d M Y') }}</p>
-                <p class="text-xs text-gray-500">{{ $complaint->updated_at->translatedFormat('H:i') }} WIB</p>
-              </div>
+              @endif
             </div>
           </div>
         </div>
@@ -241,11 +299,20 @@
       <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" class="space-y-3">
         @csrf
         <div class="space-y-2">
-          @foreach([
-            ['value' => 'open', 'label' => 'Menunggu', 'color' => 'blue'],
-            ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
-            ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
-          ] as $option)
+          @php
+            // Jika status sudah in_progress (sudah assign collector), hanya bisa selesaikan
+            $statusOptions = $complaint->status === 'in_progress' 
+              ? [
+                  ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+                  ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
+                ]
+              : [
+                  ['value' => 'open', 'label' => 'Menunggu', 'color' => 'blue'],
+                  ['value' => 'in_progress', 'label' => 'Dalam Proses', 'color' => 'yellow'],
+                  ['value' => 'resolved', 'label' => 'Selesai', 'color' => 'green'],
+                ];
+          @endphp
+          @foreach($statusOptions as $option)
             <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors {{ $complaint->status === $option['value'] ? 'border-'.$option['color'].'-500 bg-'.$option['color'].'-50 dark:bg-'.$option['color'].'-900/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
               <input type="radio" name="status" value="{{ $option['value'] }}" {{ $complaint->status === $option['value'] ? 'checked' : '' }} class="w-4 h-4 text-{{ $option['color'] }}-600">
               <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $option['label'] }}</span>
@@ -410,8 +477,8 @@
       </div>
       
       <div class="flex gap-3">
-        @if($complaint->status !== 'rejected')
-          <!-- Tombol Tolak Pengaduan -->
+        @if($complaint->status === 'open')
+          <!-- Tombol Tolak Pengaduan - Hanya bisa dilakukan sebelum assign collector -->
           <button @click="showRejectModal = true" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 shadow-theme-xs transition-colors hover:bg-red-50 hover:text-red-800 dark:border-red-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-300">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path>

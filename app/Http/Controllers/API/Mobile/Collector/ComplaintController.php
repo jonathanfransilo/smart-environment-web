@@ -158,6 +158,7 @@ class ComplaintController extends Controller
             'resolution_photo' => ['nullable', 'image', 'max:5120'], // 5MB max
         ]);
 
+        $oldStatus = $complaint->status;
         $data = ['status' => $validated['status']];
 
         // If status is resolved and photo is uploaded, save the photo
@@ -167,6 +168,15 @@ class ComplaintController extends Controller
         }
 
         $complaint->update($data);
+
+        // Catat history jika status berubah
+        if ($oldStatus !== $validated['status']) {
+            $description = $validated['status'] === 'resolved' 
+                ? 'Pengaduan diselesaikan oleh petugas ' . $user->name
+                : 'Status diubah oleh petugas ' . $user->name;
+            
+            $complaint->addHistory($validated['status'], $description, null, $user->id);
+        }
 
         return $this->ok([
             'id' => $complaint->id,
