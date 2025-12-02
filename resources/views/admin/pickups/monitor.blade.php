@@ -593,12 +593,20 @@ function renderTable(pickups) {
         const statusBadge = getStatusBadge(pickup.status);
         const confirmBadge = getConfirmBadge(pickup.confirmation_status);
         const collector = pickup.collector?.name || '-';
-        const userName = pickup.resident?.name || '-';
+        const userName = pickup.resident?.name || pickup.service_account?.name || '-';
         const area = pickup.area?.name || '-';
+        
+        // Badge untuk pickup type
+        const pickupTypeBadge = pickup.pickup_type === 'request' 
+            ? '<span class="ml-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-900/30 dark:text-orange-300">Luar Jadwal</span>'
+            : '';
+        
+        // Untuk off-schedule pickups, tidak perlu tombol approve/reject
+        const isOffSchedule = pickup.pickup_type === 'request';
 
         html += `
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">#${pickup.id}</td>
+                <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">#${pickup.id}${pickupTypeBadge}</td>
                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${userName}</td>
                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${area}</td>
                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${collector}</td>
@@ -608,17 +616,22 @@ function renderTable(pickups) {
                 <td class="px-4 py-3 font-semibold text-gray-900 dark:text-gray-100">Rp ${parseFloat(pickup.total_amount || 0).toLocaleString('id-ID')}</td>
                 <td class="px-4 py-3">
                     <div class="flex items-center gap-2">
-                        <a href="/admin/pickups/${pickup.id}" class="text-primary hover:text-primary/80 dark:text-primary-400 dark:hover:text-primary-300" title="Detail">
-                            <i class="fas fa-eye"></i>
-                        </a>
-                        ${pickup.confirmation_status === 'pending' ? `
-                            <button onclick="approvePickup(${pickup.id})" class="text-green-600 hover:text-green-700 dark:text-green-400" title="Approve">
-                                <i class="fas fa-check-circle"></i>
-                            </button>
-                            <button onclick="rejectPickup(${pickup.id})" class="text-red-600 hover:text-red-700 dark:text-red-400" title="Reject">
-                                <i class="fas fa-times-circle"></i>
-                            </button>
-                        ` : ''}
+                        ${isOffSchedule 
+                            ? `<a href="/admin/off-schedule-pickups/${pickup.id}" class="text-primary hover:text-primary/80 dark:text-primary-400 dark:hover:text-primary-300" title="Detail">
+                                <i class="fas fa-eye"></i>
+                            </a>`
+                            : `<a href="/admin/pickups/${pickup.id}" class="text-primary hover:text-primary/80 dark:text-primary-400 dark:hover:text-primary-300" title="Detail">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            ${pickup.confirmation_status === 'pending' ? `
+                                <button onclick="approvePickup(${pickup.id})" class="text-green-600 hover:text-green-700 dark:text-green-400" title="Approve">
+                                    <i class="fas fa-check-circle"></i>
+                                </button>
+                                <button onclick="rejectPickup(${pickup.id})" class="text-red-600 hover:text-red-700 dark:text-red-400" title="Reject">
+                                    <i class="fas fa-times-circle"></i>
+                                </button>
+                            ` : ''}`
+                        }
                     </div>
                 </td>
             </tr>

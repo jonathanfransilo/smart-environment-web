@@ -92,17 +92,46 @@ class PickupMonitorController extends Controller
                 'serviceAccount.user',
                 'serviceAccount.area',
                 'schedule.collectorAssignments.user',
+                'assignedCollector',
                 'wasteDeliveryItems.waste',
                 'wasteDeliveryItems.pocketSize',
                 'invoice'
-            ]);        // Filter by date
-        if ($request->has('date')) {
-            $date = Carbon::parse($request->date);
-            $query->whereDate('pickup_date', $date);
-        } else {
-            // Default: today
-            $query->whereDate('pickup_date', today());
-        }
+            ]);
+        
+        // Include both scheduled pickups and off-schedule requests that are being processed
+        $query->where(function($q) use ($request) {
+            // Scheduled pickups based on date
+            $q->where(function($sub) use ($request) {
+                $sub->where('pickup_type', 'scheduled');
+                
+                // Filter by date for scheduled pickups
+                if ($request->has('date')) {
+                    $date = Carbon::parse($request->date);
+                    $sub->whereDate('pickup_date', $date);
+                } else {
+                    // Default: today
+                    $sub->whereDate('pickup_date', today());
+                }
+            });
+            
+            // Off-schedule requests that are being processed (status = processing)
+            $q->orWhere(function($sub) use ($request) {
+                $sub->where('pickup_type', 'request')
+                    ->where('request_status', 'processing');
+                    
+                // Optionally filter by requested pickup date
+                if ($request->has('date')) {
+                    $date = Carbon::parse($request->date);
+                    $sub->whereDate('requested_pickup_date', $date);
+                } else {
+                    // Default: today or future
+                    $sub->where(function($dateQuery) {
+                        $dateQuery->whereDate('requested_pickup_date', '>=', today())
+                                  ->orWhereNull('requested_pickup_date');
+                    });
+                }
+            });
+        });
 
         // Filter by date range
         if ($request->has('date_from') && $request->has('date_to')) {
@@ -129,15 +158,20 @@ class PickupMonitorController extends Controller
             });
         }
 
-        // Filter by collector
+        // Filter by collector (support both scheduled and off-schedule)
         if ($request->filled('collector_id') && $request->collector_id !== 'all' && $request->collector_id !== '' && $request->collector_id !== null) {
-            $query->whereHas('schedule.collectorAssignments', function($q) use ($request) {
-                $q->where('user_id', $request->collector_id)
-                  ->where('start_date', '<=', now())
-                  ->where(function($q) {
-                      $q->whereNull('end_date')
-                        ->orWhere('end_date', '>=', now());
-                  });
+            $query->where(function($q) use ($request) {
+                // For scheduled pickups
+                $q->whereHas('schedule.collectorAssignments', function($sub) use ($request) {
+                    $sub->where('user_id', $request->collector_id)
+                        ->where('start_date', '<=', now())
+                        ->where(function($dateQ) {
+                            $dateQ->whereNull('end_date')
+                                  ->orWhere('end_date', '>=', now());
+                        });
+                })
+                // For off-schedule pickups
+                ->orWhere('assigned_collector_id', $request->collector_id);
             });
         }
 
@@ -162,16 +196,29 @@ class PickupMonitorController extends Controller
         $perPage = $request->get('per_page', 15);
         $pickups = $query->paginate($perPage);        // Transform data for frontend
         $pickups->getCollection()->transform(function($pickup) {
+            // Determine the appropriate date to display
+            $displayDate = $pickup->pickup_type === 'request' 
+                ? ($pickup->requested_pickup_date ? $pickup->requested_pickup_date->format('Y-m-d') : null)
+                : ($pickup->pickup_date ? $pickup->pickup_date->format('Y-m-d') : null);
+                
             return [
                 'id' => $pickup->id,
-                'pickup_date' => $pickup->pickup_date ? $pickup->pickup_date->format('Y-m-d') : null,
+                'pickup_type' => $pickup->pickup_type,
+                'request_status' => $pickup->request_status,
+                'pickup_date' => $displayDate,
                 'scheduled_at' => $pickup->scheduled_at ? $pickup->scheduled_at->format('Y-m-d H:i') : null,
+                'requested_pickup_date' => $pickup->requested_pickup_date ? $pickup->requested_pickup_date->format('Y-m-d') : null,
+                'requested_pickup_time' => $pickup->requested_pickup_time,
                 'status' => $pickup->status,
                 'confirmation_status' => $pickup->confirmation_status,
                 'resident' => [
                     'name' => optional(optional($pickup->serviceAccount)->user)->name ?? '-',
                     'account_number' => optional($pickup->serviceAccount)->account_number ?? '-',
                     'address' => optional(optional($pickup->serviceAccount)->user)->address ?? '-',
+                ],
+                'service_account' => [
+                    'name' => optional($pickup->serviceAccount)->name ?? '-',
+                    'address' => optional($pickup->serviceAccount)->address ?? '-',
                 ],
                 'area' => [
                     'id' => optional(optional($pickup->serviceAccount)->area)->id ?? null,
@@ -188,6 +235,7 @@ class PickupMonitorController extends Controller
                     ];
                 }),
                 'total_amount' => $pickup->total_amount ?? 0,
+                'extra_fee' => $pickup->extra_fee ?? 0,
                 'photo_url' => $pickup->photo_url ? Storage::url($pickup->photo_url) : null,
                 'confirmed_at' => $pickup->confirmed_at ? $pickup->confirmed_at->format('Y-m-d H:i') : null,
                 'collected_at' => $pickup->collected_at ? $pickup->collected_at->format('Y-m-d H:i') : null,

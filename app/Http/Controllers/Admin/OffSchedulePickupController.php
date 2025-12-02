@@ -102,6 +102,11 @@ class OffSchedulePickupController extends Controller
     {
         $delivery = $this->findDelivery($id);
 
+        // Validasi: tidak bisa update biaya jika status sudah processing
+        if ($delivery->request_status === 'processing') {
+            return back()->with('error', 'Biaya tidak dapat diubah setelah kolektor ditugaskan.');
+        }
+
         $data = $request->validate([
             'bag_count' => 'required|integer|min:0',
             'extra_fee' => 'nullable|numeric|min:0',

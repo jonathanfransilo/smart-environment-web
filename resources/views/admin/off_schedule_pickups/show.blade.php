@@ -123,6 +123,64 @@
   <div class="col-span-12 lg:col-span-4">
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] space-y-6">
       @if(!in_array($delivery->request_status, ['completed', 'paid', 'rejected']))
+      
+      @if($delivery->request_status === 'processing')
+        {{-- Status sedang Diproses - tampilkan info dan link ke Monitor --}}
+        <div class="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-4 border border-amber-200 dark:border-amber-700">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <h4 class="font-semibold text-amber-900 dark:text-amber-200">Request Sedang Diproses</h4>
+              <p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                Kolektor telah ditugaskan. Pantau progress pengambilan di menu Monitor Pengambilan.
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <x-button as="a" href="{{ route('admin.pickups.monitor') }}" variant="primary" class="w-full">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+          </svg>
+          Lihat di Monitor Pengambilan
+        </x-button>
+        
+        {{-- Info kolektor yang ditugaskan --}}
+        @if($delivery->assignedCollector)
+        <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <h3 class="text-sm font-semibold text-gray-500 uppercase mb-2">Kolektor Ditugaskan</h3>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+              <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="font-semibold text-black dark:text-white">{{ $delivery->assignedCollector->name }}</p>
+              <p class="text-sm text-gray-500">{{ $delivery->assignedCollector->phone ?? '-' }}</p>
+            </div>
+          </div>
+        </div>
+        @endif
+        
+        {{-- Info biaya yang sudah ditetapkan (read-only) --}}
+        <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <h3 class="text-sm font-semibold text-gray-500 uppercase mb-2">Biaya Tambahan</h3>
+          <p class="text-xl font-bold text-black dark:text-white">Rp {{ number_format($delivery->extra_fee, 0, ',', '.') }}</p>
+          <p class="text-xs text-gray-500 mt-1">
+            <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+            </svg>
+            Biaya tidak dapat diubah setelah kolektor ditugaskan
+          </p>
+        </div>
+        
+      @else
+        {{-- Status belum diproses - tampilkan form penugasan --}}
       <div>
         <h3 class="text-lg font-semibold text-black dark:text-white">Tugas Kolektor</h3>
         <form action="{{ route('admin.off-schedule-pickups.assign', $delivery->id) }}" method="POST" class="space-y-3">
@@ -168,6 +226,7 @@
           <x-button type="submit" variant="danger" class="w-full">Tolak Request</x-button>
         </form>
       </div>
+      @endif
       @endif
 
       @if($delivery->invoice)
