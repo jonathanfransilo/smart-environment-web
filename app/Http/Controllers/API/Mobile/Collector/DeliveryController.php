@@ -81,19 +81,32 @@ class DeliveryController extends Controller
             $delivery->note = $request->note;
         }
 
+        // Jika status collected, set confirmation_status ke pending untuk menunggu konfirmasi warga
+        if ($request->status === 'collected') {
+            $delivery->confirmation_status = 'pending';
+            $delivery->collected_at = now();
+        }
+
         $delivery->save();
+
+        $message = 'Delivery status updated successfully.';
+        if ($request->status === 'collected') {
+            $message = 'Sampah berhasil diambil. Menunggu konfirmasi dari warga.';
+        }
 
         return $this->ok([
             'id' => $delivery->id,
             'status' => $delivery->status,
+            'confirmation_status' => $delivery->confirmation_status,
             'scheduled_at' => $delivery->scheduled_at?->toIso8601String(),
+            'collected_at' => $delivery->collected_at?->toIso8601String(),
             'note' => $delivery->note,
             'service_account' => [
                 'id' => $delivery->serviceAccount->id,
                 'name' => $delivery->serviceAccount->name,
                 'address' => $delivery->serviceAccount->address,
             ],
-        ], ['message' => 'Delivery status updated successfully.']);
+        ], ['message' => $message]);
     }
 
     /**

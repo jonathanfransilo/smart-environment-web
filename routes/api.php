@@ -140,6 +140,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('/waste-deliveries/{id}', [ResidentWasteDeliveryController::class, 'show']);
                 Route::get('/waste-deliveries/next/pickup', [ResidentWasteDeliveryController::class, 'nextPickup']);
                 Route::get('/waste-deliveries/statistics', [ResidentWasteDeliveryController::class, 'statistics']);
+                Route::post('/waste-deliveries/{id}/confirm', [ResidentWasteDeliveryController::class, 'confirmPickup']);
 
                 // Schedule-based Pickups (NEW)
                 Route::get('/pickups/upcoming', [ResidentPickupController::class, 'upcoming']);

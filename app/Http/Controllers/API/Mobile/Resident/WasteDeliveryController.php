@@ -250,4 +250,46 @@ class WasteDeliveryController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Confirm pickup by resident
+     * Called when resident confirms that waste has been collected
+     */
+    public function confirmPickup(Request $request, string $id)
+    {
+        $user = $request->user();
+
+        $delivery = WasteDelivery::whereHas('serviceAccount', function($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })
+            ->find($id);
+
+        if (!$delivery) {
+            return $this->error('Delivery not found.', 404);
+        }
+
+        // Hanya bisa konfirmasi jika status = collected dan confirmation_status = pending
+        if ($delivery->status !== 'collected') {
+            return $this->error('Pengambilan belum dilakukan oleh petugas.', 400);
+        }
+
+        if ($delivery->confirmation_status !== 'pending') {
+            return $this->error('Pengambilan sudah dikonfirmasi sebelumnya.', 400);
+        }
+
+        // Update confirmation status dan status delivery
+        $delivery->confirmation_status = 'confirmed';
+        $delivery->confirmed_at = now();
+        $delivery->status = 'completed';
+        $delivery->completed_at = now();
+        $delivery->save();
+
+        return $this->ok([
+            'id' => $delivery->id,
+            'status' => $delivery->status,
+            'confirmation_status' => $delivery->confirmation_status,
+            'confirmed_at' => $delivery->confirmed_at?->toIso8601String(),
+            'completed_at' => $delivery->completed_at?->toIso8601String(),
+        ], 'Terima kasih! Pengambilan sampah telah dikonfirmasi.');
+    }
 }
