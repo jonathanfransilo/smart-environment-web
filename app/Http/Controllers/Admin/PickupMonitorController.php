@@ -349,7 +349,24 @@ class PickupMonitorController extends Controller
     }
 
     /**
-     * Get pickup detail
+     * Show pickup detail page (View)
+     */
+    public function showView($id)
+    {
+        $pickup = WasteDelivery::with([
+            'serviceAccount.user',
+            'serviceAccount.area',
+            'schedule.collectorAssignments.user',
+            'wasteDeliveryItems.waste',
+            'wasteDeliveryItems.pocketSize',
+            'invoice'
+        ])->findOrFail($id);
+
+        return view('admin.pickups.show', compact('pickup'));
+    }
+
+    /**
+     * Get pickup detail (API/JSON)
      *
      * GET /api/v1/admin/pickups/{id}
      */
