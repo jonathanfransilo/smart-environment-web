@@ -231,16 +231,15 @@ class ComplaintController extends Controller
         $noResolutionDescriptionTypes = ['sampah_tidak_diangkut', 'sampah_menumpuk'];
         
         // Validasi: resolution_description wajib jika status resolved dan bukan kategori sampah
-        $resolutionDescriptionRule = 'nullable|string';
-        if ($request->status === 'resolved' && !in_array($complaint->type, $noResolutionDescriptionTypes)) {
-            $resolutionDescriptionRule = 'required|string';
-        }
+        $requiresResolutionDescription = $request->status === 'resolved' && !in_array($complaint->type, $noResolutionDescriptionTypes);
         
-        $validated = $request->validate([
+        $rules = [
             'status' => ['required', Rule::in(['open', 'in_progress', 'pending_confirmation', 'resolved', 'rejected'])],
             'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
-            'resolution_description' => [$resolutionDescriptionRule],
-        ]);
+            'resolution_description' => $requiresResolutionDescription ? ['required', 'string'] : ['nullable', 'string'],
+        ];
+        
+        $validated = $request->validate($rules);
 
         // Validasi: Tidak bisa menolak jika sudah in_progress (sudah assign collector)
         if ($validated['status'] === 'rejected' && in_array($complaint->status, ['in_progress', 'pending_confirmation'])) {
