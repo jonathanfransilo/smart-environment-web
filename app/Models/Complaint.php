@@ -19,6 +19,7 @@ class Complaint extends Model
         'latitude',
         'longitude',
         'resolution_photo',
+        'resolution_description',
         'rejection_reason',
         'status'
     ];

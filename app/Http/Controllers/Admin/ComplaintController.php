@@ -227,9 +227,19 @@ class ComplaintController extends Controller
      */
     public function updateStatus(Request $request, Complaint $complaint)
     {
+        // Kategori yang tidak memerlukan resolution_description (karena di-handle oleh collector/warga)
+        $noResolutionDescriptionTypes = ['sampah_tidak_diangkut', 'sampah_menumpuk'];
+        
+        // Validasi: resolution_description wajib jika status resolved dan bukan kategori sampah
+        $resolutionDescriptionRule = 'nullable|string';
+        if ($request->status === 'resolved' && !in_array($complaint->type, $noResolutionDescriptionTypes)) {
+            $resolutionDescriptionRule = 'required|string';
+        }
+        
         $validated = $request->validate([
             'status' => ['required', Rule::in(['open', 'in_progress', 'pending_confirmation', 'resolved', 'rejected'])],
             'rejection_reason' => ['required_if:status,rejected', 'nullable', 'string'],
+            'resolution_description' => [$resolutionDescriptionRule],
         ]);
 
         // Validasi: Tidak bisa menolak jika sudah in_progress (sudah assign collector)
@@ -258,11 +268,20 @@ class ComplaintController extends Controller
             $data['rejection_reason'] = null;
         }
 
+        // If status is resolved, save resolution description (for non-collector categories)
+        if ($validated['status'] === 'resolved' && !empty($validated['resolution_description'])) {
+            $data['resolution_description'] = $validated['resolution_description'];
+        }
+
         $complaint->update($data);
 
         // Catat history jika status berubah
         if ($oldStatus !== $validated['status']) {
             $note = $validated['status'] === 'rejected' ? $validated['rejection_reason'] : null;
+            // Jika resolved dengan resolution_description, tambahkan ke note
+            if ($validated['status'] === 'resolved' && !empty($validated['resolution_description'])) {
+                $note = $validated['resolution_description'];
+            }
             $complaint->addHistory($validated['status'], null, $note);
         }
 

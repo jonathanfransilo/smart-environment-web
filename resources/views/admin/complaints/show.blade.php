@@ -295,6 +295,15 @@
           </div>
         </div>
       @endif
+
+      @if($complaint->resolution_description)
+        <div class="p-6 border-t border-gray-200 dark:border-gray-700">
+          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Deskripsi Penyelesaian</h2>
+          <div class="bg-green-50 dark:bg-green-900/20 rounded-lg p-6 border border-green-200 dark:border-green-700">
+            <p class="text-green-700 dark:text-green-300 whitespace-pre-wrap">{{ $complaint->resolution_description }}</p>
+          </div>
+        </div>
+      @endif
     </div>
   </div>
 
@@ -304,9 +313,12 @@
     @php
       // Untuk kategori sampah_tidak_diangkut, konfirmasi penyelesaian harus dari warga
       $isUserConfirmationType = $complaint->type === 'sampah_tidak_diangkut';
+      // Kategori yang tidak memerlukan resolution_description (karena di-handle oleh collector)
+      $noResolutionDescriptionTypes = ['sampah_tidak_diangkut', 'sampah_menumpuk'];
+      $requiresResolutionDescription = !in_array($complaint->type, $noResolutionDescriptionTypes);
     @endphp
     @if(!in_array($complaint->status, ['resolved', 'rejected']))
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6" x-data="{ showResolutionModal: false, selectedStatus: '{{ $complaint->status }}' }">
       <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Ubah Status</h3>
       
       @if($complaint->status === 'pending_confirmation')
@@ -344,7 +356,11 @@
           </div>
         </div>
       @else
-        <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" class="space-y-3">
+        <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" class="space-y-3" 
+              @if($requiresResolutionDescription)
+              @submit.prevent="selectedStatus === 'resolved' ? showResolutionModal = true : $el.submit()"
+              @endif
+        >
           @csrf
           <div class="space-y-2">
             @php
@@ -374,7 +390,9 @@
             @endphp
             @foreach($statusOptions as $option)
               <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors {{ $complaint->status === $option['value'] ? 'border-'.$option['color'].'-500 bg-'.$option['color'].'-50 dark:bg-'.$option['color'].'-900/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
-                <input type="radio" name="status" value="{{ $option['value'] }}" {{ $complaint->status === $option['value'] ? 'checked' : '' }} class="w-4 h-4 text-{{ $option['color'] }}-600">
+                <input type="radio" name="status" value="{{ $option['value'] }}" {{ $complaint->status === $option['value'] ? 'checked' : '' }} 
+                       @change="selectedStatus = '{{ $option['value'] }}'"
+                       class="w-4 h-4 text-{{ $option['color'] }}-600">
                 <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $option['label'] }}</span>
                 @if($complaint->status === $option['value'])
                   <svg class="w-4 h-4 ml-auto text-{{ $option['color'] }}-600" fill="currentColor" viewBox="0 0 20 20">
@@ -394,6 +412,86 @@
             </svg>
             <span>Untuk kategori ini, status "Selesai" hanya dapat dikonfirmasi oleh warga melalui aplikasi mobile.</span>
           </p>
+        @endif
+
+        <!-- Modal Deskripsi Penyelesaian untuk kategori non-sampah -->
+        @if($requiresResolutionDescription)
+        <div x-show="showResolutionModal" 
+             x-cloak
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click.self="showResolutionModal = false"
+             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+             style="margin: 0;">
+          <div @click.away="showResolutionModal = false" 
+               x-show="showResolutionModal"
+               x-transition:enter="transition ease-out duration-300"
+               x-transition:enter-start="opacity-0 scale-95"
+               x-transition:enter-end="opacity-100 scale-100"
+               x-transition:leave="transition ease-in duration-200"
+               x-transition:leave-start="opacity-100 scale-100"
+               x-transition:leave-end="opacity-0 scale-95"
+               class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg">
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                  <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Selesaikan Pengaduan #{{ $complaint->id }}</h3>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">Pengaduan akan ditandai sebagai selesai</p>
+                </div>
+              </div>
+            </div>
+            
+            <form action="{{ route('admin.complaints.update-status', $complaint) }}" method="POST" x-data="{ description: '' }">
+              @csrf
+              <input type="hidden" name="status" value="resolved">
+              
+              <div class="p-6">
+                <label for="resolution_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Deskripsi Penyelesaian <span class="text-red-500">*</span>
+                </label>
+                <textarea 
+                  name="resolution_description" 
+                  id="resolution_description"
+                  x-model="description"
+                  rows="4"
+                  required
+                  class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-3 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 dark:focus:border-green-400"
+                  placeholder="Jelaskan bagaimana pengaduan ini diselesaikan..."
+                ></textarea>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                  <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  Deskripsi ini akan ditampilkan kepada pelapor sebagai penjelasan penyelesaian.
+                </p>
+              </div>
+              
+              <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+                <button @click="showResolutionModal = false" type="button" class="px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                  Batal
+                </button>
+                <button type="submit" 
+                        :disabled="!description.trim()"
+                        :class="description.trim() ? 'bg-green-600 hover:bg-green-700 cursor-pointer' : 'bg-green-300 dark:bg-green-800 cursor-not-allowed'"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  Selesaikan Pengaduan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
         @endif
       @endif
     </div>
