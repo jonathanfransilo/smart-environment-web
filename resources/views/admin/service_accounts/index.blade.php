@@ -16,8 +16,6 @@
         </div>
       </div>
 
-      @include('partials.flash')
-
       <!-- Filter Section -->
       <div class="mb-4" x-data="filterForm()">
         <form method="GET" action="{{ route('admin.service-accounts.index') }}" class="flex flex-wrap gap-3">

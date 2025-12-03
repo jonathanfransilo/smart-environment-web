@@ -14,8 +14,6 @@
         <x-button as="a" href="{{ route('admin.articles.index') }}" variant="secondary" size="sm">Kembali</x-button>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.articles.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
         @csrf
         <x-form.input name="title" label="Judul" required>{{ old('title') }}</x-form.input>

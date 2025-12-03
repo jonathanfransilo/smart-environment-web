@@ -19,7 +19,6 @@
 <div class="grid grid-cols-12 gap-4 md:gap-6">
   <div class="col-span-12 lg:col-span-8">
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
-      @include('partials.flash')
       <div class="mb-6 flex items-center justify-between">
         <div>
           <h2 class="text-2xl font-bold text-black dark:text-white">{{ $delivery->serviceAccount->name ?? 'Akun Layanan' }}</h2>

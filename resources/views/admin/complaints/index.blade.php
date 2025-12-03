@@ -31,8 +31,6 @@
         <!-- <x-button as="a" href="{{ route('admin.complaints.create') }}" variant="primary" size="md">Tambah Pengaduan</x-button> -->
       </div>
 
-      @include('partials.flash')
-
       <form method="GET" class="mb-6 flex flex-wrap items-end gap-3">
         <div class="w-full md:w-[260px]">
           <x-form.input name="search" label="Cari Nama User" placeholder="Cari nama warga">{{ request('search') }}</x-form.input>

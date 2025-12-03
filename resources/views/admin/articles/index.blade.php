@@ -21,8 +21,6 @@
         <x-button as="a" href="{{ route('admin.articles.create') }}" variant="primary" size="md">Tambah Artikel</x-button>
       </div>
 
-      @include('partials.flash')
-
       <form method="GET" class="mb-6 flex flex-wrap items-end gap-3">
         <div class="w-full md:w-[260px]">
           <x-form.input name="search" label="Cari Judul">{{ request('search') }}</x-form.input>

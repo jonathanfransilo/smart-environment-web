@@ -11,8 +11,6 @@
         <p class="text-sm text-gray-500 mt-1">Tentukan collector dan area untuk penugasan pengangkutan sampah.</p>
       </div>
 
-      @include('partials.flash')
-
       <form method="POST" action="{{ route('admin.collector-assignments.store') }}" x-data="assignmentForm()">
         @csrf
         

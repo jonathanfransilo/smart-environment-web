@@ -16,8 +16,6 @@
         <p class="text-sm text-gray-500 mt-1">Isi form untuk menambahkan akun layanan baru.</p>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.service-accounts.store') }}" method="POST" class="space-y-6" x-data="serviceAccountForm()">
         @csrf
 

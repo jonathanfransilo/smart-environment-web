@@ -11,8 +11,6 @@
         <p class="text-sm text-gray-500 mt-1">Perbarui jadwal pengambilan sampah.</p>
       </div>
 
-      @include('partials.flash')
-
       {{-- Warning for active collector assignments --}}
       @if(isset($activeAssignments) && $activeAssignments->isNotEmpty())
         <div class="mb-6 rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">

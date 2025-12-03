@@ -9,8 +9,6 @@
                 class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
                 <h2 class="text-2xl font-bold text-black dark:text-white mb-6">Tambah Harga Sampah Baru</h2>
 
-                @include('partials.flash')
-
                 <form action="{{ route('admin.wastes.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <x-form.select name="waste_id" label="Jenis Sampah" :options="$wastes->map(function ($w) {

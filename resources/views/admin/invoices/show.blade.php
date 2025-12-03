@@ -21,8 +21,6 @@
         </div>
       </div>
 
-      @include('partials.flash')
-
       <!-- Invoice Information -->
       <div class="space-y-6">
         <!-- Header Info -->

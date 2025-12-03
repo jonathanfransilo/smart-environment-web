@@ -11,8 +11,6 @@
         <p class="text-sm text-gray-500 mt-1">Buat jadwal pengambilan sampah baru.</p>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.schedules.store') }}" method="POST" class="space-y-6" x-data="scheduleForm()">
         @csrf
 

@@ -17,8 +17,6 @@
         </div>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.complaints.update', $complaint) }}" method="POST" enctype="multipart/form-data" class="space-y-5">
         @csrf
         @method('PUT')

@@ -25,8 +25,6 @@
         <x-button as="a" href="{{ route('admin.collector-assignments.create') }}" variant="primary" size="md">Tugaskan Collector</x-button>
       </div>
 
-      @include('partials.flash')
-
       <form method="GET" class="mb-6 flex flex-wrap items-end gap-3" x-data="filterForm()">
         <div class="w-full md:w-[200px]">
           <x-form.select

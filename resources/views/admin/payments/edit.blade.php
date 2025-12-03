@@ -16,8 +16,6 @@
         <p class="text-sm text-gray-500 mt-1">Update informasi pembayaran.</p>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.payments.update', $payment->id) }}" method="POST" class="space-y-6">
         @csrf
         @method('PUT')

@@ -11,8 +11,6 @@
         <p class="text-sm text-gray-500 mt-1">Ubah informasi penugasan collector ke area.</p>
       </div>
 
-      @include('partials.flash')
-
       <form method="POST" action="{{ route('admin.collector-assignments.update', $collectorAssignment) }}" x-data="assignmentForm()">
         @csrf
         @method('PUT')

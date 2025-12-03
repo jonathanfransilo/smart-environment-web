@@ -28,8 +28,6 @@
         </div>
       </div>
 
-      @include('partials.flash')
-
       @if($notifications->count() > 0)
         <div class="space-y-3">
           @foreach($notifications as $notification)

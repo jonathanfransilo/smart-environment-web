@@ -16,8 +16,6 @@
         <p class="text-sm text-gray-500 mt-1">Perbarui data akun layanan.</p>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.service-accounts.update', $serviceAccount->id) }}" method="POST" class="space-y-6" x-data="serviceAccountForm()">
         @csrf
         @method('PUT')

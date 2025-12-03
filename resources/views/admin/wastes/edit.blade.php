@@ -8,8 +8,6 @@
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
       <h2 class="text-2xl font-bold text-black dark:text-white mb-6">Edit Harga Sampah</h2>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.wastes.update', $waste->id) }}" method="POST" class="space-y-4">
         @csrf
         @method('PUT')

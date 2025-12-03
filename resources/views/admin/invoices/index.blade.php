@@ -16,8 +16,6 @@
         <!-- </div> -->
       </div>
 
-      @include('partials.flash')
-
       <!-- Filter Section -->
       <div class="mb-4">
         <form method="GET" action="{{ route('admin.invoices.index') }}" class="flex flex-wrap gap-3">

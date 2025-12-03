@@ -14,8 +14,6 @@
         <x-button as="a" href="{{ route('admin.complaints.index') }}" variant="secondary" size="sm">Kembali</x-button>
       </div>
 
-      @include('partials.flash')
-
       <form action="{{ route('admin.complaints.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
         @csrf
         
