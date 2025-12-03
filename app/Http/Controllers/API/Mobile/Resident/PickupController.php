@@ -167,11 +167,12 @@ class PickupController extends Controller
     {
         $resident = $request->user();
 
-        $serviceAccount = ServiceAccount::where('user_id', $resident->id)
+        // Ambil semua service account milik user
+        $serviceAccountIds = ServiceAccount::where('user_id', $resident->id)
             ->where('status', 'active')
-            ->first();
+            ->pluck('id');
 
-        if (!$serviceAccount) {
+        if ($serviceAccountIds->isEmpty()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Service account tidak ditemukan',
@@ -184,7 +185,7 @@ class PickupController extends Controller
             'wasteDeliveryItems.pocketSize',
             'invoice'
         ])
-        ->where('service_account_id', $serviceAccount->id)
+        ->whereIn('service_account_id', $serviceAccountIds)
         ->findOrFail($id);
 
         $collector = $delivery->collector;
@@ -247,43 +248,75 @@ class PickupController extends Controller
      */
     public function confirm(Request $request, $id)
     {
-        $resident = $request->user();
+        try {
+            $resident = $request->user();
 
-        $serviceAccount = ServiceAccount::where('user_id', $resident->id)
-            ->where('status', 'active')
-            ->first();
+            // Ambil semua service account milik user
+            $serviceAccountIds = ServiceAccount::where('user_id', $resident->id)
+                ->where('status', 'active')
+                ->pluck('id');
 
-        if (!$serviceAccount) {
+            if ($serviceAccountIds->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Service account tidak ditemukan',
+                ], 404);
+            }
+
+            $validated = $request->validate([
+                'confirmation_status' => 'required|in:confirmed,no_waste',
+                'resident_note' => 'nullable|string|max:500',
+            ]);
+
+            // Cari delivery dari semua service account milik user
+            $delivery = WasteDelivery::whereIn('service_account_id', $serviceAccountIds)
+                ->find($id);
+
+            if (!$delivery) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pickup tidak ditemukan atau bukan milik Anda',
+                ], 404);
+            }
+
+            // Cek apakah sudah dikonfirmasi sebelumnya
+            if ($delivery->confirmation_status !== 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pickup sudah dikonfirmasi sebelumnya',
+                ], 400);
+            }
+
+            $delivery->update([
+                'confirmation_status' => $validated['confirmation_status'],
+                'confirmed_at' => now(),
+                'resident_note' => $validated['resident_note'] ?? null,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pickup berhasil dikonfirmasi',
+                'data' => [
+                    'id' => $delivery->id,
+                    'confirmation_status' => $delivery->confirmation_status,
+                    'confirmed_at' => $delivery->confirmed_at->format('Y-m-d H:i:s'),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Error confirming pickup: ' . $e->getMessage(), [
+                'user_id' => $request->user()->id ?? null,
+                'pickup_id' => $id,
+                'trace' => $e->getTraceAsString(),
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Service account tidak ditemukan',
-            ], 404);
+                'message' => 'Terjadi kesalahan saat mengkonfirmasi pickup',
+                'errors' => [
+                    'message' => $e->getMessage(),
+                ],
+            ], 500);
         }
-
-        $validated = $request->validate([
-            'confirmation_status' => 'required|in:confirmed,no_waste',
-            'resident_note' => 'nullable|string|max:500',
-        ]);
-
-        $delivery = WasteDelivery::where('service_account_id', $serviceAccount->id)
-            ->where('pickup_date', '>=', today())
-            ->findOrFail($id);
-
-        $delivery->update([
-            'confirmation_status' => $validated['confirmation_status'],
-            'confirmed_at' => now(),
-            'resident_note' => $validated['resident_note'] ?? null,
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Pickup berhasil dikonfirmasi',
-            'data' => [
-                'id' => $delivery->id,
-                'confirmation_status' => $delivery->confirmation_status,
-                'confirmed_at' => $delivery->confirmed_at->format('Y-m-d H:i:s'),
-            ],
-        ]);
     }
 
     /**
@@ -295,11 +328,12 @@ class PickupController extends Controller
     {
         $resident = $request->user();
 
-        $serviceAccount = ServiceAccount::where('user_id', $resident->id)
+        // Ambil semua service account milik user
+        $serviceAccountIds = ServiceAccount::where('user_id', $resident->id)
             ->where('status', 'active')
-            ->first();
+            ->pluck('id');
 
-        if (!$serviceAccount) {
+        if ($serviceAccountIds->isEmpty()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Service account tidak ditemukan',
@@ -310,7 +344,7 @@ class PickupController extends Controller
             'resident_note' => 'required|string|max:500',
         ]);
 
-        $delivery = WasteDelivery::where('service_account_id', $serviceAccount->id)
+        $delivery = WasteDelivery::whereIn('service_account_id', $serviceAccountIds)
             ->where('pickup_date', '>=', today())
             ->findOrFail($id);
 
