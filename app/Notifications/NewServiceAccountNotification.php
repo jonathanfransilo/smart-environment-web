@@ -60,7 +60,7 @@ class NewServiceAccountNotification extends Notification
             'service_account_id' => $this->serviceAccount->id,
             'service_account_name' => $this->serviceAccount->name,
             'user_name' => $this->serviceAccount->user?->name,
-            'url' => route('admin.service-accounts.show', $this->serviceAccount->id),
+            'url' => route('admin.service-accounts.edit', $this->serviceAccount->id),
             'icon' => 'user-plus',
             'color' => 'blue',
         ];
