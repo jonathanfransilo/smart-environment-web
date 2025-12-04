@@ -219,6 +219,9 @@ class PickupMonitorController extends Controller
                 'service_account' => [
                     'name' => optional($pickup->serviceAccount)->name ?? '-',
                     'address' => optional($pickup->serviceAccount)->address ?? '-',
+                    'user' => [
+                        'name' => optional(optional($pickup->serviceAccount)->user)->name ?? '-',
+                    ],
                 ],
                 'area' => [
                     'id' => optional(optional($pickup->serviceAccount)->area)->id ?? null,

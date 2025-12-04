@@ -591,7 +591,10 @@ function renderTable(pickups) {
         const statusBadge = getStatusBadge(pickup.status);
         const confirmBadge = getConfirmBadge(pickup.confirmation_status);
         const collector = pickup.collector?.name || '-';
-        const userName = pickup.resident?.name || pickup.service_account?.name || '-';
+        
+        // Service account name and user name
+        const serviceAccountName = pickup.service_account?.name || '-';
+        const userName = pickup.resident?.name || pickup.service_account?.user?.name || '-';
         const area = pickup.area?.name || '-';
         
         // Badge untuk pickup type
@@ -605,7 +608,12 @@ function renderTable(pickups) {
         html += `
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">#${pickup.id}${pickupTypeBadge}</td>
-                <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${userName}</td>
+                <td class="px-4 py-3">
+                    <div class="flex flex-col">
+                        <span class="font-medium text-gray-900 dark:text-gray-100">${serviceAccountName}</span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">${userName}</span>
+                    </div>
+                </td>
                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${area}</td>
                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">${collector}</td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300">${formatDate(pickup.pickup_date)}</td>
