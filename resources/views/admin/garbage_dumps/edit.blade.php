@@ -304,10 +304,13 @@
             this.addMarker(lat, lng);
         }
 
-        this.map.on('click', (e) => {
-            this.latitude = e.latlng.lat.toFixed(8);
-            this.longitude = e.latlng.lng.toFixed(8);
+        this.map.on('click', async (e) => {
+            const lat = e.latlng.lat.toFixed(8);
+            const lng = e.latlng.lng.toFixed(8);
+            this.latitude = lat;
+            this.longitude = lng;
             this.addMarker(e.latlng.lat, e.latlng.lng);
+            await this.getAddressFromCoordinates(lat, lng);
         });
         
         // Fix map size on load
@@ -376,6 +379,18 @@
             }
         } catch (error) {
             console.error('Error geocoding location:', error);
+        }
+      },
+
+      async getAddressFromCoordinates(lat, lng) {
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+            const data = await response.json();
+            if (data && data.display_name) {
+                document.getElementById('address').value = data.display_name;
+            }
+        } catch (error) {
+            console.error('Error reverse geocoding:', error);
         }
       },
 
