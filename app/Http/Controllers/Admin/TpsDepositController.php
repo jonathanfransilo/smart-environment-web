@@ -14,34 +14,29 @@ class TpsDepositController extends Controller
     {
         $query = TpsDeposit::with(['collector', 'garbageDump']);
 
-        if ($request->has('collector_id') && $request->collector_id) {
-            $query->where('collector_id', $request->collector_id);
+        // Search by collector name
+        if ($request->filled('search')) {
+            $query->whereHas('collector', function ($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%');
+            });
         }
 
-        if ($request->has('garbage_dump_id') && $request->garbage_dump_id) {
+        if ($request->filled('garbage_dump_id')) {
             $query->where('garbage_dump_id', $request->garbage_dump_id);
         }
 
-        if ($request->has('start_date') && $request->start_date) {
+        if ($request->filled('start_date')) {
             $query->whereDate('deposited_at', '>=', $request->start_date);
         }
 
-        if ($request->has('end_date') && $request->end_date) {
+        if ($request->filled('end_date')) {
             $query->whereDate('deposited_at', '<=', $request->end_date);
         }
 
         $deposits = $query->latest('deposited_at')->paginate(10);
-
-        // Get collectors (users with role 'collector')
-        // We use try-catch or check if role exists to avoid errors if role doesn't exist yet
-        try {
-            $collectors = User::role('collector')->get();
-        } catch (\Exception $e) {
-            $collectors = collect([]);
-        }
         
         $garbageDumps = GarbageDump::all();
 
-        return view('admin.tps_deposits.index', compact('deposits', 'collectors', 'garbageDumps'));
+        return view('admin.tps_deposits.index', compact('deposits', 'garbageDumps'));
     }
 }

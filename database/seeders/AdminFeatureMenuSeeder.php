@@ -56,9 +56,10 @@ class AdminFeatureMenuSeeder extends Seeder
 
     $operasional = $this->child($root, 'Operasional', '#', 'fas fa-truck', 15);
         $this->child($operasional, 'Monitor Pengambilan', 'admin/pickups/monitor', '', 1);
-        $this->child($operasional, 'Pengangkutan ke TPS/TPA', 'admin/waste-carries', '', 2);
+        $this->child($operasional, 'Pengangkutan ke TPS/TPA', 'admin/tps-deposits', '', 2);
         $this->child($operasional, 'Daftar TPS/TPA', 'admin/garbage-dumps', '', 3);
         $this->child($operasional, 'Permintaan Luar Jadwal', 'admin/off-schedule-pickups', '', 4);
+        $this->child($operasional, 'Riwayat Angkut TPA', 'admin/tpa-transports', '', 5);
 
     $analitik = $this->child($root, 'Analitik', '#', 'fas fa-chart-line', 16);
         $this->child($analitik, 'Analitik Area', 'admin/analytics/areas', '', 1);
@@ -74,14 +75,12 @@ class AdminFeatureMenuSeeder extends Seeder
         $this->child($master, 'Sampah', 'admin/wastes', '', 3);
         $this->child($master, 'Pengaturan', 'admin/settings', 'fas fa-cog', 20);
 
-    $konten = $this->child($root, 'Konten & Logs', '#', 'fas fa-newspaper', 19);
-        $this->child($konten, 'Artikel', 'admin/articles', '', 1);
-        $this->child($konten, 'Audit Logs', 'admin/audit-logs', '', 2);
+    $konten = $this->child($root, 'Artikel', 'admin/articles', 'fas fa-newspaper', 19);
 
         // Attach minimal permissions by domain for visibility
         // Use givePermissionTo instead of syncPermissions to avoid overwriting existing permissions
         foreach ([
-            'schedule','collector_assignment','complaint','waste_delivery','waste_collection','waste_carry','garbage_dump','invoice','payment','area','service_account','waste','pocket_size','waste_pricing','article','audit_log'
+            'schedule','collector_assignment','complaint','waste_delivery','waste_collection','waste_carry','garbage_dump','invoice','payment','area','service_account','waste','pocket_size','waste_pricing','article', 'tpa_transport'
         ] as $entity) {
             foreach (['create','read','update','delete'] as $action) {
                 $perm = Permission::firstOrCreate([

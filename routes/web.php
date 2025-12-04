@@ -98,13 +98,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/pickups/{id}/reject', [\App\Http\Controllers\Admin\PickupMonitorController::class, 'reject'])->name('admin.pickups.reject');
 
     // Off-schedule pickup requests
-    Route::get('/off-schedule-pickups', [OffSchedulePickupController::class, 'index'])->name('admin.off-schedule-pickups.index');
-    Route::get('/off-schedule-pickups/{id}', [OffSchedulePickupController::class, 'show'])->name('admin.off-schedule-pickups.show');
-    Route::post('/off-schedule-pickups/{id}/assign', [OffSchedulePickupController::class, 'assignCollector'])->name('admin.off-schedule-pickups.assign');
-    Route::post('/off-schedule-pickups/{id}/update-cost', [OffSchedulePickupController::class, 'updateCost'])->name('admin.off-schedule-pickups.update-cost');
-    Route::post('/off-schedule-pickups/{id}/reject', [OffSchedulePickupController::class, 'reject'])->name('admin.off-schedule-pickups.reject');
+    Route::resource('off-schedule-pickups', OffSchedulePickupController::class, ['as' => 'admin']);
+    Route::post('off-schedule-pickups/{id}/assign', [OffSchedulePickupController::class, 'assignCollector'])->name('admin.off-schedule-pickups.assign');
+    Route::post('off-schedule-pickups/{id}/status', [OffSchedulePickupController::class, 'updateStatus'])->name('admin.off-schedule-pickups.status');
 
-        // Analytics
+    // TPA Transports (Log Keluar dari TPS)
+    Route::resource('tpa-transports', \App\Http\Controllers\Admin\TpaTransportController::class, ['as' => 'admin'])->except(['show']);        // Analytics
     Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');
 
     // TPS Management

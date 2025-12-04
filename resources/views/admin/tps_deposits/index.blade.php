@@ -16,15 +16,10 @@
       <!-- Filter Section -->
       <div class="mb-4">
         <form method="GET" action="{{ route('admin.tps-deposits.index') }}" class="flex flex-wrap gap-3">
-          <div class="min-w-[200px]">
-            <select name="collector_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-              <option value="">Semua Kolektor</option>
-              @foreach($collectors as $collector)
-                <option value="{{ $collector->id }}" {{ request('collector_id') == $collector->id ? 'selected' : '' }}>
-                  {{ $collector->name }}
-                </option>
-              @endforeach
-            </select>
+          <div class="min-w-[250px]">
+            <input type="text" name="search" value="{{ request('search') }}" 
+                   placeholder="Cari nama kolektor..."
+                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
           </div>
           <div class="min-w-[200px]">
             <select name="garbage_dump_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white">
@@ -36,18 +31,8 @@
               @endforeach
             </select>
           </div>
-          <div class="min-w-[150px]">
-            <input type="date" name="start_date" value="{{ request('start_date') }}"
-                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white"
-                   placeholder="Tanggal Mulai">
-          </div>
-          <div class="min-w-[150px]">
-            <input type="date" name="end_date" value="{{ request('end_date') }}"
-                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white"
-                   placeholder="Tanggal Akhir">
-          </div>
           <x-button type="submit" variant="secondary" size="md">Filter</x-button>
-          @if(request()->hasAny(['collector_id', 'garbage_dump_id', 'start_date', 'end_date']))
+          @if(request()->hasAny(['search', 'garbage_dump_id']))
             <x-button as="a" href="{{ route('admin.tps-deposits.index') }}" variant="secondary" size="md">Reset</x-button>
           @endif
         </form>
