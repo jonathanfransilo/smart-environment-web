@@ -28,82 +28,104 @@ class AdminFeatureMenuSeeder extends Seeder
             'tipe_menu' => 'be',
         ]);
 
-        // Remove old separate "Sirkular Admin" tree if it exists to avoid duplication
-        if ($oldRoot = Menu::where('nama_menu', 'Sirkular Admin')->where('parent_id', '0')->first()) {
-            $ids = collect([$oldRoot->id]);
-            $processed = [];
-            do {
-                $batch = Menu::whereIn('parent_id', $ids->diff($processed))->pluck('id');
-                $processed = $processed ? $processed->merge($ids) : collect($ids);
-                $ids = $ids->merge($batch)->unique();
-            } while ($batch->isNotEmpty());
-            DB::table('role_has_menus')->whereIn('menu_id', $ids)->delete();
-            // If permissions table has menu_id reference, clean it
-            try { Permission::whereIn('menu_id', $ids)->delete(); } catch (\Throwable $e) {}
-            Menu::whereIn('id', $ids)->delete();
-        }
+        // Clean up old menus under root to rebuild fresh structure
+        $this->cleanupOldMenus($root);
 
-    $jadwal = $this->child($root, 'Jadwal Pengangkutan', '#', 'fas fa-calendar', 12);
-        $this->child($jadwal, 'Daftar Jadwal', 'admin/schedules', '', 1);
-        $this->child($jadwal, 'Kalender Jadwal', 'admin/schedules/calendar', '', 2);
+        // 1. Dashboard
+        $dashboard = $this->child($root, 'Dashboard', 'home', 'fas fa-home', 1);
 
-    $tugas = $this->child($root, 'Penugasan Collector', '#', 'fas fa-user-check', 13);
-        $this->child($tugas, 'Penugasan', 'admin/collector-assignments', '', 1);
-        $this->child($tugas, 'Workload Collector', 'admin/collectors/workload', '', 2);
+        // 2. Master Data
+        $master = $this->child($root, 'Master Data', '#', 'fas fa-database', 2);
+            $this->child($master, 'Pengaturan', 'admin/settings', '', 1);
+            $this->child($master, 'Akun Layanan', 'admin/service-accounts', '', 2);
+            $this->child($master, 'Area', 'admin/areas', '', 3);
+            $this->child($master, 'Sampah', 'admin/wastes', '', 4);
 
-    $komplain = $this->child($root, 'Komplain', '#', 'fas fa-exclamation-triangle', 14);
-        $this->child($komplain, 'Komplain', 'admin/complaints', '', 1);
+        // 3. Jadwal Pengangkutan
+        $jadwal = $this->child($root, 'Jadwal Pengangkutan', '#', 'fas fa-calendar', 3);
+            $this->child($jadwal, 'Daftar Jadwal', 'admin/schedules', '', 1);
+            $this->child($jadwal, 'Kalender Jadwal', 'admin/schedules/calendar', '', 2);
 
-    $operasional = $this->child($root, 'Operasional', '#', 'fas fa-truck', 15);
-        $this->child($operasional, 'Monitor Pengambilan', 'admin/pickups/monitor', '', 1);
-        $this->child($operasional, 'Pengangkutan ke TPS/TPA', 'admin/tps-deposits', '', 2);
-        $this->child($operasional, 'Daftar TPS/TPA', 'admin/garbage-dumps', '', 3);
-        $this->child($operasional, 'Permintaan Luar Jadwal', 'admin/off-schedule-pickups', '', 4);
-        $this->child($operasional, 'Riwayat Angkut TPA', 'admin/tpa-transports', '', 5);
+        // 4. Penugasan Collector
+        $tugas = $this->child($root, 'Penugasan Collector', 'admin/collector-assignments', 'fas fa-user-check', 4);
 
-    $analitik = $this->child($root, 'Analitik', '#', 'fas fa-chart-line', 16);
-        $this->child($analitik, 'Analitik Area', 'admin/analytics/areas', '', 1);
+        // 5. Operasional
+        $operasional = $this->child($root, 'Operasional', '#', 'fas fa-truck', 5);
+            $this->child($operasional, 'Monitor Pengambilan', 'admin/pickups/monitor', '', 1);
+            $this->child($operasional, 'Permintaan Luar Jadwal', 'admin/off-schedule-pickups', '', 2);
+            $this->child($operasional, 'Daftar TPS/TPA', 'admin/garbage-dumps', '', 3);
+            $this->child($operasional, 'Pengangkutan ke TPS', 'admin/tps-deposits', '', 4);
+            $this->child($operasional, 'Pengangkutan ke TPA', 'admin/tpa-transports', '', 5);
 
-    $billing = $this->child($root, 'Pembayaran', '#', 'fas fa-file-invoice', 17);
-        $this->child($billing, 'Invoices', 'admin/invoices', '', 1);
-        $this->child($billing, 'Payments', 'admin/payments', '', 2);
+        // 6. Pembayaran
+        $billing = $this->child($root, 'Pembayaran', '#', 'fas fa-file-invoice', 6);
+            $this->child($billing, 'Invoices', 'admin/invoices', '', 1);
+            $this->child($billing, 'Payments', 'admin/payments', '', 2);
 
-    $master = $this->child($root, 'Master Data', '#', 'fas fa-database', 18);
-        $this->child($master, 'Area', 'admin/areas', '', 1);
-        $this->child($master, 'Akun Layanan', 'admin/service-accounts', '', 2);
-        // Consolidated single menu: Sampah
-        $this->child($master, 'Sampah', 'admin/wastes', '', 3);
-        $this->child($master, 'Pengaturan', 'admin/settings', 'fas fa-cog', 20);
+        // 7. Komplain
+        $komplain = $this->child($root, 'Komplain', 'admin/complaints', 'fas fa-exclamation-triangle', 7);
 
-    $konten = $this->child($root, 'Artikel', 'admin/articles', 'fas fa-newspaper', 19);
+        // 8. Artikel
+        $artikel = $this->child($root, 'Artikel', 'admin/articles', 'fas fa-newspaper', 8);
+
+        // 9. Manajemen Pengguna
+        $pengguna = $this->child($root, 'Manajemen Pengguna', '#', 'fas fa-users-cog', 9);
+            $this->child($pengguna, 'Kelola Pengguna', 'manage-user', '', 1);
+            $this->child($pengguna, 'Kelola Role', 'manage-role', '', 2);
+            $this->child($pengguna, 'Kelola Menu', 'manage-menu', '', 3);
 
         // Attach minimal permissions by domain for visibility
-        // Use givePermissionTo instead of syncPermissions to avoid overwriting existing permissions
         foreach ([
-            'schedule','collector_assignment','complaint','waste_delivery','waste_collection','waste_carry','garbage_dump','invoice','payment','area','service_account','waste','pocket_size','waste_pricing','article', 'tpa_transport'
+            'schedule', 'collector_assignment', 'complaint', 'waste_delivery', 'waste_collection', 
+            'waste_carry', 'garbage_dump', 'invoice', 'payment', 'area', 'service_account', 
+            'waste', 'article', 'tpa_transport', 'tps_deposit', 'user', 'role', 'menu', 'setting'
         ] as $entity) {
-            foreach (['create','read','update','delete'] as $action) {
+            foreach (['create', 'read', 'update', 'delete'] as $action) {
                 $perm = Permission::firstOrCreate([
                     'name' => $action . '_' . $entity,
                     'guard_name' => 'web'
                 ]);
                 
-                // Give permission to admin role if not already assigned
                 if (!$adminRole->hasPermissionTo($perm)) {
                     $adminRole->givePermissionTo($perm);
                 }
             }
         }
 
-        // Attach created/updated menus (new sections under Menu Manajemen) to admin role
-        $sections = collect([$jadwal->id, $tugas->id, $komplain->id, $operasional->id, $analitik->id, $billing->id, $master->id, $konten->id]);
+        // Attach all menus to admin role
+        $sections = collect([
+            $dashboard->id, $master->id, $jadwal->id, $tugas->id, 
+            $operasional->id, $billing->id, $komplain->id, $artikel->id, $pengguna->id
+        ]);
         $childIds = Menu::whereIn('parent_id', $sections)->pluck('id');
         $attachIds = $sections->merge($childIds)->unique();
+        
         foreach ($attachIds as $mid) {
             DB::table('role_has_menus')->updateOrInsert([
                 'menu_id' => $mid,
                 'role_id' => $adminRole->id,
             ], []);
+        }
+    }
+
+    private function cleanupOldMenus(Menu $root): void
+    {
+        // Get all child menus under root
+        $childMenus = Menu::where('parent_id', $root->id)->get();
+        
+        foreach ($childMenus as $menu) {
+            // Get grandchildren
+            $grandchildren = Menu::where('parent_id', $menu->id)->pluck('id');
+            
+            // Delete from role_has_menus
+            DB::table('role_has_menus')->whereIn('menu_id', $grandchildren)->delete();
+            DB::table('role_has_menus')->where('menu_id', $menu->id)->delete();
+            
+            // Delete grandchildren menus
+            Menu::whereIn('id', $grandchildren)->delete();
+            
+            // Delete child menu
+            $menu->delete();
         }
     }
 
