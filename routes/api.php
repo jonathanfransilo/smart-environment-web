@@ -16,7 +16,6 @@ use App\Http\Controllers\API\WastePricingsController;
 use App\Http\Controllers\API\WasteDeliveriesController;
 use App\Http\Controllers\API\WasteDeliveryItemsController;
 use App\Http\Controllers\API\GarbageDumpsController;
-use App\Http\Controllers\API\WasteCarriesController;
 use App\Http\Controllers\API\InvoicesController;
 use App\Http\Controllers\API\PaymentsController;
 use App\Http\Controllers\API\ComplaintsController;
@@ -35,6 +34,7 @@ use App\Http\Controllers\API\Mobile\Collector\PickupController as CollectorPicku
 use App\Http\Controllers\API\Mobile\Collector\OffSchedulePickupController as CollectorOffSchedulePickupController;
 use App\Http\Controllers\API\Mobile\Collector\ComplaintController as CollectorComplaintController;
 use App\Http\Controllers\API\Mobile\Collector\ProfileController as CollectorProfileController;
+use App\Http\Controllers\API\Mobile\Collector\TpsDepositController as CollectorTpsDepositController;
 
 // Mobile Resident Controllers
 use App\Http\Controllers\API\Mobile\Resident\WasteDeliveryController as ResidentWasteDeliveryController;
@@ -131,6 +131,12 @@ Route::prefix('v1')->group(function () {
                 Route::put('/profile', [CollectorProfileController::class, 'update']);
                 Route::post('/profile/change-password', [CollectorProfileController::class, 'changePassword']);
                 Route::delete('/profile', [CollectorProfileController::class, 'deleteAccount']);
+
+                // TPS Deposits (Setor ke TPS)
+                Route::get('/tps', [CollectorTpsDepositController::class, 'getAvailableTps']);
+                Route::get('/tps-deposits', [CollectorTpsDepositController::class, 'index']);
+                Route::post('/tps-deposits', [CollectorTpsDepositController::class, 'store']);
+                Route::get('/tps-deposits/{id}', [CollectorTpsDepositController::class, 'show']);
             });
 
             // Resident-specific routes
@@ -211,7 +217,6 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('waste-deliveries', WasteDeliveriesController::class)->parameters(['waste-deliveries' => 'id']);
         Route::apiResource('waste-delivery-items', WasteDeliveryItemsController::class)->parameters(['waste-delivery-items' => 'id']);
         Route::apiResource('garbage-dumps', GarbageDumpsController::class)->parameters(['garbage-dumps' => 'id']);
-        Route::apiResource('waste-carries', WasteCarriesController::class)->parameters(['waste-carries' => 'id']);
         Route::apiResource('invoices', InvoicesController::class)->parameters(['invoices' => 'id']);
         Route::post('invoices/{id}/confirm-payment', [InvoicesController::class, 'confirmPayment']);
         Route::get('invoices/{id}/va-status', [InvoicesController::class, 'checkVAStatus']);

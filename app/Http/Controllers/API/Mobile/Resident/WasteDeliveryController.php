@@ -140,17 +140,6 @@ class WasteDeliveryController extends Controller
                     ],
                 ];
             })->values(),
-            'collection' => $delivery->wasteCollections->first() ? [
-                'id' => $delivery->wasteCollections->first()->id,
-                'status' => $delivery->wasteCollections->first()->status,
-                'collected_at' => $delivery->wasteCollections->first()->collected_at?->toIso8601String(),
-                'total_weight' => (float) $delivery->wasteCollections->first()->total_weight,
-                'note' => $delivery->wasteCollections->first()->note,
-                'collector' => $delivery->wasteCollections->first()->collector ? [
-                    'id' => $delivery->wasteCollections->first()->collector->id,
-                    'name' => $delivery->wasteCollections->first()->collector->name,
-                ] : null,
-            ] : null,
             'invoice' => $delivery->invoices->first() ? [
                 'id' => $delivery->invoices->first()->id,
                 'invoice_number' => $delivery->invoices->first()->invoice_number,
@@ -177,7 +166,7 @@ class WasteDeliveryController extends Controller
         $query = WasteDelivery::query()
             ->where('user_id', $user->id)
             ->whereIn('status', ['scheduled', 'on_progress'])
-            ->with(['serviceAccount.area.parent', 'wasteCollections']);
+            ->with(['serviceAccount.area.parent']);
 
         if ($serviceAccountId) {
             $query->where('service_account_id', $serviceAccountId);
@@ -210,7 +199,6 @@ class WasteDeliveryController extends Controller
                         ] : null,
                     ] : null,
                 ],
-                'collection_status' => $nextPickup->wasteCollections->first()?->status ?? null,
             ],
         ]);
     }

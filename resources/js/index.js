@@ -4,6 +4,21 @@ import Alpine from "alpinejs";
 import persist from "@alpinejs/persist";
 import flatpickr from "flatpickr";
 import Dropzone from "dropzone";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+
+// Fix Leaflet default marker icon issue
+import markerIcon from "leaflet/dist/images/marker-icon.png";
+import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadow from "leaflet/dist/images/marker-shadow.png";
+
+delete L.Icon.Default.prototype._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+    iconRetinaUrl: markerIcon2x,
+    iconUrl: markerIcon,
+    shadowUrl: markerShadow,
+});
 
 import chart01 from "./components/charts/chart-01";
 import chart02 from "./components/charts/chart-02";
@@ -15,6 +30,7 @@ import "./components/quill-editor.js";
 
 Alpine.plugin(persist);
 window.Alpine = Alpine;
+window.L = L;
 Alpine.start();
 
 // Init flatpickr

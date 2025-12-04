@@ -107,9 +107,14 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         // Analytics
     Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');
 
-    // Dispatch to TPS/TPA
-    Route::get('/waste-carries', fn() => View::make('admin.waste_carries.index'))->name('admin.waste_carries.index');
-    Route::get('/garbage-dumps', fn() => View::make('admin.garbage_dumps.index'))->name('admin.garbage_dumps.index');
+    // TPS Management
+    Route::get('/garbage-dumps/kelurahans', [\App\Http\Controllers\Admin\GarbageDumpController::class, 'getKelurahans'])->name('admin.garbage-dumps.kelurahans');
+    Route::get('/garbage-dumps/rws', [\App\Http\Controllers\Admin\GarbageDumpController::class, 'getRws'])->name('admin.garbage-dumps.rws');
+    Route::post('/garbage-dumps/{id}/toggle-status', [\App\Http\Controllers\Admin\GarbageDumpController::class, 'toggleStatus'])->name('admin.garbage-dumps.toggle-status');
+    Route::resource('garbage-dumps', \App\Http\Controllers\Admin\GarbageDumpController::class, ['as' => 'admin']);
+
+    // TPS Deposits
+    Route::get('/tps-deposits', [\App\Http\Controllers\Admin\TpsDepositController::class, 'index'])->name('admin.tps-deposits.index');
 
     // Billing
     Route::resource('invoices', \App\Http\Controllers\Admin\InvoiceController::class, ['as' => 'admin']);

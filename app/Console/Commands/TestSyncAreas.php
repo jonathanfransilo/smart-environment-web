@@ -45,7 +45,6 @@ class TestSyncAreas extends Command
             // Hapus all related tables (order doesn't matter with FK checks disabled)
             $tablesToTruncate = [
                 'waste_delivery_items',
-                'waste_collections',
                 'waste_deliveries',
                 'invoices',
                 'complaints',
