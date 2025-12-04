@@ -63,6 +63,15 @@ class GarbageDump extends Model
         return $this->hasMany(TpsDeposit::class, 'garbage_dump_id');
     }
 
+    /**
+     * Collectors assigned to this TPS (many-to-many)
+     */
+    public function collectors()
+    {
+        return $this->belongsToMany(User::class, 'garbage_dump_collector', 'garbage_dump_id', 'collector_id')
+            ->withTimestamps();
+    }
+
     // ==================== SCOPES ====================
 
     /**

@@ -14,11 +14,15 @@ class TpsDepositController extends Controller
     use ApiResponse;
 
     /**
-     * Get list of active TPS (garbage dumps)
+     * Get list of TPS assigned to current collector
      */
     public function getAvailableTps(Request $request)
     {
-        $tpsList = GarbageDump::where('status', 'active')
+        $collector = $request->user();
+        
+        // Get TPS that are assigned to this collector and active
+        $tpsList = $collector->assignedTps()
+            ->where('status', 'active')
             ->with(['kecamatan', 'kelurahan', 'rw'])
             ->get()
             ->map(function ($tps) {
@@ -74,11 +78,21 @@ class TpsDepositController extends Controller
             return $this->error('Validasi gagal', 422, $validator->errors()->toArray());
         }
 
-        // Check if TPS is active
+        $collector = $request->user();
         $tps = GarbageDump::find($request->garbage_dump_id);
+
+        // Check if TPS is active
         if ($tps->status !== 'active') {
             return $this->error('TPS tidak aktif', 422, [
                 'garbage_dump_id' => ['TPS tidak aktif atau tidak tersedia']
+            ]);
+        }
+
+        // Check if collector is assigned to this TPS
+        $isAssigned = $collector->assignedTps()->where('garbage_dumps.id', $tps->id)->exists();
+        if (!$isAssigned) {
+            return $this->error('Anda tidak di-assign ke TPS ini', 403, [
+                'garbage_dump_id' => ['Anda tidak memiliki izin untuk setor ke TPS ini']
             ]);
         }
 

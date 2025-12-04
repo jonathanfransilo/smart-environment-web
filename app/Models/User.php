@@ -83,4 +83,13 @@ class User extends Authenticatable
     {
         return $this->hasMany(Complaint::class, 'assignee_id');
     }
+
+    /**
+     * Get TPS (garbage dumps) assigned to this collector
+     */
+    public function assignedTps()
+    {
+        return $this->belongsToMany(GarbageDump::class, 'garbage_dump_collector', 'collector_id', 'garbage_dump_id')
+            ->withTimestamps();
+    }
 }

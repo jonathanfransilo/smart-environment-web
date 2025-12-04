@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\GarbageDump;
 use App\Models\Rw;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class GarbageDumpController extends Controller
@@ -70,7 +72,21 @@ class GarbageDumpController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('admin.garbage_dumps.create', compact('kecamatans'));
+        // Get collectors (users with collector role) with their current TPS assignment
+        $collectors = User::role('collector')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(function($collector) {
+                $assignment = DB::table('garbage_dump_collector')
+                    ->where('collector_id', $collector->id)
+                    ->join('garbage_dumps', 'garbage_dumps.id', '=', 'garbage_dump_collector.garbage_dump_id')
+                    ->select('garbage_dumps.name')
+                    ->first();
+                $collector->assigned_tps = $assignment ? $assignment->name : null;
+                return $collector;
+            });
+
+        return view('admin.garbage_dumps.create', compact('kecamatans', 'collectors'));
     }
 
     /**
@@ -89,6 +105,8 @@ class GarbageDumpController extends Controller
             'capacity_volume' => 'nullable|numeric|min:0',
             'capacity_weight' => 'nullable|numeric|min:0',
             'status' => 'required|in:active,inactive',
+            'collector_ids' => 'nullable|array',
+            'collector_ids.*' => 'exists:users,id',
         ], [
             'name.required' => 'Nama TPS wajib diisi.',
             'kecamatan_id.required' => 'Kecamatan wajib dipilih.',
@@ -124,7 +142,36 @@ class GarbageDumpController extends Controller
             unset($data['rw']);
         }
 
+        // Remove collector_ids from data as it's handled separately
+        $collectorIds = $data['collector_ids'] ?? [];
+        unset($data['collector_ids']);
+
+        // Check if any collector is already assigned to another TPS
+        if (!empty($collectorIds)) {
+            $assignedCollectors = DB::table('garbage_dump_collector')
+                ->whereIn('collector_id', $collectorIds)
+                ->join('users', 'users.id', '=', 'garbage_dump_collector.collector_id')
+                ->join('garbage_dumps', 'garbage_dumps.id', '=', 'garbage_dump_collector.garbage_dump_id')
+                ->select('users.name as collector_name', 'garbage_dumps.name as tps_name')
+                ->get();
+
+            if ($assignedCollectors->isNotEmpty()) {
+                $errorMessages = $assignedCollectors->map(function($item) {
+                    return "Collector {$item->collector_name} sudah di-assign ke TPS {$item->tps_name}";
+                })->implode(', ');
+
+                return redirect()->back()
+                    ->withErrors(['collector_ids' => $errorMessages])
+                    ->withInput();
+            }
+        }
+
         $garbageDump = GarbageDump::create($data);
+
+        // Sync collectors
+        if (!empty($collectorIds)) {
+            $garbageDump->collectors()->sync($collectorIds);
+        }
 
         return redirect()->route('admin.garbage-dumps.index')
             ->with('success', 'TPS berhasil ditambahkan.');
@@ -153,7 +200,7 @@ class GarbageDumpController extends Controller
      */
     public function edit($id)
     {
-        $garbageDump = GarbageDump::with(['kecamatan', 'kelurahan', 'rw'])->findOrFail($id);
+        $garbageDump = GarbageDump::with(['kecamatan', 'kelurahan', 'rw', 'collectors'])->findOrFail($id);
         
         $kecamatans = Area::where('level', 'Kecamatan')
             ->orderBy('name')
@@ -168,7 +215,22 @@ class GarbageDumpController extends Controller
                 ->get(['id', 'name']);
         }
 
-        return view('admin.garbage_dumps.edit', compact('garbageDump', 'kecamatans', 'kelurahans'));
+        // Get collectors (users with collector role) with their current TPS assignment
+        $collectors = User::role('collector')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(function($collector) use ($id) {
+                $assignment = DB::table('garbage_dump_collector')
+                    ->where('collector_id', $collector->id)
+                    ->where('garbage_dump_id', '!=', $id) // Exclude current TPS
+                    ->join('garbage_dumps', 'garbage_dumps.id', '=', 'garbage_dump_collector.garbage_dump_id')
+                    ->select('garbage_dumps.name')
+                    ->first();
+                $collector->assigned_tps = $assignment ? $assignment->name : null;
+                return $collector;
+            });
+
+        return view('admin.garbage_dumps.edit', compact('garbageDump', 'kecamatans', 'kelurahans', 'collectors'));
     }
 
     /**
@@ -189,6 +251,8 @@ class GarbageDumpController extends Controller
             'capacity_volume' => 'nullable|numeric|min:0',
             'capacity_weight' => 'nullable|numeric|min:0',
             'status' => 'required|in:active,inactive',
+            'collector_ids' => 'nullable|array',
+            'collector_ids.*' => 'exists:users,id',
         ], [
             'name.required' => 'Nama TPS wajib diisi.',
             'kecamatan_id.required' => 'Kecamatan wajib dipilih.',
@@ -223,7 +287,35 @@ class GarbageDumpController extends Controller
         }
         unset($data['rw']);
 
+        // Remove collector_ids from data as it's handled separately
+        $collectorIds = $data['collector_ids'] ?? [];
+        unset($data['collector_ids']);
+
+        // Check if any collector is already assigned to another TPS (excluding current TPS)
+        if (!empty($collectorIds)) {
+            $assignedCollectors = DB::table('garbage_dump_collector')
+                ->whereIn('collector_id', $collectorIds)
+                ->where('garbage_dump_id', '!=', $id)
+                ->join('users', 'users.id', '=', 'garbage_dump_collector.collector_id')
+                ->join('garbage_dumps', 'garbage_dumps.id', '=', 'garbage_dump_collector.garbage_dump_id')
+                ->select('users.name as collector_name', 'garbage_dumps.name as tps_name')
+                ->get();
+
+            if ($assignedCollectors->isNotEmpty()) {
+                $errorMessages = $assignedCollectors->map(function($item) {
+                    return "Collector {$item->collector_name} sudah di-assign ke TPS {$item->tps_name}";
+                })->implode(', ');
+
+                return redirect()->back()
+                    ->withErrors(['collector_ids' => $errorMessages])
+                    ->withInput();
+            }
+        }
+
         $garbageDump->update($data);
+
+        // Sync collectors
+        $garbageDump->collectors()->sync($collectorIds);
 
         return redirect()->route('admin.garbage-dumps.index')
             ->with('success', 'TPS berhasil diperbarui.');

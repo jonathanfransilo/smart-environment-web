@@ -222,6 +222,47 @@
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
           </div>
+
+          <!-- Assign Collector Section -->
+          <div class="md:col-span-2">
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+              Assign Kolektor
+            </h3>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Kolektor yang Ditugaskan <span class="text-gray-400 text-xs">(Opsional, bisa pilih lebih dari satu)</span>
+            </label>
+            <p class="text-xs text-amber-600 dark:text-amber-400 mb-3">
+              <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+              </svg>
+              1 kolektor hanya bisa di-assign ke 1 TPS. Kolektor yang sudah di-assign ke TPS lain akan ditandai.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 p-4 border border-gray-300 rounded-lg dark:border-gray-700 max-h-64 overflow-y-auto">
+              @forelse($collectors as $collector)
+                <label class="flex items-center space-x-3 p-2 rounded-lg {{ $collector->assigned_tps ? 'bg-gray-100 dark:bg-gray-800 opacity-60' : 'hover:bg-gray-50 dark:hover:bg-gray-800' }} cursor-pointer">
+                  <input type="checkbox" name="collector_ids[]" value="{{ $collector->id }}"
+                         class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                         {{ in_array($collector->id, old('collector_ids', [])) ? 'checked' : '' }}
+                         {{ $collector->assigned_tps ? 'disabled' : '' }}>
+                  <div class="flex flex-col">
+                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ $collector->name }}</span>
+                    @if($collector->assigned_tps)
+                      <span class="text-xs text-red-500">Sudah di TPS: {{ $collector->assigned_tps }}</span>
+                    @endif
+                  </div>
+                </label>
+              @empty
+                <p class="text-sm text-gray-500 col-span-3">Belum ada kolektor yang terdaftar.</p>
+              @endforelse
+            </div>
+            @error('collector_ids')
+              <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+            @enderror
+            <p class="mt-2 text-xs text-gray-500">Pilih kolektor yang akan ditugaskan untuk TPS ini.</p>
+          </div>
         </div>
 
         <!-- Submit Buttons -->
