@@ -6,16 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('complaint_photos', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('complaint_id');
             $table->string('photo_url');
-            $table->integer('order')->default(0); // urutan foto
+            $table->integer('order')->default(0);
             $table->timestamps();
 
             $table->foreign('complaint_id')->references('id')->on('complaints')->cascadeOnDelete();
@@ -23,9 +20,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('complaint_photos');

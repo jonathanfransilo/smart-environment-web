@@ -12,12 +12,14 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('schedule_id');
+            $table->unsignedBigInteger('rw_id')->nullable();
             $table->date('start_date');
             $table->date('end_date')->nullable();
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
             $table->foreign('schedule_id')->references('id')->on('schedules')->cascadeOnDelete();
+            $table->foreign('rw_id')->references('id')->on('rws')->cascadeOnDelete();
         });
     }
 

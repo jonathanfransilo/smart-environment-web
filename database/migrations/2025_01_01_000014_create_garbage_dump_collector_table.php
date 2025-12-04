@@ -18,6 +18,7 @@ return new class extends Migration
             $table->foreign('collector_id')->references('id')->on('users')->onDelete('cascade');
 
             $table->unique(['garbage_dump_id', 'collector_id']);
+            $table->unique('collector_id', 'garbage_dump_collector_collector_unique');
         });
     }
 

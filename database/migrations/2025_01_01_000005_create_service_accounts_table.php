@@ -12,7 +12,9 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('area_id');
+            $table->unsignedBigInteger('rw_id')->nullable();
             $table->string('name');
+            $table->string('contact_phone')->nullable();
             $table->text('address');
             $table->decimal('latitude', 10, 7);
             $table->decimal('longitude', 10, 7);
@@ -23,6 +25,7 @@ return new class extends Migration
 
             $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
             $table->foreign('area_id')->references('id')->on('areas')->cascadeOnDelete();
+            $table->foreign('rw_id')->references('id')->on('rws')->nullOnDelete();
         });
     }
 

@@ -15,9 +15,13 @@ return new class extends Migration
             $table->string('invoice_number')->unique();
             $table->string('va_number')->unique()->nullable();
             $table->dateTime('va_expiry_at')->nullable();
+            $table->string('snap_token')->nullable();
+            $table->string('payment_type')->nullable();
+            $table->string('payment_channel')->nullable();
             $table->decimal('total_amount', 12, 2);
-            $table->enum('status', ['not_paid','paid','cancelled'])->default('not_paid');
+            $table->enum('status', ['not_paid', 'paid', 'cancelled'])->default('not_paid');
             $table->dateTime('issued_at');
+            $table->dateTime('generated_at')->nullable();
             $table->dateTime('paid_at')->nullable();
             $table->timestamps();
 

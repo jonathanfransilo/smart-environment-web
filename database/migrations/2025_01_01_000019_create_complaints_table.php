@@ -18,10 +18,10 @@ return new class extends Migration
             $table->text('address')->nullable();
             $table->decimal('latitude', 10, 8)->nullable();
             $table->decimal('longitude', 11, 8)->nullable();
-            $table->string('evidence_photo_url')->nullable();
             $table->string('resolution_photo')->nullable();
+            $table->text('resolution_description')->nullable();
             $table->text('rejection_reason')->nullable();
-            $table->enum('status', ['open','in_progress','resolved','rejected'])->default('open');
+            $table->enum('status', ['open', 'in_progress', 'pending_confirmation', 'resolved', 'rejected'])->default('open');
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();

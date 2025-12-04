@@ -11,7 +11,9 @@ return new class extends Migration
         Schema::create('wastes', function (Blueprint $table) {
             $table->id();
             $table->string('code')->nullable();
+            $table->string('name')->nullable();
             $table->enum('category', ['organic', 'inorganic']);
+            $table->text('description')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

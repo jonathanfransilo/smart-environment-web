@@ -20,8 +20,7 @@ return new class extends Migration
 
             $table->foreign('collector_id')->references('id')->on('users')->cascadeOnDelete();
             $table->foreign('garbage_dump_id')->references('id')->on('garbage_dumps')->cascadeOnDelete();
-            
-            // Index untuk query history
+
             $table->index(['collector_id', 'deposited_at']);
             $table->index(['garbage_dump_id', 'deposited_at']);
         });

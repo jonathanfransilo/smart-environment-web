@@ -19,7 +19,8 @@ return new class extends Migration
 
             $table->foreign('waste_id')->references('id')->on('wastes')->cascadeOnDelete();
             $table->foreign('pocket_size_id')->references('id')->on('pocket_sizes')->cascadeOnDelete();
-            $table->unique(['waste_id','pocket_size_id','effective_from'], 'uq_waste_price_period');
+            $table->unique(['waste_id', 'pocket_size_id', 'effective_from'], 'uq_waste_price_period');
+            $table->unique(['waste_id', 'pocket_size_id'], 'waste_pricings_waste_size_unique');
         });
     }
 

@@ -14,13 +14,11 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->text('summary')->nullable();
             $table->longText('content');
+            $table->string('author')->nullable();
             $table->string('featured_image')->nullable();
-            $table->unsignedBigInteger('author_id')->nullable();
             $table->dateTime('published_at')->nullable();
-            $table->enum('status', ['draft','published','archived'])->default('draft');
+            $table->enum('status', ['draft', 'published', 'archived'])->default('draft');
             $table->timestamps();
-
-            $table->foreign('author_id')->references('id')->on('users')->nullOnDelete();
         });
     }
 
