@@ -82,7 +82,7 @@ class GarbageDumpController extends Controller
             'name' => 'required|string|max:255',
             'kecamatan_id' => 'required|exists:areas,id',
             'kelurahan_id' => 'nullable|exists:areas,id',
-            'rw_id' => 'nullable|exists:rws,id',
+            'rw' => 'nullable|string|max:50',
             'address' => 'required|string',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
@@ -99,7 +99,32 @@ class GarbageDumpController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $garbageDump = GarbageDump::create($request->all());
+        $data = $request->all();
+
+        // Handle RW
+        if ($request->filled('rw') && $request->filled('kelurahan_id')) {
+            $rwName = $request->input('rw');
+            $kelurahanId = $request->input('kelurahan_id');
+
+            $rw = Rw::firstOrCreate(
+                [
+                    'kelurahan_id' => $kelurahanId,
+                    'name' => $rwName,
+                ],
+                [
+                    'kelurahan_id' => $kelurahanId,
+                    'name' => $rwName,
+                ]
+            );
+
+            $data['rw_id'] = $rw->id;
+        }
+        
+        if (isset($data['rw'])) {
+            unset($data['rw']);
+        }
+
+        $garbageDump = GarbageDump::create($data);
 
         return redirect()->route('admin.garbage-dumps.index')
             ->with('success', 'TPS berhasil ditambahkan.');
@@ -143,15 +168,7 @@ class GarbageDumpController extends Controller
                 ->get(['id', 'name']);
         }
 
-        // Get RWs for selected kelurahan
-        $rws = [];
-        if ($garbageDump->kelurahan_id) {
-            $rws = Rw::where('kelurahan_id', $garbageDump->kelurahan_id)
-                ->orderBy('name')
-                ->get(['id', 'name']);
-        }
-
-        return view('admin.garbage_dumps.edit', compact('garbageDump', 'kecamatans', 'kelurahans', 'rws'));
+        return view('admin.garbage_dumps.edit', compact('garbageDump', 'kecamatans', 'kelurahans'));
     }
 
     /**
@@ -165,7 +182,7 @@ class GarbageDumpController extends Controller
             'name' => 'required|string|max:255',
             'kecamatan_id' => 'required|exists:areas,id',
             'kelurahan_id' => 'nullable|exists:areas,id',
-            'rw_id' => 'nullable|exists:rws,id',
+            'rw' => 'nullable|string|max:50',
             'address' => 'required|string',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
@@ -182,7 +199,31 @@ class GarbageDumpController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $garbageDump->update($request->all());
+        $data = $request->all();
+
+        // Handle RW
+        if ($request->filled('rw') && $request->filled('kelurahan_id')) {
+            $rwName = $request->input('rw');
+            $kelurahanId = $request->input('kelurahan_id');
+
+            $rw = Rw::firstOrCreate(
+                [
+                    'kelurahan_id' => $kelurahanId,
+                    'name' => $rwName,
+                ],
+                [
+                    'kelurahan_id' => $kelurahanId,
+                    'name' => $rwName,
+                ]
+            );
+
+            $data['rw_id'] = $rw->id;
+        } else {
+            $data['rw_id'] = null;
+        }
+        unset($data['rw']);
+
+        $garbageDump->update($data);
 
         return redirect()->route('admin.garbage-dumps.index')
             ->with('success', 'TPS berhasil diperbarui.');

@@ -163,9 +163,9 @@
                       onsubmit="return confirm('Apakah Anda yakin ingin menghapus TPS ini?')">
                   @csrf
                   @method('DELETE')
-                  <x-button type="submit" variant="danger" size="sm">
+                  <!-- <x-button type="submit" variant="danger" size="sm">
                     Hapus
-                  </x-button>
+                  </x-button> -->
                 </form>
               </div>
             </x-table.cell>

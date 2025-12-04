@@ -49,7 +49,7 @@
             <select name="kecamatan_id" id="kecamatan_id" required
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('kecamatan_id') border-red-500 @enderror"
                     x-model="kecamatanId"
-                    @change="loadKelurahans()">
+                    @change="await loadKelurahans(); updateMapLocation()">
               <option value="">Pilih Kecamatan</option>
               @foreach($kecamatans as $kecamatan)
                 <option value="{{ $kecamatan->id }}" {{ old('kecamatan_id', $garbageDump->kecamatan_id) == $kecamatan->id ? 'selected' : '' }}>
@@ -70,7 +70,7 @@
             <select name="kelurahan_id" id="kelurahan_id"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('kelurahan_id') border-red-500 @enderror"
                     x-model="kelurahanId"
-                    @change="loadRws()"
+                    @change="updateMapLocation()"
                     :disabled="!kecamatanId || kelurahans.length === 0">
               <option value="">Pilih Kelurahan</option>
               <template x-for="kelurahan in kelurahans" :key="kelurahan.id">
@@ -84,21 +84,19 @@
 
           <!-- RW (Opsional) -->
           <div>
-            <label for="rw_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label for="rw" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               RW <span class="text-gray-400 text-xs">(Opsional)</span>
             </label>
-            <select name="rw_id" id="rw_id"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw_id') border-red-500 @enderror"
-                    x-model="rwId"
-                    :disabled="!kelurahanId || rws.length === 0">
-              <option value="">Pilih RW</option>
-              <template x-for="rw in rws" :key="rw.id">
-                <option :value="rw.id" x-text="rw.name" :selected="rw.id == rwId"></option>
-              </template>
-            </select>
-            @error('rw_id')
+            <input type="text" name="rw" id="rw" 
+                   value="{{ old('rw', $garbageDump->rw ? $garbageDump->rw->name : '') }}"
+                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('rw') border-red-500 @enderror"
+                   placeholder="Contoh: 1, 01, atau RW 01"
+                   :disabled="!kelurahanId"
+                   @blur="formatRW($event)">
+            @error('rw')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
+            <p class="mt-1 text-xs text-gray-500">Ketik nomor RW (contoh: 1 atau 01), akan otomatis diformat menjadi "RW 01"</p>
           </div>
 
           <!-- Lokasi Fisik Section -->
@@ -115,13 +113,22 @@
             </label>
             <textarea name="address" id="address" rows="3" required
                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('address') border-red-500 @enderror"
-                      placeholder="Masukkan alamat lengkap TPS">{{ old('address', $garbageDump->address) }}</textarea>
+                      placeholder="Masukkan alamat lengkap TPS"
+                      @blur="updateMapLocation()">{{ old('address', $garbageDump->address) }}</textarea>
             @error('address')
               <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
             @enderror
           </div>
 
           <!-- Koordinat -->
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Pilih Lokasi di Peta
+            </label>
+            <div id="map" class="w-full h-96 rounded-lg border border-gray-300 dark:border-gray-700 mb-4 z-0"></div>
+            <p class="text-sm text-gray-500 mb-4">Klik pada peta untuk menandai lokasi TPS.</p>
+          </div>
+
           <div>
             <label for="latitude" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Latitude
@@ -129,6 +136,7 @@
             <input type="number" step="any" name="latitude" id="latitude" 
                    value="{{ old('latitude', $garbageDump->latitude) }}"
                    x-model="latitude"
+                   @input="updateMapFromInput()"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('latitude') border-red-500 @enderror"
                    placeholder="Contoh: -6.200000">
             @error('latitude')
@@ -143,6 +151,7 @@
             <input type="number" step="any" name="longitude" id="longitude" 
                    value="{{ old('longitude', $garbageDump->longitude) }}"
                    x-model="longitude"
+                   @input="updateMapFromInput()"
                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-700 dark:text-white @error('longitude') border-red-500 @enderror"
                    placeholder="Contoh: 106.816666">
             @error('longitude')
@@ -259,22 +268,120 @@
     return {
       kecamatanId: '{{ old('kecamatan_id', $garbageDump->kecamatan_id) }}',
       kelurahanId: '{{ old('kelurahan_id', $garbageDump->kelurahan_id) }}',
-      rwId: '{{ old('rw_id', $garbageDump->rw_id) }}',
       latitude: '{{ old('latitude', $garbageDump->latitude) }}',
       longitude: '{{ old('longitude', $garbageDump->longitude) }}',
       kelurahans: @json($kelurahans ?? []),
-      rws: @json($rws ?? []),
       locationLoading: false,
+      map: null,
+      marker: null,
 
       async init() {
-        // Kelurahans and RWs are pre-loaded from controller
+        // Kelurahans are pre-loaded from controller
+        this.initMap();
+      },
+
+      initMap() {
+        // Default to Jakarta if no coordinates
+        const defaultLat = -6.2088;
+        const defaultLng = 106.8456;
+        
+        const lat = this.latitude ? parseFloat(this.latitude) : defaultLat;
+        const lng = this.longitude ? parseFloat(this.longitude) : defaultLng;
+        
+        // Check if L is defined (Leaflet)
+        if (typeof L === 'undefined') {
+            console.error('Leaflet not loaded');
+            return;
+        }
+
+        this.map = L.map('map').setView([lat, lng], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(this.map);
+
+        if (this.latitude && this.longitude) {
+            this.addMarker(lat, lng);
+        }
+
+        this.map.on('click', (e) => {
+            this.latitude = e.latlng.lat.toFixed(8);
+            this.longitude = e.latlng.lng.toFixed(8);
+            this.addMarker(e.latlng.lat, e.latlng.lng);
+        });
+        
+        // Fix map size on load
+        setTimeout(() => {
+            this.map.invalidateSize();
+        }, 100);
+      },
+
+      addMarker(lat, lng) {
+        if (this.marker) {
+            this.marker.setLatLng([lat, lng]);
+        } else {
+            this.marker = L.marker([lat, lng]).addTo(this.map);
+        }
+      },
+      
+      updateMapFromInput() {
+         if (this.latitude && this.longitude) {
+             const lat = parseFloat(this.latitude);
+             const lng = parseFloat(this.longitude);
+             if (!isNaN(lat) && !isNaN(lng)) {
+                 this.addMarker(lat, lng);
+                 this.map.setView([lat, lng], 13);
+             }
+         }
+      },
+
+      async updateMapLocation() {
+        if (!this.map) return;
+
+        let queryParts = [];
+        
+        // Address
+        const address = document.getElementById('address').value;
+        if (address) queryParts.push(address);
+
+        // Kelurahan
+        if (this.kelurahanId) {
+            const kel = this.kelurahans.find(k => k.id == this.kelurahanId);
+            if (kel) queryParts.push(kel.name);
+        }
+
+        // Kecamatan
+        const kecSelect = document.getElementById('kecamatan_id');
+        const kecName = kecSelect.options[kecSelect.selectedIndex]?.text;
+        if (this.kecamatanId && kecName && kecName !== 'Pilih Kecamatan') {
+            queryParts.push(kecName);
+        }
+        
+        if (queryParts.length === 0) return;
+        
+        // Add Indonesia context
+        queryParts.push('Indonesia');
+        
+        const query = queryParts.join(', ');
+        
+        try {
+            // Use Nominatim API
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+            const data = await response.json();
+            
+            if (data && data.length > 0) {
+                const lat = parseFloat(data[0].lat);
+                const lon = parseFloat(data[0].lon);
+                this.map.flyTo([lat, lon], 16);
+            }
+        } catch (error) {
+            console.error('Error geocoding location:', error);
+        }
       },
 
       async loadKelurahans() {
         this.kelurahans = [];
         this.kelurahanId = '';
-        this.rws = [];
-        this.rwId = '';
         
         if (!this.kecamatanId) return;
 
@@ -286,17 +393,20 @@
         }
       },
 
-      async loadRws() {
-        this.rws = [];
-        this.rwId = '';
+      formatRW(event) {
+        const input = event.target;
+        let value = input.value.trim();
         
-        if (!this.kelurahanId) return;
-
-        try {
-          const response = await fetch(`{{ route('admin.garbage-dumps.rws') }}?kelurahan_id=${this.kelurahanId}`);
-          this.rws = await response.json();
-        } catch (error) {
-          console.error('Error loading RWs:', error);
+        // If empty, do nothing
+        if (!value) return;
+        
+        // If already has "RW " prefix, do nothing
+        if (value.toUpperCase().startsWith('RW ')) return;
+        
+        // If it's purely numeric, format it
+        if (!isNaN(value)) {
+          const paddedValue = String(value).padStart(2, '0');
+          input.value = `RW ${paddedValue}`;
         }
       },
 
@@ -312,6 +422,7 @@
             this.latitude = position.coords.latitude.toFixed(8);
             this.longitude = position.coords.longitude.toFixed(8);
             this.locationLoading = false;
+            this.updateMapFromInput();
           },
           (error) => {
             this.locationLoading = false;
