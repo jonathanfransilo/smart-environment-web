@@ -102,6 +102,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('off-schedule-pickups', OffSchedulePickupController::class, ['as' => 'admin']);
     Route::post('off-schedule-pickups/{id}/assign', [OffSchedulePickupController::class, 'assignCollector'])->name('admin.off-schedule-pickups.assign');
     Route::post('off-schedule-pickups/{id}/status', [OffSchedulePickupController::class, 'updateStatus'])->name('admin.off-schedule-pickups.status');
+    Route::post('off-schedule-pickups/{id}/update-cost', [OffSchedulePickupController::class, 'updateCost'])->name('admin.off-schedule-pickups.update-cost');
+    Route::post('off-schedule-pickups/{id}/reject', [OffSchedulePickupController::class, 'reject'])->name('admin.off-schedule-pickups.reject');
 
     // TPA Transports (Log Keluar dari TPS)
     Route::resource('tpa-transports', \App\Http\Controllers\Admin\TpaTransportController::class, ['as' => 'admin'])->except(['show']);        // Analytics

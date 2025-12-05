@@ -16,6 +16,13 @@
 @endphp
 
 @section('content')
+<div class="mb-6 flex items-center justify-between">
+  <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Detail Pickup Luar Jadwal</h2>
+  <x-button as="a" href="{{ route('admin.off-schedule-pickups.index') }}" variant="secondary">
+    ← Kembali
+  </x-button>
+</div>
+
 <div class="grid grid-cols-12 gap-4 md:gap-6">
   <div class="col-span-12 lg:col-span-8">
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]">
