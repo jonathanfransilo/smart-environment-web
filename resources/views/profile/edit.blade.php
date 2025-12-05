@@ -7,12 +7,6 @@
     <p class="text-gray-600 dark:text-gray-400">Update your account information</p>
   </div>
 
-  @if(session('success'))
-    <div class="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-      <p class="text-green-800 dark:text-green-200">{{ session('success') }}</p>
-    </div>
-  @endif
-
   @if($errors->any())
     <div class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
       <ul class="list-disc list-inside text-red-800 dark:text-red-200">

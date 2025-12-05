@@ -389,25 +389,6 @@
 
   // SweetAlert2 for flash messages
   document.addEventListener('DOMContentLoaded', function() {
-    @if(session('success'))
-      Swal.fire({
-        icon: 'success',
-        title: 'Berhasil!',
-        text: '{{ session('success') }}',
-        confirmButtonColor: '#10B981',
-        timer: 3000,
-        timerProgressBar: true
-      });
-    @endif
-
-    @if(session('error'))
-      Swal.fire({
-        icon: 'error',
-        title: 'Gagal!',
-        text: '{{ session('error') }}',
-        confirmButtonColor: '#EF4444'
-      });
-    @endif
 
     @if(session('warning'))
       Swal.fire({

@@ -165,22 +165,6 @@
   }
 
   // SweetAlert2 for success message
-  @if(session('success'))
-    Swal.fire({
-      icon: 'success',
-      title: 'Berhasil!',
-      text: '{{ session('success') }}',
-      timer: 3000,
-      timerProgressBar: true,
-      showConfirmButton: false,
-      toast: true,
-      position: 'top-end',
-      customClass: {
-        popup: 'dark:bg-gray-800 dark:text-white',
-        title: 'dark:text-white',
-      }
-    });
-  @endif
 
   @if(session('error'))
     Swal.fire({
