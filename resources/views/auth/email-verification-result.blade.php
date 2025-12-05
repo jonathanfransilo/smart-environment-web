@@ -167,9 +167,9 @@
             </div>
         @endif
 
-        <a href="{{ config('app.url') }}" class="btn">
+        /* <a href="{{ config('app.url') }}" class="btn">
             {{ $success ? 'Tutup Halaman Ini' : 'Kembali ke Beranda' }}
-        </a>
+        </a> */
 
         <div class="footer">
             <p class="footer-text">🌱 Smart Environment - Aplikasi Pengelolaan Sampah</p>

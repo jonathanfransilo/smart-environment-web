@@ -84,7 +84,7 @@
                 <strong>⚠️ Penting:</strong>
                 <ul style="margin: 10px 0; padding-left: 20px;">
                     <li>Link ini akan kadaluarsa dalam <strong>1 jam</strong></li>
-                    <li>Token: <code>{{ $token }}</code></li>
+                    <!-- <li>Token: <code>{{ $token }}</code></li> -->
                 </ul>
             </div>
             
