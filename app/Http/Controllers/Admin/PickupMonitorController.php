@@ -98,7 +98,7 @@ class PickupMonitorController extends Controller
                 'invoice'
             ]);
         
-        // Include both scheduled pickups and off-schedule requests that are being processed
+        // Include both scheduled pickups and off-schedule requests
         $query->where(function($q) use ($request) {
             // Scheduled pickups based on date
             $q->where(function($sub) use ($request) {
@@ -114,22 +114,11 @@ class PickupMonitorController extends Controller
                 }
             });
             
-            // Off-schedule requests that are being processed (status = processing)
-            $q->orWhere(function($sub) use ($request) {
+            // Off-schedule requests - show all except 'sent' (not yet assigned)
+            // Always visible regardless of date filter for easier monitoring
+            $q->orWhere(function($sub) {
                 $sub->where('pickup_type', 'request')
-                    ->where('request_status', 'processing');
-                    
-                // Optionally filter by requested pickup date
-                if ($request->has('date')) {
-                    $date = Carbon::parse($request->date);
-                    $sub->whereDate('requested_pickup_date', $date);
-                } else {
-                    // Default: today or future
-                    $sub->where(function($dateQuery) {
-                        $dateQuery->whereDate('requested_pickup_date', '>=', today())
-                                  ->orWhereNull('requested_pickup_date');
-                    });
-                }
+                    ->where('request_status', '!=', 'sent');
             });
         });
 

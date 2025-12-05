@@ -130,8 +130,8 @@
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] space-y-6">
       @if(!in_array($delivery->request_status, ['completed', 'paid', 'rejected']))
       
-      @if($delivery->request_status === 'processing')
-        {{-- Status sedang Diproses - tampilkan info dan link ke Monitor --}}
+      @if(in_array($delivery->request_status, ['processing', 'pending']))
+        {{-- Status sedang Diproses atau Pending - tampilkan info dan link ke Monitor --}}
         <div class="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-4 border border-amber-200 dark:border-amber-700">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center flex-shrink-0">
@@ -140,9 +140,19 @@
               </svg>
             </div>
             <div>
-              <h4 class="font-semibold text-amber-900 dark:text-amber-200">Request Sedang Diproses</h4>
+              <h4 class="font-semibold text-amber-900 dark:text-amber-200">
+                @if($delivery->request_status === 'processing')
+                  Request Sedang Diproses
+                @else
+                  Menunggu Konfirmasi Warga
+                @endif
+              </h4>
               <p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
-                Kolektor telah ditugaskan. Pantau progress pengambilan di menu Monitor Pengambilan.
+                @if($delivery->request_status === 'processing')
+                  Kolektor telah ditugaskan. Pantau progress pengambilan di menu Monitor Pengambilan.
+                @else
+                  Collector telah mengambil sampah. Menunggu konfirmasi dari warga.
+                @endif
               </p>
             </div>
           </div>
@@ -186,7 +196,7 @@
         </div>
         
       @else
-        {{-- Status belum diproses - tampilkan form penugasan --}}
+        {{-- Status sent - tampilkan form penugasan --}}
       <div>
         <h3 class="text-lg font-semibold text-black dark:text-white">Tugas Kolektor</h3>
         <form action="{{ route('admin.off-schedule-pickups.assign', $delivery->id) }}" method="POST" class="space-y-3">
