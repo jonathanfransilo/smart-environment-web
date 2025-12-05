@@ -20,6 +20,7 @@
         };
     </script>
     <link href="{{ asset('assets/images/logo/sirkular.png') }}" rel="icon">
+    @stack('styles')
     @stack('head:after')
 </head>
 
@@ -86,6 +87,7 @@
     <!-- Notification Script -->
     @include('partials.notification-script')
     
+    @stack('scripts')
     @stack('body:end')
 </body>
 

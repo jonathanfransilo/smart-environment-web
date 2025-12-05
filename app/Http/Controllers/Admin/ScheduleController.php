@@ -475,4 +475,167 @@ class ScheduleController extends Controller
             ['value' => 'Sunday', 'label' => 'Minggu'],
         ];
     }
+
+    /**
+     * Show calendar view for schedules
+     */
+    public function calendar(Request $request): View
+    {
+        $kecamatans = Area::where('level', 'Kecamatan')->orderBy('name')->get();
+        
+        return view('admin.schedules.calendar', compact('kecamatans'));
+    }
+
+    /**
+     * Get calendar events for FullCalendar
+     */
+    public function calendarEvents(Request $request)
+    {
+        $start = $request->input('start');
+        $end = $request->input('end');
+        $kecamatanId = $request->input('kecamatan_id');
+        $areaId = $request->input('area_id');
+
+        // Fix for timezone offset space issue (e.g. "2025-12-01T00:00:00 07:00")
+        if ($start && strlen($start) > 10) {
+            $start = substr($start, 0, 10);
+        }
+        if ($end && strlen($end) > 10) {
+            $end = substr($end, 0, 10);
+        }
+
+        // Parse dates
+        $startDate = Carbon::parse($start)->startOfDay();
+        $endDate = Carbon::parse($end)->endOfDay();
+
+        // Build schedule query
+        $query = Schedule::query()
+            ->with(['area.parent', 'collectorAssignments' => function($q) use ($startDate, $endDate) {
+                $q->where('start_date', '<=', $endDate->toDateString())
+                  ->where(function($sq) use ($startDate) {
+                      $sq->whereNull('end_date')
+                         ->orWhere('end_date', '>=', $startDate->toDateString());
+                  })
+                  ->with('user');
+            }])
+            ->where('is_active', true);
+
+        // Filter by kecamatan
+        if ($kecamatanId) {
+            $query->whereHas('area', function($q) use ($kecamatanId) {
+                $q->where('parent_id', $kecamatanId);
+            });
+        }
+
+        // Filter by specific kelurahan
+        if ($areaId) {
+            $query->where('area_id', $areaId);
+        }
+
+        $schedules = $query->get();
+
+        // Day mapping for Carbon
+        $dayMapping = [
+            'Monday' => Carbon::MONDAY,
+            'Tuesday' => Carbon::TUESDAY,
+            'Wednesday' => Carbon::WEDNESDAY,
+            'Thursday' => Carbon::THURSDAY,
+            'Friday' => Carbon::FRIDAY,
+            'Saturday' => Carbon::SATURDAY,
+            'Sunday' => Carbon::SUNDAY,
+        ];
+
+        $dayLabels = [
+            'Monday' => 'Senin',
+            'Tuesday' => 'Selasa',
+            'Wednesday' => 'Rabu',
+            'Thursday' => 'Kamis',
+            'Friday' => 'Jumat',
+            'Saturday' => 'Sabtu',
+            'Sunday' => 'Minggu',
+        ];
+
+        // Color palette for different schedules
+        $colors = [
+            '#3B82F6', // blue
+            '#10B981', // green
+            '#F59E0B', // yellow
+            '#EF4444', // red
+            '#8B5CF6', // purple
+            '#EC4899', // pink
+            '#06B6D4', // cyan
+            '#F97316', // orange
+        ];
+
+        $events = [];
+        $scheduleColorMap = [];
+        $colorIndex = 0;
+
+        foreach ($schedules as $schedule) {
+            // Assign color to schedule
+            if (!isset($scheduleColorMap[$schedule->id])) {
+                $scheduleColorMap[$schedule->id] = $colors[$colorIndex % count($colors)];
+                $colorIndex++;
+            }
+            $color = $scheduleColorMap[$schedule->id];
+
+            // Find the Carbon day constant
+            $dayOfWeek = $dayMapping[$schedule->day_of_week] ?? null;
+            if ($dayOfWeek === null) continue;
+
+            // Generate events for each occurrence within the date range
+            $currentDate = $startDate->copy();
+            
+            // Move to first occurrence of this day of week
+            while ($currentDate->dayOfWeek !== $dayOfWeek && $currentDate->lte($endDate)) {
+                $currentDate->addDay();
+            }
+
+            while ($currentDate->lte($endDate)) {
+                $pickupTime = Carbon::parse($schedule->pickup_time)->format('H:i');
+                $eventStart = $currentDate->copy()->setTimeFromTimeString($pickupTime);
+                $eventEnd = $eventStart->copy()->addHour();
+
+                // Get active collectors for this date
+                $activeCollectors = $schedule->collectorAssignments->filter(function($assignment) use ($currentDate) {
+                    $assignmentStart = Carbon::parse($assignment->start_date);
+                    $assignmentEnd = $assignment->end_date ? Carbon::parse($assignment->end_date) : null;
+                    
+                    return $currentDate->gte($assignmentStart) && 
+                           ($assignmentEnd === null || $currentDate->lte($assignmentEnd));
+                });
+
+                $collectorNames = $activeCollectors->map(fn($a) => $a->user->name ?? '-')->join(', ');
+                $hasCollector = $activeCollectors->isNotEmpty();
+
+                $areaName = $schedule->area->name ?? '-';
+                $kecamatanName = $schedule->area->parent->name ?? '-';
+
+                $events[] = [
+                    'id' => $schedule->id . '_' . $currentDate->format('Y-m-d'),
+                    'title' => $areaName,
+                    'start' => $eventStart->toIso8601String(),
+                    'end' => $eventEnd->toIso8601String(),
+                    'backgroundColor' => $hasCollector ? $color : '#9CA3AF',
+                    'borderColor' => $hasCollector ? $color : '#6B7280',
+                    'textColor' => '#FFFFFF',
+                    'extendedProps' => [
+                        'schedule_id' => $schedule->id,
+                        'area_name' => $areaName,
+                        'kecamatan_name' => $kecamatanName,
+                        'day_label' => $dayLabels[$schedule->day_of_week] ?? $schedule->day_of_week,
+                        'pickup_time' => $pickupTime,
+                        'collectors' => $collectorNames ?: 'Belum ada collector',
+                        'has_collector' => $hasCollector,
+                        'collector_count' => $activeCollectors->count(),
+                    ],
+                ];
+
+                // Move to next week
+                $currentDate->addWeek();
+            }
+        }
+
+        return response()->json($events);
+    }
 }

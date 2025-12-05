@@ -68,8 +68,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // Schedules
     Route::get('/schedules/kelurahans', [\App\Http\Controllers\Admin\ScheduleController::class, 'getKelurahans'])->name('admin.schedules.kelurahans');
     Route::get('/schedules/{schedule}/check-conflict', [\App\Http\Controllers\Admin\ScheduleController::class, 'checkConflict'])->name('admin.schedules.check-conflict');
+    Route::get('/schedules/calendar', [\App\Http\Controllers\Admin\ScheduleController::class, 'calendar'])->name('admin.schedules.calendar');
+    Route::get('/schedules/calendar-events', [\App\Http\Controllers\Admin\ScheduleController::class, 'calendarEvents'])->name('admin.schedules.calendar-events');
     Route::resource('schedules', \App\Http\Controllers\Admin\ScheduleController::class, ['as' => 'admin'])->except(['show']);
-    Route::get('/schedules/calendar', fn() => View::make('admin.schedules.calendar'))->name('admin.schedules.calendar');
 
     // Collector Assignments (custom routes MUST be before resource routes)
     Route::prefix('collector-assignments')->name('admin.collector-assignments.')->controller(CollectorAssignmentController::class)->group(function () {

@@ -45,6 +45,13 @@
           if(!$url) return false;
           $path = ltrim(parse_url($url, PHP_URL_PATH), '/');
           if($path === '') return false;
+          
+          // Fix specific conflict: admin/schedules vs admin/schedules/calendar
+          // If we are checking 'admin/schedules' but the current request is 'admin/schedules/calendar', return false
+          if ($path === 'admin/schedules' && request()->is('admin/schedules/calendar*')) {
+              return false;
+          }
+
           return request()->is($path) || request()->is($path.'/*');
       };
     @endphp
