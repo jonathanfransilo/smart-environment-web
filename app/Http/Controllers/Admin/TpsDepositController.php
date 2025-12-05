@@ -39,4 +39,10 @@ class TpsDepositController extends Controller
 
         return view('admin.tps_deposits.index', compact('deposits', 'garbageDumps'));
     }
+
+    public function show(TpsDeposit $tpsDeposit)
+    {
+        $tpsDeposit->load(['collector', 'garbageDump']);
+        return view('admin.tps_deposits.show', compact('tpsDeposit'));
+    }
 }

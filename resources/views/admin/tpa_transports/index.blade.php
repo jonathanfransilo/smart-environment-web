@@ -93,6 +93,9 @@
             </x-table.cell>
             <x-table.cell>
               <div class="flex flex-wrap items-center gap-2">
+                <x-button as="a" href="{{ route('admin.tpa-transports.show', $transport->id) }}" variant="secondary" size="sm">
+                  Lihat
+                </x-button>
                 <x-button as="a" href="{{ route('admin.tpa-transports.edit', $transport->id) }}" variant="secondary" size="sm">
                   Edit
                 </x-button>

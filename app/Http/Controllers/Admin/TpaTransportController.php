@@ -33,6 +33,12 @@ class TpaTransportController extends Controller
         return view('admin.tpa_transports.index', compact('transports'));
     }
 
+    public function show(TpaTransport $tpaTransport)
+    {
+        $tpaTransport->load(['garbageDump', 'collector']);
+        return view('admin.tpa_transports.show', compact('tpaTransport'));
+    }
+
     public function create()
     {
         $garbageDumps = GarbageDump::where('status', 'active')->orderBy('name')->get();

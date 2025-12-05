@@ -45,6 +45,7 @@
           ['label' => 'TPS Tujuan', 'class' => 'min-w-[200px]'],
           ['label' => 'Lokasi', 'class' => 'min-w-[150px]'],
           ['label' => 'Catatan', 'class' => 'min-w-[200px]'],
+          ['label' => 'Aksi', 'class' => 'min-w-[100px]'],
       ]" empty="Tidak ada data riwayat setor.">
         @foreach($deposits as $deposit)
           <x-table.row>
@@ -83,6 +84,11 @@
             </x-table.cell>
             <x-table.cell>
               <span class="text-gray-600 dark:text-gray-400">{{ $deposit->notes ?? '-' }}</span>
+            </x-table.cell>
+            <x-table.cell>
+              <x-button as="a" href="{{ route('admin.tps-deposits.show', $deposit->id) }}" variant="secondary" size="sm">
+                Lihat
+              </x-button>
             </x-table.cell>
           </x-table.row>
         @endforeach

@@ -106,7 +106,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('off-schedule-pickups/{id}/reject', [OffSchedulePickupController::class, 'reject'])->name('admin.off-schedule-pickups.reject');
 
     // TPA Transports (Log Keluar dari TPS)
-    Route::resource('tpa-transports', \App\Http\Controllers\Admin\TpaTransportController::class, ['as' => 'admin'])->except(['show']);        // Analytics
+    Route::resource('tpa-transports', \App\Http\Controllers\Admin\TpaTransportController::class, ['as' => 'admin']);        // Analytics
     Route::get('/analytics/areas', fn() => View::make('admin.analytics.areas'))->name('admin.analytics.areas');
 
     // TPS Management
@@ -117,6 +117,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // TPS Deposits
     Route::get('/tps-deposits', [\App\Http\Controllers\Admin\TpsDepositController::class, 'index'])->name('admin.tps-deposits.index');
+    Route::get('/tps-deposits/{tpsDeposit}', [\App\Http\Controllers\Admin\TpsDepositController::class, 'show'])->name('admin.tps-deposits.show');
 
     // Billing
     Route::resource('invoices', \App\Http\Controllers\Admin\InvoiceController::class, ['as' => 'admin']);
