@@ -569,7 +569,8 @@
       @endif
     </div>
 
-    <!-- Kolektor Card -->
+    <!-- Kolektor Card - Hanya tampil untuk kategori sampah_menumpuk dan sampah_tidak_diangkut -->
+    @if($showAssignForm)
     <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03] p-6">
       <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Petugas yang Ditugaskan</h3>
       @if($complaint->assignee)
@@ -602,6 +603,7 @@
         </div>
       @endif
     </div>
+    @endif
 
     <!-- Service Account Card -->
     @if($complaint->serviceAccount)
