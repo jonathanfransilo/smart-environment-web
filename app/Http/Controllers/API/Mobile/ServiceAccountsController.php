@@ -4,7 +4,13 @@ namespace App\Http\Controllers\API\Mobile;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Mobile\ServiceAccountResource;
+use App\Models\CollectorAssignment;
+use App\Models\Rw;
 use App\Models\ServiceAccount;
+use App\Models\User;
+use App\Notifications\User\NewServiceAccountCreatedNotification;
+use App\Notifications\Admin\NewRwNeedsCollectorNotification;
+use App\Services\NotificationService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -13,6 +19,10 @@ use Illuminate\Http\Request;
 class ServiceAccountsController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(protected NotificationService $notificationService)
+    {
+    }
 
     public function index(Request $request)
     {
@@ -97,7 +107,7 @@ class ServiceAccountsController extends Controller
             }
             // Otherwise keep as-is (e.g., custom RW names)
             
-            $rw = \App\Models\Rw::firstOrCreate(
+            $rw = Rw::firstOrCreate(
                 [
                     'kelurahan_id' => $data['area_id'],
                     'name' => $rwName,
@@ -109,6 +119,9 @@ class ServiceAccountsController extends Controller
             );
             
             $rwId = $rw->id;
+            $isNewRw = $rw->wasRecentlyCreated;
+        } else {
+            $isNewRw = false;
         }
 
         unset($data['rw_name']); // Remove rw_name from data
@@ -125,6 +138,30 @@ class ServiceAccountsController extends Controller
             'invoices' => fn ($q) => $q->where('status', 'not_paid'),
             'wasteDeliveries' => fn ($q) => $q->latest('scheduled_at')->limit(1),
         ]);
+
+        // Send notification to user
+        $user->notify(new NewServiceAccountCreatedNotification($serviceAccount));
+
+        // If this is a new RW or RW has no collector assigned, notify admins
+        if ($isNewRw) {
+            $this->notificationService->sendToAdmins(
+                new NewRwNeedsCollectorNotification($serviceAccount->rw)
+            );
+        } elseif ($serviceAccount->rw) {
+            // Check if RW has any active collector assignments
+            $hasCollector = CollectorAssignment::where('rw_id', $serviceAccount->rw_id)
+                ->where(function ($q) {
+                    $q->whereNull('end_date')
+                      ->orWhere('end_date', '>=', now()->toDateString());
+                })
+                ->exists();
+            
+            if (!$hasCollector) {
+                $this->notificationService->sendToAdmins(
+                    new NewRwNeedsCollectorNotification($serviceAccount->rw)
+                );
+            }
+        }
 
         return $this->ok(ServiceAccountResource::make($serviceAccount)->toArray($request));
     }
@@ -164,7 +201,7 @@ class ServiceAccountsController extends Controller
             
             $areaId = $data['area_id'] ?? $serviceAccount->area_id;
             
-            $rw = \App\Models\Rw::firstOrCreate(
+            $rw = Rw::firstOrCreate(
                 [
                     'kelurahan_id' => $areaId,
                     'name' => $rwName,

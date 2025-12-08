@@ -48,6 +48,7 @@ use App\Http\Controllers\API\Mobile\Resident\OffSchedulePickupController as Resi
 
 // Webhook Controllers
 use App\Http\Controllers\API\MidtransWebhookController;
+use App\Http\Controllers\API\NotificationsController;
 
 // Password Reset & Email Verification Controllers
 use App\Http\Controllers\API\Mobile\Auth\PasswordResetController;
@@ -77,6 +78,21 @@ Route::prefix('v1')->group(function () {
 
         // Mobile Routes
         Route::prefix('mobile')->group(function () {
+            // Notifications (for all authenticated mobile users)
+            Route::prefix('notifications')->group(function () {
+                Route::get('/', [NotificationsController::class, 'index']);
+                Route::get('/unread', [NotificationsController::class, 'unread']);
+                Route::get('/unread-count', [NotificationsController::class, 'unreadCount']);
+                Route::get('/categories', [NotificationsController::class, 'categories']);
+                Route::get('/{id}', [NotificationsController::class, 'show']);
+                Route::post('/{id}/read', [NotificationsController::class, 'markAsRead']);
+                Route::post('/read-all', [NotificationsController::class, 'markAllAsRead']);
+                Route::post('/read-multiple', [NotificationsController::class, 'markMultipleAsRead']);
+                Route::delete('/{id}', [NotificationsController::class, 'destroy']);
+                Route::delete('/clear-read', [NotificationsController::class, 'clearRead']);
+                Route::post('/delete-multiple', [NotificationsController::class, 'destroyMultiple']);
+            });
+
             // General mobile routes (for both resident & collector)
             Route::get('/dashboard', MobileDashboardController::class);
             Route::get('/areas', [MobileAreasController::class, 'index']);

@@ -38,7 +38,7 @@ class NotificationController extends Controller
     /**
      * Mark a notification as read
      */
-    public function markAsRead($id)
+    public function markAsRead(Request $request, $id)
     {
         $notification = Auth::user()
             ->notifications()
@@ -47,20 +47,35 @@ class NotificationController extends Controller
 
         if ($notification) {
             $notification->markAsRead();
-            return response()->json(['success' => true]);
+            
+            // Check if it's an AJAX request
+            if ($request->expectsJson()) {
+                return response()->json(['success' => true]);
+            }
+            
+            return back()->with('success', 'Notifikasi berhasil ditandai sebagai sudah dibaca.');
         }
 
-        return response()->json(['success' => false], 404);
+        if ($request->expectsJson()) {
+            return response()->json(['success' => false], 404);
+        }
+        
+        return back()->with('error', 'Notifikasi tidak ditemukan.');
     }
 
     /**
      * Mark all notifications as read
      */
-    public function markAllAsRead()
+    public function markAllAsRead(Request $request)
     {
         Auth::user()->unreadNotifications->markAsRead();
         
-        return response()->json(['success' => true]);
+        // Check if it's an AJAX request
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true]);
+        }
+        
+        return back()->with('success', 'Semua notifikasi berhasil ditandai sebagai sudah dibaca.');
     }
 
     /**

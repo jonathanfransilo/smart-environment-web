@@ -7,7 +7,10 @@ use App\Models\Complaint;
 use App\Models\ComplaintPhoto;
 use App\Models\User;
 use App\Models\ServiceAccount;
+use App\Notifications\User\ComplaintStatusNotification;
+use App\Notifications\Collector\NewComplaintTaskNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -219,6 +222,24 @@ class ComplaintController extends Controller
             );
         }
 
+        // Send notification to user that complaint is being processed
+        try {
+            if ($complaint->user) {
+                $complaint->user->notify(
+                    new ComplaintStatusNotification($complaint, 'in_progress', $collector->name)
+                );
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to send complaint in_progress notification to user: ' . $e->getMessage());
+        }
+
+        // Send notification to collector about new task
+        try {
+            $collector->notify(new NewComplaintTaskNotification($complaint));
+        } catch (\Exception $e) {
+            Log::error('Failed to send new complaint task notification to collector: ' . $e->getMessage());
+        }
+
         return back()->with('success', 'Kolektor berhasil ditugaskan.');
     }
 
@@ -282,6 +303,18 @@ class ComplaintController extends Controller
                 $note = $validated['resolution_description'];
             }
             $complaint->addHistory($validated['status'], null, $note);
+
+            // Send notification to user about status change
+            try {
+                if ($complaint->user && in_array($validated['status'], ['in_progress', 'resolved', 'rejected', 'pending_confirmation'])) {
+                    $collectorName = $complaint->assignee?->name;
+                    $complaint->user->notify(
+                        new ComplaintStatusNotification($complaint, $validated['status'], $collectorName)
+                    );
+                }
+            } catch (\Exception $e) {
+                Log::error('Failed to send complaint status notification: ' . $e->getMessage());
+            }
         }
 
         return back()->with('success', 'Status pengaduan berhasil diperbarui.');

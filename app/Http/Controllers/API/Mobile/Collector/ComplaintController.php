@@ -4,8 +4,11 @@ namespace App\Http\Controllers\API\Mobile\Collector;
 
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
+use App\Notifications\Admin\CollectorCompletedComplaintNotification;
+use App\Services\NotificationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -188,6 +191,18 @@ class ComplaintController extends Controller
             }
             
             $complaint->addHistory($finalStatus, $description, null, $user->id);
+
+            // Send notification to admins when collector completes complaint
+            // Only for categories: sampah_tidak_diangkut, sampah_menumpuk
+            if (in_array($finalStatus, ['resolved', 'pending_confirmation']) 
+                && in_array($complaint->type, ['sampah_tidak_diangkut', 'sampah_menumpuk'])) {
+                try {
+                    $notificationService = app(NotificationService::class);
+                    $notificationService->sendToAdmins(new CollectorCompletedComplaintNotification($complaint));
+                } catch (\Exception $e) {
+                    Log::error('Failed to send collector completed complaint notification: ' . $e->getMessage());
+                }
+            }
         }
 
         return $this->ok([

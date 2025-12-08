@@ -5,6 +5,8 @@ namespace App\Http\Controllers\API\Mobile\Resident;
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
 use App\Models\ComplaintHistory;
+use App\Notifications\Admin\NewComplaintNotification;
+use App\Services\NotificationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -157,6 +159,14 @@ class ComplaintController extends Controller
 
         // Load photos relationship
         $complaint->load('photos');
+
+        // Send notification to admins about new complaint
+        try {
+            $notificationService = app(NotificationService::class);
+            $notificationService->sendToAdmins(new NewComplaintNotification($complaint));
+        } catch (\Exception $e) {
+            Log::error('Failed to send new complaint notification: ' . $e->getMessage());
+        }
 
         return $this->created([
             'id' => $complaint->id,

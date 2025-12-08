@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Models\ServiceAccount;
 use App\Models\WasteDelivery;
+use App\Notifications\Admin\NewPickupRequestNotification;
+use App\Services\NotificationService;
 use App\Services\OffSchedulePickupService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -156,6 +159,14 @@ class OffSchedulePickupController extends Controller
                 'day_name' => $pickup->pickup_date->translatedFormat('l'),
             ]);
             $response['message'] = 'Request pengambilan berhasil dikirim. Jadwal pickup berikutnya dalam minggu ini telah di-skip.';
+        }
+
+        // Send notification to admins about new pickup request
+        try {
+            $notificationService = app(NotificationService::class);
+            $notificationService->sendToAdmins(new NewPickupRequestNotification($delivery));
+        } catch (\Exception $e) {
+            Log::error('Failed to send new pickup request notification: ' . $e->getMessage());
         }
 
         return response()->json($response, 201);

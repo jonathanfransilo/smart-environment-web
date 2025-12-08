@@ -137,7 +137,7 @@
                     <div x-show="dropdownOpen"
                         class="shadow-theme-lg dark:bg-gray-dark absolute -right-[240px] mt-[17px] flex h-[480px] w-[350px] flex-col rounded-2xl border border-gray-200 bg-white p-3 sm:w-[361px] lg:right-0 dark:border-gray-800">
                         <div
-                            class="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
+                            class="flex-shrink-0 mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                             <h5 class="text-lg font-semibold text-gray-800 dark:text-white/90">
                                 Notification
                             </h5>
@@ -152,7 +152,7 @@
                             </button>
                         </div>
 
-                        <ul class="custom-scrollbar flex h-auto flex-col overflow-y-auto notification-dropdown-content">
+                        <ul class="custom-scrollbar flex-1 flex flex-col overflow-y-auto notification-dropdown-content min-h-0">
                             <li class="flex items-center justify-center p-8">
                                 <div class="flex flex-col items-center gap-2">
                                     <svg class="animate-spin h-8 w-8 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -165,7 +165,7 @@
                         </ul>
 
                         <a href="{{ route('admin.notifications.index') }}"
-                            class="text-theme-sm shadow-theme-xs mt-3 flex justify-center rounded-lg border border-gray-300 bg-white p-3 font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200">
+                            class="flex-shrink-0 text-theme-sm shadow-theme-xs mt-3 flex justify-center rounded-lg border border-gray-300 bg-white p-3 font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200">
                             Lihat Semua Notifikasi
                         </a>
                     </div>

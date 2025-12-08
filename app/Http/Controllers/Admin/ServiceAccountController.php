@@ -7,6 +7,7 @@ use App\Models\ServiceAccount;
 use App\Models\User;
 use App\Models\Area;
 use App\Models\Rw;
+use App\Notifications\User\ServiceAccountDeactivatedByAdminNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -206,9 +207,18 @@ class ServiceAccountController extends Controller
 
         // Kirim notifikasi jika status berubah dari active ke inactive
         if ($wasActive && $nowInactive) {
+            // Notifikasi ke admins (existing)
             $admins = User::role('admin')->get();
             foreach ($admins as $admin) {
                 $admin->notify(new \App\Notifications\ServiceAccountDeactivatedNotification($serviceAccount));
+            }
+
+            // Notifikasi ke user yang memiliki akun layanan
+            if ($serviceAccount->user) {
+                $reason = $request->input('deactivation_reason'); // Optional reason from admin
+                $serviceAccount->user->notify(
+                    new ServiceAccountDeactivatedByAdminNotification($serviceAccount, $reason)
+                );
             }
         }
 
