@@ -46,23 +46,30 @@ class HomeController extends Controller
         $dashboardStats = [
             'collectors' => User::role('collector')->count(),
             'serviceAccounts' => ServiceAccount::count(),
-            'paymentsReceived' => Payment::where('status', 'paid')->count(),
+            // Count payments with status 'settlement' or 'success' (Midtrans success statuses)
+            'paymentsReceived' => Payment::whereIn('status', ['settlement', 'success'])->count(),
             'totalTps' => GarbageDump::count(),
         ];
 
         // Complaint status distribution for pie chart
+        // Note: 'open' = Menunggu, 'in_progress' = Diproses, 'resolved' = Selesai, 'rejected' = Ditolak
         $complaintStats = [
-            'pending' => Complaint::where('status', 'pending')->count(),
+            'pending' => Complaint::where('status', 'open')->count(),
             'in_progress' => Complaint::where('status', 'in_progress')->count(),
             'resolved' => Complaint::where('status', 'resolved')->count(),
             'rejected' => Complaint::where('status', 'rejected')->count(),
         ];
 
-        // Top 5 areas with most waste pickups (by bag count)
-        $topAreas = Area::where('level', 'Kecamatan')
+        // Top 5 areas (Kecamatan) with most waste pickups
+        // Service accounts are linked to Kelurahan, which has parent_id pointing to Kecamatan
+        $topAreas = Area::where('areas.level', 'Kecamatan')
             ->select('areas.id', 'areas.name')
-            ->leftJoin('service_accounts', 'service_accounts.area_id', '=', 'areas.id')
-            ->leftJoin('waste_deliveries', 'waste_deliveries.service_account_id', '=', 'service_accounts.id')
+            ->leftJoin('areas as kelurahan', 'kelurahan.parent_id', '=', 'areas.id')
+            ->leftJoin('service_accounts', 'service_accounts.area_id', '=', 'kelurahan.id')
+            ->leftJoin('waste_deliveries', function($join) {
+                $join->on('waste_deliveries.service_account_id', '=', 'service_accounts.id')
+                     ->where('waste_deliveries.status', 'collected');
+            })
             ->selectRaw('COALESCE(SUM(waste_deliveries.bag_count), 0) as total_bags')
             ->groupBy('areas.id', 'areas.name')
             ->orderByDesc('total_bags')
