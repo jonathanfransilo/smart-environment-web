@@ -18,6 +18,9 @@
     'primary' => 'bg-brand-500 text-white hover:bg-brand-600',
     'secondary' => 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600',
     'danger' => 'bg-red-600 text-white hover:bg-red-500',
+    'warning' => 'bg-yellow-500 text-white hover:bg-yellow-600',
+    'success' => 'bg-green-600 text-white hover:bg-green-500',
+    'info' => 'bg-blue-600 text-white hover:bg-blue-500',
     'link' => 'text-primary hover:underline px-0 py-0',
   ];
   $classes = $base.' '.($sizes[$size] ?? $sizes['md']).' '.($variants[$variant] ?? $variants['primary']);

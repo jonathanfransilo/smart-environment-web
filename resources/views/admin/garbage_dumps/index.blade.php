@@ -139,6 +139,9 @@
             </x-table.cell>
             <x-table.cell>
               <div class="flex flex-wrap items-center gap-2">
+                <x-button as="a" href="{{ route('admin.garbage-dumps.show', $tps->id) }}" variant="info" size="sm">
+                  Detail
+                </x-button>
                 <x-button as="a" href="{{ route('admin.garbage-dumps.edit', $tps->id) }}" variant="secondary" size="sm">
                   Edit
                 </x-button>

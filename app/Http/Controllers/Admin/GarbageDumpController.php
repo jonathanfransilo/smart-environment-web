@@ -182,7 +182,7 @@ class GarbageDumpController extends Controller
      */
     public function show($id)
     {
-        $garbageDump = GarbageDump::with(['kecamatan', 'kelurahan', 'rw', 'deposits.collector'])
+        $garbageDump = GarbageDump::with(['kecamatan', 'kelurahan', 'rw', 'deposits.collector', 'collectors'])
             ->findOrFail($id);
 
         // Get recent deposits
