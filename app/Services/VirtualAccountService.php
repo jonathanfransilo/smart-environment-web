@@ -50,6 +50,14 @@ class VirtualAccountService
     }
 
     /**
+     * Generate VA expiry at the end of the current month (Hari-H penagihan).
+     */
+    public function generateMonthEndExpiry(): Carbon
+    {
+        return Carbon::now()->endOfMonth()->endOfDay();
+    }
+
+    /**
      * Validate VA number format
      *
      * @param string $vaNumber

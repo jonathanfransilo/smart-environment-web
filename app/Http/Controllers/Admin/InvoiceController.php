@@ -9,6 +9,7 @@ use App\Models\WasteDelivery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class InvoiceController extends Controller
 {
@@ -92,7 +93,14 @@ class InvoiceController extends Controller
 
         DB::beginTransaction();
         try {
-            $invoice = Invoice::create($validator->validated());
+            $payload = $validator->validated();
+
+            // Default jatuh tempo ke akhir bulan jika tidak diisi agar sinkron dengan pengingat H-3 s/d H.
+            if (empty($payload['va_expiry_at'])) {
+                $payload['va_expiry_at'] = Carbon::now()->endOfMonth()->endOfDay();
+            }
+
+            $invoice = Invoice::create($payload);
 
             DB::commit();
             return redirect()->route('admin.invoices.index')

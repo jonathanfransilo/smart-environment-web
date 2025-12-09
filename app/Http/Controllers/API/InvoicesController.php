@@ -55,10 +55,12 @@ class InvoicesController extends BaseResourceController
 
         // Auto-generate VA number and expiry
         $bank = $validated['bank'] ?? 'bca';
-        $expiryDays = $validated['va_expiry_days'] ?? 7;
+        $expiryDays = $validated['va_expiry_days'] ?? null;
 
         $validated['va_number'] = $this->vaService->generateVANumber($bank);
-        $validated['va_expiry_at'] = $this->vaService->generateExpiryDate($expiryDays);
+        $validated['va_expiry_at'] = $expiryDays
+            ? $this->vaService->generateExpiryDate($expiryDays)
+            : $this->vaService->generateMonthEndExpiry();
         $validated['status'] = $validated['status'] ?? 'not_paid';
         $validated['issued_at'] = $validated['issued_at'] ?? Carbon::now();
 
