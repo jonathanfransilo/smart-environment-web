@@ -207,7 +207,8 @@ class AuthController extends Controller
         // Delete reset token
         \DB::table('password_reset_tokens')->where('email', $request->email)->delete();
 
-        return back()->with('success', 'Password berhasil diubah!');
+        // Redirect to login page with success message
+        return redirect()->route('login')->with('success', 'Password berhasil diubah! Silakan login dengan password baru Anda.');
     }
 
     private function resolveAppBaseUrl(): string
