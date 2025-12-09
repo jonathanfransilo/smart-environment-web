@@ -79,6 +79,8 @@
             font-size: 16px;
             font-weight: 600;
             transition: transform 0.2s;
+            border: none;
+            cursor: pointer;
         }
         .btn:hover {
             transform: translateY(-2px);
@@ -167,9 +169,27 @@
             </div>
         @endif
 
-        /* <a href="{{ config('app.url') }}" class="btn">
-            {{ $success ? 'Tutup Halaman Ini' : 'Kembali ke Beranda' }}
-        </a> */
+        @if($success)
+            <button onclick="closeWindow()" class="btn">
+                Tutup Halaman Ini
+            </button>
+        @else
+            <a href="{{ config('app.url') }}" class="btn">
+                Kembali ke Beranda
+            </a>
+        @endif
+
+        <script>
+            function closeWindow() {
+                // Try to close the window/tab
+                window.close();
+                
+                // If window.close() doesn't work (security restrictions), show a message
+                setTimeout(function() {
+                    alert('Silakan tutup tab ini secara manual.');
+                }, 300);
+            }
+        </script>
 
         <div class="footer">
             <p class="footer-text">🌱 Smart Environment - Aplikasi Pengelolaan Sampah</p>
