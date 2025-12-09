@@ -500,8 +500,10 @@ function loadStatistics() {
                 }
                 
                 if (collectedEl) {
+                    // Sum both 'collected' (scheduled) and 'completed' (request) as completed
                     const collected = (data.by_status && data.by_status.collected !== undefined) ? data.by_status.collected : 0;
-                    collectedEl.textContent = collected;
+                    const completed = (data.by_status && data.by_status.completed !== undefined) ? data.by_status.completed : 0;
+                    collectedEl.textContent = collected + completed;
                 }
                 
                 if (rateEl && progressEl) {

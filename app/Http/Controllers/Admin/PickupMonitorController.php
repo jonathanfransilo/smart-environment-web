@@ -98,27 +98,26 @@ class PickupMonitorController extends Controller
                 'invoice'
             ]);
         
-        // Include both scheduled pickups and off-schedule requests
-        $query->where(function($q) use ($request) {
+        // Get the date filter
+        $date = $request->has('date') ? Carbon::parse($request->date) : today();
+        
+        // Include both scheduled pickups and off-schedule requests filtered by date
+        $query->where(function($q) use ($date) {
             // Scheduled pickups based on date
-            $q->where(function($sub) use ($request) {
-                $sub->where('pickup_type', 'scheduled');
-                
-                // Filter by date for scheduled pickups
-                if ($request->has('date')) {
-                    $date = Carbon::parse($request->date);
-                    $sub->whereDate('pickup_date', $date);
-                } else {
-                    // Default: today
-                    $sub->whereDate('pickup_date', today());
-                }
+            $q->where(function($sub) use ($date) {
+                $sub->where('pickup_type', 'scheduled')
+                    ->whereDate('pickup_date', $date);
             });
             
-            // Off-schedule requests - show all except 'sent' (not yet assigned)
-            // Always visible regardless of date filter for easier monitoring
-            $q->orWhere(function($sub) {
+            // Off-schedule requests - filter by requested_pickup_date or pickup_date
+            $q->orWhere(function($sub) use ($date) {
                 $sub->where('pickup_type', 'request')
-                    ->where('request_status', '!=', 'sent');
+                    ->where('request_status', '!=', 'sent')
+                    ->where(function($dateFilter) use ($date) {
+                        // Match by pickup_date or requested_pickup_date
+                        $dateFilter->whereDate('pickup_date', $date)
+                            ->orWhereDate('requested_pickup_date', $date);
+                    });
             });
         });
 
@@ -176,9 +175,9 @@ class PickupMonitorController extends Controller
             });
         }
 
-        // Sort
-        $sortBy = $request->get('sort_by', 'pickup_date');
-        $sortOrder = $request->get('sort_order', 'asc');
+        // Sort - default terbaru di atas (descending by id)
+        $sortBy = $request->get('sort_by', 'id');
+        $sortOrder = $request->get('sort_order', 'desc');
         $query->orderBy($sortBy, $sortOrder);
 
         // Paginate
@@ -267,7 +266,26 @@ class PickupMonitorController extends Controller
             ? Carbon::parse($request->date)
             : today();
 
-        $query = WasteDelivery::whereDate('pickup_date', $date);
+        // Include both scheduled pickups (by date) and request pickups filtered by date
+        // This should match the same logic as monitor() method for consistency
+        $query = WasteDelivery::where(function($q) use ($date) {
+            // Scheduled pickups based on date
+            $q->where(function($sub) use ($date) {
+                $sub->where('pickup_type', 'scheduled')
+                    ->whereDate('pickup_date', $date);
+            });
+            
+            // Off-schedule/request pickups - filter by requested_pickup_date or pickup_date
+            $q->orWhere(function($sub) use ($date) {
+                $sub->where('pickup_type', 'request')
+                    ->where('request_status', '!=', 'sent')
+                    ->where(function($dateFilter) use ($date) {
+                        // Match by pickup_date or requested_pickup_date
+                        $dateFilter->whereDate('pickup_date', $date)
+                            ->orWhereDate('requested_pickup_date', $date);
+                    });
+            });
+        });
 
         // Apply filters if provided (use filled() instead of has() to check for non-empty values)
         if ($request->filled('area_id') && $request->area_id != 'all') {
@@ -277,13 +295,18 @@ class PickupMonitorController extends Controller
         }
 
         if ($request->filled('collector_id') && $request->collector_id != 'all') {
-            $query->whereHas('schedule.collectorAssignments', function($q) use ($request) {
-                $q->where('user_id', $request->collector_id)
-                  ->where('start_date', '<=', now())
-                  ->where(function($q) {
-                      $q->whereNull('end_date')
-                        ->orWhere('end_date', '>=', now());
-                  });
+            $query->where(function($q) use ($request) {
+                // For scheduled pickups
+                $q->whereHas('schedule.collectorAssignments', function($sub) use ($request) {
+                    $sub->where('user_id', $request->collector_id)
+                        ->where('start_date', '<=', now())
+                        ->where(function($dateQ) {
+                            $dateQ->whereNull('end_date')
+                                  ->orWhere('end_date', '>=', now());
+                        });
+                })
+                // For off-schedule pickups
+                ->orWhere('assigned_collector_id', $request->collector_id);
             });
         }
 
@@ -299,7 +322,8 @@ class PickupMonitorController extends Controller
             ->pluck('count', 'confirmation_status');
 
         $totalAmount = (clone $query)->sum('total_amount');
-        $totalCompleted = (clone $query)->where('status', 'collected')->count();
+        // Count both 'collected' (scheduled) and 'completed' (request) as completed
+        $totalCompleted = (clone $query)->whereIn('status', ['collected', 'completed'])->count();
         $completionRate = $total > 0 ? round(($totalCompleted / $total) * 100, 2) : 0;
 
         // Get active collectors today (simplified - just count collectors with role)
