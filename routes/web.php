@@ -138,7 +138,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('wastes', \App\Http\Controllers\Admin\WasteController::class, ['as' => 'admin']);
     Route::post('/sampah/size', [\App\Http\Controllers\Admin\WasteController::class, 'storeSize'])->name('admin.sampah.size.store');
     Route::get('/service-accounts/kelurahans', [\App\Http\Controllers\Admin\ServiceAccountController::class, 'getKelurahans'])->name('admin.service-accounts.kelurahans');
-    Route::resource('service-accounts', \App\Http\Controllers\Admin\ServiceAccountController::class, ['as' => 'admin'])->except(['show']);
+    Route::resource('service-accounts', \App\Http\Controllers\Admin\ServiceAccountController::class, ['as' => 'admin']);
 
     // Settings
     Route::get('/settings', [\App\Http\Controllers\Admin\AppSettingsController::class, 'index'])->name('admin.settings.index');

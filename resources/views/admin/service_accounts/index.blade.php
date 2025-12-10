@@ -114,7 +114,7 @@
             </x-table.cell>
             <x-table.cell>
               <div class="flex flex-wrap items-center gap-2">
-                <x-button as="a" href="{{ route('admin.service-accounts.edit', $account->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button>
+                <x-button as="a" href="{{ route('admin.service-accounts.show', $account->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Detail</x-button>
                 <form action="{{ route('admin.service-accounts.destroy', $account->id) }}" method="POST" onsubmit="return confirm('Hapus akun layanan ini?')">
                   @csrf
                   @method('DELETE')
