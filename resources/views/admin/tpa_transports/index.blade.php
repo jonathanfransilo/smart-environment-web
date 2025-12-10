@@ -99,8 +99,7 @@
                 <x-button as="a" href="{{ route('admin.tpa-transports.edit', $transport->id) }}" variant="secondary" size="sm">
                   Edit
                 </x-button>
-                <form action="{{ route('admin.tpa-transports.destroy', $transport->id) }}" method="POST" class="inline" 
-                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini?')">
+                <form action="{{ route('admin.tpa-transports.destroy', $transport->id) }}" method="POST" class="inline delete-form">
                   @csrf
                   @method('DELETE')
                   <x-button type="submit" variant="danger" size="sm">
@@ -118,3 +117,27 @@
   </div>
 </div>
 @endsection
+
+@push('body:end')
+<script>
+  document.querySelectorAll('.delete-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      Swal.fire({
+        title: 'Hapus Riwayat Angkut?',
+        text: 'Data riwayat angkut TPA akan dihapus permanen!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+@endpush

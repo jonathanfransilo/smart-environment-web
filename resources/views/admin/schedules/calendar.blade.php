@@ -244,7 +244,38 @@
         <!-- Content will be injected here -->
       </div>
 
-      <div class="mt-8 flex gap-3">
+      <!-- Quick Assign Form (shown when no collector) -->
+      <div id="quickAssignForm" class="hidden mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+        <h4 class="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-3 flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+          Tambah Collector
+        </h4>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Pilih Collector</label>
+            <select id="quickAssignCollector" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+              <option value="">-- Pilih Collector --</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Tanggal Mulai</label>
+              <input type="date" id="quickAssignStartDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Tanggal Selesai</label>
+              <input type="date" id="quickAssignEndDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+            </div>
+          </div>
+          <div id="quickAssignError" class="hidden text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg"></div>
+          <button type="button" id="quickAssignBtn" onclick="submitQuickAssign()" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-semibold flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            Tugaskan Collector
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 flex gap-3">
         <a id="modalEditLink" href="#" class="flex-1 inline-flex justify-center items-center px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors text-sm font-semibold shadow-lg shadow-blue-500/30">
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
           Edit Jadwal
@@ -262,6 +293,8 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
 <script>
   let calendar;
+  let currentScheduleId = null;
+  let collectorsLoaded = false;
 
   function calendarFilter() {
     return {
@@ -301,12 +334,39 @@
     }
   }
 
+  async function loadCollectors() {
+    if (collectorsLoaded) return;
+    
+    try {
+      const response = await fetch(`{{ route('admin.collector-assignments.collectors') }}`);
+      const collectors = await response.json();
+      
+      const select = document.getElementById('quickAssignCollector');
+      select.innerHTML = '<option value="">-- Pilih Collector --</option>';
+      
+      collectors.forEach(collector => {
+        const option = document.createElement('option');
+        option.value = collector.id;
+        option.textContent = `${collector.name} (${collector.email})`;
+        select.appendChild(option);
+      });
+      
+      collectorsLoaded = true;
+    } catch (error) {
+      console.error('Failed to load collectors:', error);
+    }
+  }
+
   function openEventModal(event) {
     const props = event.extendedProps;
     const modal = document.getElementById('eventModal');
     const content = document.getElementById('modalContent');
     const editLink = document.getElementById('modalEditLink');
     const modalHeader = document.getElementById('modalHeader');
+    const quickAssignForm = document.getElementById('quickAssignForm');
+    const quickAssignError = document.getElementById('quickAssignError');
+
+    currentScheduleId = props.schedule_id;
 
     const statusClass = props.has_collector 
       ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 ring-blue-600/20'
@@ -359,12 +419,101 @@
       </div>
     `;
 
+    // Show/hide quick assign form based on collector status
+    if (!props.has_collector) {
+      loadCollectors();
+      quickAssignForm.classList.remove('hidden');
+      
+      // Set default dates
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('quickAssignStartDate').value = today;
+      document.getElementById('quickAssignStartDate').min = today;
+      
+      // Set end date to 30 days from today
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + 30);
+      document.getElementById('quickAssignEndDate').value = endDate.toISOString().split('T')[0];
+      document.getElementById('quickAssignEndDate').min = today;
+      
+      // Reset form state
+      document.getElementById('quickAssignCollector').value = '';
+      quickAssignError.classList.add('hidden');
+    } else {
+      quickAssignForm.classList.add('hidden');
+    }
+
     editLink.href = `{{ url('admin/schedules') }}/${props.schedule_id}/edit`;
     modal.classList.remove('hidden');
   }
 
+  async function submitQuickAssign() {
+    const collectorId = document.getElementById('quickAssignCollector').value;
+    const startDate = document.getElementById('quickAssignStartDate').value;
+    const endDate = document.getElementById('quickAssignEndDate').value;
+    const errorDiv = document.getElementById('quickAssignError');
+    const submitBtn = document.getElementById('quickAssignBtn');
+
+    // Validation
+    if (!collectorId) {
+      errorDiv.textContent = 'Silakan pilih collector terlebih dahulu.';
+      errorDiv.classList.remove('hidden');
+      return;
+    }
+
+    if (!startDate) {
+      errorDiv.textContent = 'Tanggal mulai harus diisi.';
+      errorDiv.classList.remove('hidden');
+      return;
+    }
+
+    // Disable button and show loading
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<svg class="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Memproses...';
+
+    try {
+      const response = await fetch(`{{ route('admin.collector-assignments.quick-assign') }}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({
+          user_id: collectorId,
+          schedule_id: currentScheduleId,
+          start_date: startDate,
+          end_date: endDate || null,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Close modal and refresh calendar
+        closeEventModal();
+        if (calendar) {
+          calendar.refetchEvents();
+        }
+        // Show success message (you can use a toast notification here)
+        alert(result.message);
+      } else {
+        errorDiv.textContent = result.message || 'Terjadi kesalahan saat menugaskan collector.';
+        errorDiv.classList.remove('hidden');
+      }
+    } catch (error) {
+      console.error('Quick assign error:', error);
+      errorDiv.textContent = 'Terjadi kesalahan jaringan. Silakan coba lagi.';
+      errorDiv.classList.remove('hidden');
+    } finally {
+      // Re-enable button
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Tugaskan Collector';
+    }
+  }
+
   function closeEventModal() {
     document.getElementById('eventModal').classList.add('hidden');
+    currentScheduleId = null;
   }
 
   document.addEventListener('DOMContentLoaded', function() {

@@ -72,7 +72,7 @@ class AdminFeatureMenuSeeder extends Seeder
         $pengguna = $this->child($root, 'Manajemen Pengguna', '#', 'fas fa-users-cog', 9);
             $this->child($pengguna, 'Kelola Pengguna', 'manage-user', '', 1);
             $this->child($pengguna, 'Kelola Role', 'manage-role', '', 2);
-            $this->child($pengguna, 'Kelola Menu', 'manage-menu', '', 3);
+            // $this->child($pengguna, 'Kelola Menu', 'manage-menu', '', 3);
 
         // Attach minimal permissions by domain for visibility
         foreach ([

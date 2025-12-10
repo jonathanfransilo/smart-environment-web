@@ -621,4 +621,110 @@ class CollectorAssignmentController extends Controller
 
         return $translations[$day] ?? $day;
     }
+
+    /**
+     * Get list of collectors for quick assign dropdown
+     */
+    public function getCollectors()
+    {
+        $collectors = User::role('collector')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return response()->json($collectors);
+    }
+
+    /**
+     * Quick assign a collector to a schedule from calendar popup
+     */
+    public function quickAssign(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'schedule_id' => ['required', 'exists:schedules,id'],
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        // Default end_date to 30 days from start if not provided
+        if (empty($data['end_date'])) {
+            $data['end_date'] = \Carbon\Carbon::parse($data['start_date'])->addDays(30)->toDateString();
+        }
+
+        // Check for kecamatan conflict
+        $kecamatanConflict = CollectorAssignment::checkKecamatanConflict(
+            $data['user_id'],
+            $data['schedule_id'],
+            $data['start_date'],
+            $data['end_date']
+        );
+
+        if ($kecamatanConflict) {
+            return response()->json([
+                'success' => false,
+                'message' => sprintf(
+                    'Collector sudah ditugaskan di kecamatan "%s" pada hari %s.',
+                    $kecamatanConflict['existing_kecamatan'],
+                    $this->translateDay($kecamatanConflict['day'])
+                )
+            ], 422);
+        }
+
+        // Check for conflicts with existing assignments
+        $conflict = CollectorAssignment::checkConflict(
+            $data['user_id'],
+            $data['schedule_id'],
+            $data['start_date'],
+            $data['end_date']
+        );
+
+        if ($conflict) {
+            return response()->json([
+                'success' => false,
+                'message' => sprintf(
+                    'Collector sudah ditugaskan ke area "%s" pada hari %s.',
+                    $conflict['existing_area'],
+                    $this->translateDay($conflict['day'])
+                )
+            ], 422);
+        }
+
+        // Check if area already has another collector assigned
+        $areaConflict = CollectorAssignment::checkAreaRwConflict(
+            $data['schedule_id'],
+            $data['start_date'],
+            $data['end_date']
+        );
+
+        if ($areaConflict) {
+            return response()->json([
+                'success' => false,
+                'message' => sprintf(
+                    'Area sudah ditugaskan ke collector %s.',
+                    $areaConflict['collector_name']
+                )
+            ], 422);
+        }
+
+        try {
+            $assignment = CollectorAssignment::create($data);
+
+            // Auto-generate deliveries
+            $generator = app(WasteDeliveryGeneratorService::class);
+            $count = $generator->generateForCollectorAssignment($assignment);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Collector berhasil ditugaskan. {$count} jadwal pengambilan telah dibuat.",
+                'assignment_id' => $assignment->id
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Quick assign failed: " . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menugaskan collector: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

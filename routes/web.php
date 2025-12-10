@@ -78,6 +78,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::get('/schedules', 'getSchedules')->name('schedules');
         Route::get('/rws', 'getRws')->name('rws');
         Route::get('/rws-with-status', 'getRwsWithAssignmentStatus')->name('rws-with-status');
+        Route::post('/quick-assign', 'quickAssign')->name('quick-assign');
+        Route::get('/collectors', 'getCollectors')->name('collectors');
     });
     Route::resource('collector-assignments', CollectorAssignmentController::class, ['as' => 'admin'])->except(['show']);
     Route::get('/collectors/workload', fn() => View::make('admin.notifications.index', ['title' => 'Workload Collector']))->name('admin.collectors.workload');

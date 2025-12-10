@@ -115,7 +115,7 @@
             <x-table.cell>
               <div class="flex flex-wrap items-center gap-2">
                 <x-button as="a" href="{{ route('admin.service-accounts.show', $account->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Detail</x-button>
-                <form action="{{ route('admin.service-accounts.destroy', $account->id) }}" method="POST" onsubmit="return confirm('Hapus akun layanan ini?')">
+                <form action="{{ route('admin.service-accounts.destroy', $account->id) }}" method="POST" class="delete-form">
                   @csrf
                   @method('DELETE')
                   <x-button type="submit" variant="danger" size="sm" class="dark:bg-red-600 dark:hover:bg-red-500">Hapus</x-button>
@@ -134,6 +134,27 @@
 
 @push('body:end')
 <script>
+  // SweetAlert2 delete confirmation
+  document.querySelectorAll('.delete-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      Swal.fire({
+        title: 'Hapus Akun Layanan?',
+        text: 'Data akun layanan akan dihapus permanen!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+
   function filterForm() {
     return {
       kecamatanId: '{{ request('kecamatan_id') }}',

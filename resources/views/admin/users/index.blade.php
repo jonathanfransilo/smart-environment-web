@@ -101,14 +101,14 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 @if($user->trashed())
                                     <!-- Restore button for deleted users -->
-                                    <form action="{{ route('manage-user.restore', $user->id) }}" method="POST" onsubmit="return confirm('Restore this user?')">
+                                    <form action="{{ route('manage-user.restore', $user->id) }}" method="POST" class="restore-form">
                                         @csrf
                                         <x-button type="submit" variant="secondary" size="sm" class="dark:border-green-600 dark:hover:border-green-500">Restore</x-button>
                                     </form>
                                 @else
                                     <!-- Edit and Delete buttons for active users -->
                                     <x-button as="a" href="{{ route('manage-user.edit', $user->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button>
-                                    <form action="{{ route('manage-user.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Deactivate this user?')">
+                                    <form action="{{ route('manage-user.destroy', $user->id) }}" method="POST" class="delete-form">
                                         @csrf
                                         @method('DELETE')
                                         <x-button type="submit" variant="danger" size="sm" class="dark:bg-red-600 dark:hover:bg-red-500">Delete</x-button>
@@ -125,3 +125,47 @@
     </div>
 </div>
 @endsection
+
+@push('body:end')
+<script>
+  document.querySelectorAll('.delete-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      Swal.fire({
+        title: 'Hapus Pengguna?',
+        text: 'Pengguna akan dinonaktifkan dari sistem!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+
+  document.querySelectorAll('.restore-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      Swal.fire({
+        title: 'Restore Pengguna?',
+        text: 'Pengguna akan diaktifkan kembali!',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#16a34a',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Restore!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+@endpush

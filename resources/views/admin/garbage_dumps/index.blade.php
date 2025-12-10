@@ -145,19 +145,19 @@
                 <x-button as="a" href="{{ route('admin.garbage-dumps.edit', $tps->id) }}" variant="secondary" size="sm">
                   Edit
                 </x-button>
-                <form action="{{ route('admin.garbage-dumps.toggle-status', $tps->id) }}" method="POST" class="inline">
+                <form action="{{ route('admin.garbage-dumps.toggle-status', $tps->id) }}" method="POST" class="inline toggle-status-form" data-status="{{ $tps->status }}">
                   @csrf
                   <x-button type="submit" variant="{{ $tps->status === 'active' ? 'warning' : 'success' }}" size="sm">
                     {{ $tps->status === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}
                   </x-button>
                 </form>
-                <form action="{{ route('admin.garbage-dumps.destroy', $tps->id) }}" method="POST" class="inline" 
-                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus TPS ini?')">
+                <form action="{{ route('admin.garbage-dumps.destroy', $tps->id) }}" method="POST" class="inline delete-form">
                   @csrf
                   @method('DELETE')
                   <!-- <x-button type="submit" variant="danger" size="sm">
                     Hapus
                   </x-button> -->
+                </form>
                 </form>
               </div>
             </x-table.cell>
@@ -173,6 +173,50 @@
 
 @push('body:end')
 <script>
+  // SweetAlert2 for toggle status
+  document.querySelectorAll('.toggle-status-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const isActive = form.dataset.status === 'active';
+      
+      Swal.fire({
+        title: isActive ? 'Nonaktifkan TPS?' : 'Aktifkan TPS?',
+        text: isActive ? 'TPS akan dinonaktifkan dan tidak akan muncul dalam daftar aktif.' : 'TPS akan diaktifkan kembali.',
+        icon: isActive ? 'warning' : 'question',
+        showCancelButton: true,
+        confirmButtonColor: isActive ? '#d97706' : '#16a34a',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: isActive ? 'Ya, Nonaktifkan!' : 'Ya, Aktifkan!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+
+  // SweetAlert2 for delete
+  document.querySelectorAll('.delete-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      Swal.fire({
+        title: 'Hapus TPS?',
+        text: 'Data TPS akan dihapus permanen!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+
   function filterForm() {
     return {
       kecamatanId: '{{ request('kecamatan_id') }}',

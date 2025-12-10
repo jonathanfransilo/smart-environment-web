@@ -28,7 +28,7 @@
             <x-table.cell>
               <div class="flex items-center gap-2">
                 <x-button as="a" href="{{ route('manage-role.edit', $role->id) }}" variant="secondary" size="sm" class="dark:border-gray-600 dark:hover:border-gray-500">Edit</x-button>
-                <form action="{{ route('manage-role.destroy', $role->id) }}" method="POST" onsubmit="return confirm('Delete this role?')">
+                <form action="{{ route('manage-role.destroy', $role->id) }}" method="POST" class="delete-form">
                   @csrf
                   @method('DELETE')
                   <x-button type="submit" variant="danger" size="sm" class="dark:bg-red-600 dark:hover:bg-red-500">Delete</x-button>
@@ -42,3 +42,27 @@
   </div>
 </div>
 @endsection
+
+@push('body:end')
+<script>
+  document.querySelectorAll('.delete-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      Swal.fire({
+        title: 'Hapus Role?',
+        text: 'Role akan dihapus permanen! Pastikan tidak ada user yang menggunakan role ini.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+@endpush
