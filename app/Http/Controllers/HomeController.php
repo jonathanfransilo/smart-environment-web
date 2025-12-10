@@ -60,15 +60,21 @@ class HomeController extends Controller
             'rejected' => Complaint::where('status', 'rejected')->count(),
         ];
 
-        // Top 5 areas (Kecamatan) with most waste pickups
+        // Top 5 areas (Kecamatan) with most waste pickups for current month
         // Service accounts are linked to Kelurahan, which has parent_id pointing to Kecamatan
+        $currentMonth = now()->month;
+        $currentYear = now()->year;
+        $currentMonthName = now()->translatedFormat('F Y');
+        
         $topAreas = Area::where('areas.level', 'Kecamatan')
             ->select('areas.id', 'areas.name')
             ->leftJoin('areas as kelurahan', 'kelurahan.parent_id', '=', 'areas.id')
             ->leftJoin('service_accounts', 'service_accounts.area_id', '=', 'kelurahan.id')
-            ->leftJoin('waste_deliveries', function($join) {
+            ->leftJoin('waste_deliveries', function($join) use ($currentMonth, $currentYear) {
                 $join->on('waste_deliveries.service_account_id', '=', 'service_accounts.id')
-                     ->where('waste_deliveries.status', 'collected');
+                     ->where('waste_deliveries.status', 'collected')
+                     ->whereMonth('waste_deliveries.collected_at', $currentMonth)
+                     ->whereYear('waste_deliveries.collected_at', $currentYear);
             })
             ->selectRaw('COALESCE(SUM(waste_deliveries.bag_count), 0) as total_bags')
             ->groupBy('areas.id', 'areas.name')
@@ -88,14 +94,16 @@ class HomeController extends Controller
             ->take(5)
             ->get();
 
-        $recentRoles = SpatieRole::query()
+        // Recent service accounts
+        $recentServiceAccounts = ServiceAccount::with(['user', 'area'])
             ->orderByDesc('created_at')
             ->take(5)
             ->get();
 
-        $recentMenus = Menu::query()
-            ->with('parent')
-            ->orderByDesc('id')
+        // Recent pickup requests (off-schedule pickups)
+        $recentPickupRequests = WasteDelivery::with(['serviceAccount', 'assignedCollector'])
+            ->where('pickup_type', 'request')
+            ->orderByDesc('requested_at')
             ->take(5)
             ->get();
 
@@ -104,9 +112,10 @@ class HomeController extends Controller
             'dashboardStats',
             'complaintStats',
             'topAreas',
-            'recentUsers', 
-            'recentRoles', 
-            'recentMenus'
+            'currentMonthName',
+            'recentUsers',
+            'recentServiceAccounts',
+            'recentPickupRequests'
         ));
     }
 }

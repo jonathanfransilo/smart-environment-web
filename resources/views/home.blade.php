@@ -137,7 +137,7 @@
 
                     <!-- Top 5 Areas -->
                     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg dark:border-gray-800 dark:bg-gray-900">
-                        <h3 class="mb-6 text-lg font-semibold text-gray-800 dark:text-white text-center">Top 5 Area dengan pengambilan Sampah Terbanyak</h3>
+                        <h3 class="mb-6 text-lg font-semibold text-gray-800 dark:text-white text-center">Top 5 Area dengan pengambilan Sampah Terbanyak - {{ $currentMonthName }}</h3>
                         <div class="space-y-5">
                             @php
                                 $colors = ['bg-blue-500', 'bg-orange-500', 'bg-green-500', 'bg-rose-500', 'bg-purple-500'];
@@ -150,7 +150,7 @@
                                     <div class="flex items-center justify-between mb-1">
                                         <div>
                                             <h4 class="font-semibold text-gray-800 dark:text-white">{{ $area->name }}</h4>
-                                            <p class="text-sm text-gray-500 dark:text-gray-400">{{ number_format($area->total_bags) }} kantong/bulan</p>
+                                            <p class="text-sm text-gray-500 dark:text-gray-400">{{ number_format($area->total_bags) }} kantong</p>
                                         </div>
                                         <span class="text-lg font-bold {{ $textColors[$index] ?? 'text-gray-600' }}">{{ $area->percentage }}%</span>
                                     </div>
@@ -173,14 +173,73 @@
 
                 <!-- Data Tables Section -->
                 <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-                    <!-- Users Table -->
+                    <!-- Request Pengambilan Terbaru -->
+                    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg dark:border-gray-800 dark:bg-gray-900">
+                        <div class="mb-4 flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Request Pengambilan Terbaru</h3>
+                            <a href="{{ route('admin.off-schedule-pickups.index') }}" class="text-sm text-blue-600 hover:text-blue-700 transition-colors">Lihat Semua</a>
+                        </div>
+                        <div class="space-y-3">
+                            @forelse($recentPickupRequests as $pickup)
+                            <div class="flex items-start gap-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-800/50">
+                                <div class="rounded-full p-2
+                                    @if($pickup->request_status === 'pending') bg-blue-100 dark:bg-blue-900/30
+                                    @elseif($pickup->request_status === 'processing') bg-amber-100 dark:bg-amber-900/30
+                                    @elseif($pickup->request_status === 'paid') bg-green-100 dark:bg-green-900/30
+                                    @elseif($pickup->request_status === 'rejected') bg-red-100 dark:bg-red-900/30
+                                    @else bg-gray-100 dark:bg-gray-700
+                                    @endif">
+                                    <svg class="h-4 w-4 
+                                        @if($pickup->request_status === 'pending') text-blue-600 dark:text-blue-400
+                                        @elseif($pickup->request_status === 'processing') text-amber-600 dark:text-amber-400
+                                        @elseif($pickup->request_status === 'paid') text-green-600 dark:text-green-400
+                                        @elseif($pickup->request_status === 'rejected') text-red-600 dark:text-red-400
+                                        @else text-gray-600 dark:text-gray-400
+                                        @endif" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z"/>
+                                        <path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"/>
+                                    </svg>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $pickup->serviceAccount->name ?? 'N/A' }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $pickup->requested_pickup_date?->format('d M Y') ?? '-' }} • {{ $pickup->requested_pickup_time ?? '-' }}</p>
+                                    <div class="mt-1">
+                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium
+                                            @if($pickup->request_status === 'pending') bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300
+                                            @elseif($pickup->request_status === 'processing') bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300
+                                            @elseif($pickup->request_status === 'paid') bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300
+                                            @elseif($pickup->request_status === 'rejected') bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300
+                                            @else bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300
+                                            @endif">
+                                            @if($pickup->request_status === 'pending') Menunggu
+                                            @elseif($pickup->request_status === 'processing') Diproses
+                                            @elseif($pickup->request_status === 'paid') Lunas
+                                            @elseif($pickup->request_status === 'rejected') Ditolak
+                                            @else {{ ucfirst($pickup->request_status ?? 'Unknown') }}
+                                            @endif
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            @empty
+                            <div class="rounded-lg bg-gray-50 p-4 text-center dark:bg-gray-800/50">
+                                <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                                </svg>
+                                <p class="mt-1 text-sm text-gray-500">Belum ada request pengambilan</p>
+                            </div>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <!-- Service Account Terbaru -->
                     <div class="xl:col-span-2 rounded-2xl border border-gray-200 bg-white p-6 shadow-lg dark:border-gray-800 dark:bg-gray-900"
-                         x-data="userTable(@js($recentUsers->map(fn($u)=>['name'=>$u->name,'email'=>$u->email,'role'=>$u->getRoleNames()->implode(', ') ?: '-'])))" x-cloak>
+                         x-data="serviceAccountTable(@js($recentServiceAccounts->map(fn($s)=>['name'=>$s->name,'user'=>$s->user?->name ?? '-','area'=>$s->area?->name ?? '-','status'=>$s->status])))" x-cloak>
                         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Pengguna Terbaru</h3>
+                            <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Akun Layanan Terbaru</h3>
                             <div class="flex w-full items-center gap-2 sm:w-auto">
                                 <div class="relative flex-1 sm:w-64">
-                                    <input type="text" x-model.debounce.200ms="q" placeholder="Cari nama/email/role..."
+                                    <input type="text" x-model.debounce.200ms="q" placeholder="Cari nama/user/area..."
                                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300" />
                                     <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.9 14.32a8 8 0 1 1 1.414-1.414l3.387 3.387-1.414 1.414-3.387-3.387ZM14 8a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" clip-rule="evenodd"/></svg>
                                 </div>
@@ -189,7 +248,7 @@
                                     <option value="10">10</option>
                                     <option value="25">25</option>
                                 </select>
-                                <a href="{{ route('manage-user.index') }}" class="hidden text-sm text-blue-600 hover:text-blue-700 transition-colors sm:inline">Lihat Semua</a>
+                                <a href="{{ route('admin.service-accounts.index') }}" class="hidden text-sm text-blue-600 hover:text-blue-700 transition-colors sm:inline">Lihat Semua</a>
                             </div>
                         </div>
 
@@ -199,64 +258,66 @@
                                     <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/50">
                                         <th class="py-4 px-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 cursor-pointer select-none" @click="setSort('name')">
                                             <div class="inline-flex items-center gap-2 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
-                                                Pengguna
+                                                Nama Akun
                                                 <svg x-show="sortKey==='name' && sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 6l-5 6h10l-5-6z"/></svg>
                                                 <svg x-show="sortKey==='name' && !sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 14l5-6H5l5 6z"/></svg>
                                             </div>
                                         </th>
-                                        <th class="py-4 px-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 cursor-pointer select-none" @click="setSort('role')">
+                                        <th class="py-4 px-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 cursor-pointer select-none" @click="setSort('user')">
                                             <div class="inline-flex items-center gap-2 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
-                                                Role
-                                                <svg x-show="sortKey==='role' && sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 6l-5 6h10l-5-6z"/></svg>
-                                                <svg x-show="sortKey==='role' && !sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 14l5-6H5l5 6z"/></svg>
+                                                User
+                                                <svg x-show="sortKey==='user' && sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 6l-5 6h10l-5-6z"/></svg>
+                                                <svg x-show="sortKey==='user' && !sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 14l5-6H5l5 6z"/></svg>
+                                            </div>
+                                        </th>
+                                        <th class="py-4 px-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 cursor-pointer select-none" @click="setSort('area')">
+                                            <div class="inline-flex items-center gap-2 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+                                                Area
+                                                <svg x-show="sortKey==='area' && sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 6l-5 6h10l-5-6z"/></svg>
+                                                <svg x-show="sortKey==='area' && !sortAsc" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 14l5-6H5l5 6z"/></svg>
                                             </div>
                                         </th>
                                         <th class="py-4 px-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                    <template x-for="u in paged" :key="u.email">
+                                    <template x-for="s in paged" :key="s.name + s.user">
                                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors duration-150">
                                             <td class="py-4 px-2">
                                                 <div class="flex items-center space-x-3">
                                                     <div class="h-10 w-10 flex-shrink-0">
-                                                        <div class="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white font-semibold text-sm" x-text="u.name.charAt(0).toUpperCase()"></div>
+                                                        <div class="h-10 w-10 rounded-full bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center text-white font-semibold text-sm" x-text="s.name.charAt(0).toUpperCase()"></div>
                                                     </div>
                                                     <div class="min-w-0 flex-1">
-                                                        <p class="text-sm font-medium text-gray-900 dark:text-white" x-text="u.name"></p>
-                                                        <p class="text-sm text-gray-500 dark:text-gray-400 truncate" x-text="u.email"></p>
+                                                        <p class="text-sm font-medium text-gray-900 dark:text-white" x-text="s.name"></p>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td class="py-4 px-2">
-                                                <span x-show="u.role && u.role !== '-'" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                                      :class="{
-                                                          'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300': u.role.includes('admin'),
-                                                          'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300': u.role.includes('collector'),
-                                                          'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300': u.role.includes('warga'),
-                                                          'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300': !u.role.includes('admin') && !u.role.includes('collector') && !u.role.includes('warga')
-                                                      }"
-                                                      x-text="u.role">
-                                                </span>
-                                                <span x-show="!u.role || u.role === '-'" class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                                                    Tidak ada role
-                                                </span>
+                                                <p class="text-sm text-gray-700 dark:text-gray-300" x-text="s.user"></p>
                                             </td>
                                             <td class="py-4 px-2">
-                                                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                                                <p class="text-sm text-gray-700 dark:text-gray-300" x-text="s.area"></p>
+                                            </td>
+                                            <td class="py-4 px-2">
+                                                <span x-show="s.status === 'active'" class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300">
                                                     <svg class="mr-1.5 h-2 w-2 fill-current" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
                                                     Aktif
+                                                </span>
+                                                <span x-show="s.status !== 'active'" class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                                                    <svg class="mr-1.5 h-2 w-2 fill-current" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
+                                                    Nonaktif
                                                 </span>
                                             </td>
                                         </tr>
                                     </template>
                                     <tr x-show="paged.length === 0">
-                                        <td colspan="3" class="py-12 text-center">
+                                        <td colspan="4" class="py-12 text-center">
                                             <div class="flex flex-col items-center">
                                                 <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
                                                     <path d="M34 40h10v-4a6 6 0 00-10.712-3.714M34 40H14m20 0v-4a9.971 9.971 0 00-.712-3.714M14 40H4v-4a6 6 0 0110.713-3.714M14 40v-4c0-1.313.253-2.566.713-3.714m0 0A10.003 10.003 0 0124 26c4.21 0 7.813 2.602 9.288 6.286" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                                 </svg>
-                                                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Tidak ada pengguna ditemukan</p>
+                                                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Tidak ada akun layanan ditemukan</p>
                                             </div>
                                         </td>
                                     </tr>
@@ -265,92 +326,11 @@
                         </div>
 
                         <div class="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-                            <div class="text-xs text-gray-500">Menampilkan <span x-text="start + 1"></span>–<span x-text="end"></span> dari <span x-text="total"></span> pengguna</div>
+                            <div class="text-xs text-gray-500">Menampilkan <span x-text="start + 1"></span>–<span x-text="end"></span> dari <span x-text="total"></span> akun</div>
                             <div class="flex items-center gap-2">
                                 <button class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300" @click="prev()" :disabled="page===1">Sebelumnya</button>
                                 <span class="text-sm text-gray-600 dark:text-gray-400">Hal. <span x-text="page"></span>/<span x-text="totalPages"></span></span>
                                 <button class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300" @click="next()" :disabled="page===totalPages">Berikutnya</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Quick Actions & Recent Roles -->
-                    <div class="space-y-6">
-                        <!-- Quick Actions -->
-                        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg dark:border-gray-800 dark:bg-gray-900">
-                            <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">Quick Actions</h3>
-                            <div class="space-y-3">
-                                @can('create_user')
-                                <a href="{{ route('manage-user.create') }}" class="flex items-center rounded-lg border border-dashed border-blue-300 bg-blue-50 p-3 transition-all hover:border-blue-400 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-900/20 dark:hover:bg-blue-900/30">
-                                    <div class="rounded-full bg-blue-500 p-2 mr-3">
-                                        <svg class="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-medium text-blue-800 dark:text-blue-300">Tambah Pengguna</p>
-                                        <p class="text-xs text-blue-600 dark:text-blue-400">Buat akun pengguna baru</p>
-                                    </div>
-                                </a>
-                                @endcan
-
-                                @can('create_role')
-                                <a href="{{ route('manage-role.create') }}" class="flex items-center rounded-lg border border-dashed border-green-300 bg-green-50 p-3 transition-all hover:border-green-400 hover:bg-green-100 dark:border-green-800 dark:bg-green-900/20 dark:hover:bg-green-900/30">
-                                    <div class="rounded-full bg-green-500 p-2 mr-3">
-                                        <svg class="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-medium text-green-800 dark:text-green-300">Buat Role</p>
-                                        <p class="text-xs text-green-600 dark:text-green-400">Definisikan role baru</p>
-                                    </div>
-                                </a>
-                                @endcan
-
-                                @can('create_menu')
-                                <a href="{{ route('manage-menu.create') }}" class="flex items-center rounded-lg border border-dashed border-purple-300 bg-purple-50 p-3 transition-all hover:border-purple-400 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-900/20 dark:hover:bg-purple-900/30">
-                                    <div class="rounded-full bg-purple-500 p-2 mr-3">
-                                        <svg class="h-4 w-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-medium text-purple-800 dark:text-purple-300">Tambah Menu</p>
-                                        <p class="text-xs text-purple-600 dark:text-purple-400">Buat menu navigasi</p>
-                                    </div>
-                                </a>
-                                @endcan
-                            </div>
-                        </div>
-
-                        <!-- Recent Roles -->
-                        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg dark:border-gray-800 dark:bg-gray-900">
-                            <div class="mb-4 flex items-center justify-between">
-                                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Role Terbaru</h3>
-                                <a href="{{ route('manage-role.index') }}" class="text-sm text-blue-600 hover:text-blue-700 transition-colors">Lihat Semua</a>
-                            </div>
-                            <div class="space-y-3">
-                                @forelse($recentRoles as $r)
-                                <div class="flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-gray-800/50">
-                                    <div class="flex items-center space-x-3">
-                                        <div class="rounded-full bg-gradient-to-r from-indigo-400 to-purple-500 p-2">
-                                            <svg class="h-3 w-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                            </svg>
-                                        </div>
-                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ $r->name }}</span>
-                                    </div>
-                                    <span class="text-xs text-gray-500">Role</span>
-                                </div>
-                                @empty
-                                <div class="rounded-lg bg-gray-50 p-4 text-center dark:bg-gray-800/50">
-                                    <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                                    </svg>
-                                    <p class="mt-1 text-sm text-gray-500">Belum ada role</p>
-                                </div>
-                                @endforelse
                             </div>
                         </div>
                     </div>
@@ -453,8 +433,8 @@
         }
     }
 
-    // User Table Alpine Component
-    window.userTable = function(rows = []) {
+    // Service Account Table Alpine Component
+    window.serviceAccountTable = function(rows = []) {
         return {
             rows,
             q: '',
@@ -465,7 +445,7 @@
             get filtered() {
                 const q = this.q.toLowerCase().trim();
                 if (!q) return this.rows;
-                return this.rows.filter(u => [u.name, u.email, u.role].some(v => (v || '').toLowerCase().includes(q)));
+                return this.rows.filter(s => [s.name, s.user, s.area].some(v => (v || '').toLowerCase().includes(q)));
             },
             get sorted() {
                 return [...this.filtered].sort((a, b) => {

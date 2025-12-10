@@ -78,9 +78,6 @@
               </td>
               <td class="px-4 py-4 font-semibold">
                 Rp {{ number_format($delivery->total_amount, 0, ',', '.') }}
-                @if($delivery->invoice && $delivery->invoice->status === 'paid')
-                  <span class="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Invoice Paid</span>
-                @endif
               </td>
               <td class="px-4 py-4">
                 <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $statusBadges[$delivery->request_status] ?? 'bg-gray-100 text-gray-700' }}">
