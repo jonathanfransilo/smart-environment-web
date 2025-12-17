@@ -329,8 +329,6 @@
             assigned: false,
             assigned_to: null
           }));
-          
-          console.log(`✅ Loaded ${this.rws.length} RWs for kelurahan ${this.areaId}`);
         } catch (error) {
           console.error('❌ Error loading RWs:', error);
           this.rws = [];
@@ -361,7 +359,6 @@
           }
           
           this.rws = data.rws || [];
-          console.log(`✅ Loaded ${this.rws.length} RWs with status for kelurahan ${this.areaId}`);
         } catch (error) {
           console.error('❌ Error loading RWs with status:', error);
         } finally {

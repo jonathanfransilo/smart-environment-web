@@ -342,7 +342,6 @@
           }
           
           this.rws = data.rws || [];
-          console.log(`✅ Loaded ${this.rws.length} RWs with status for kelurahan ${this.areaId}`);
         } catch (error) {
           console.error('❌ Error loading RWs with status:', error);
           this.rws = [];

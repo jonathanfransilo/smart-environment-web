@@ -28,8 +28,6 @@
                 cities: [],
                 loadingCities: false,
                 loadCities() {
-                    console.log('loadCities called with province:', this.selectedProvince);
-
                     if (!this.selectedProvince) {
                         this.cities = [];
                         this.selectedCity = '';
@@ -40,14 +38,12 @@
 
                     fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/regencies/${this.selectedProvince}.json`)
                         .then(response => {
-                            console.log('API response status:', response.status);
                             if (!response.ok) {
                                 throw new Error(`HTTP error! status: ${response.status}`);
                             }
                             return response.json();
                         })
                         .then(data => {
-                            console.log('Cities data received:', data);
                             this.cities = data || [];
                             this.loadingCities = false;
 

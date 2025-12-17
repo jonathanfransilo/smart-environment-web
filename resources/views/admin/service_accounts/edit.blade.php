@@ -223,7 +223,6 @@
         try {
           const response = await fetch(`{{ route('admin.service-accounts.kelurahans') }}?kecamatan_id=${this.kecamatanId}`);
           this.kelurahans = await response.json();
-          console.log(`✅ Loaded ${this.kelurahans.length} kelurahans for kecamatan ${this.kecamatanId}`);
         } catch (error) {
           console.error('❌ Error loading kelurahans:', error);
           this.kelurahans = [];

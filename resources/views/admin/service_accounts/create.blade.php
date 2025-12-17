@@ -233,7 +233,6 @@
         try {
           const response = await fetch(`{{ route('admin.service-accounts.kelurahans') }}?kecamatan_id=${this.kecamatanId}`);
           this.kelurahans = await response.json();
-          console.log(`✅ Loaded ${this.kelurahans.length} kelurahans for kecamatan ${this.kecamatanId}`);
         } catch (error) {
           console.error('❌ Error loading kelurahans:', error);
           this.kelurahans = [];
@@ -254,7 +253,6 @@
           const response = await fetch(`/api/v1/rws?kelurahan_id=${this.areaId}`);
           const data = await response.json();
           this.rws = data.data?.items || [];
-          console.log(`✅ Loaded ${this.rws.length} RWs for kelurahan ${this.areaId}`);
         } catch (error) {
           console.error('❌ Error loading RWs:', error);
           this.rws = [];
