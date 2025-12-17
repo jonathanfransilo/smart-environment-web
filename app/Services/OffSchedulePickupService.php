@@ -30,6 +30,9 @@ class OffSchedulePickupService
             $this->assertNoOutstandingRequest($serviceAccount->id);
 
             $requestedPickupDate = Carbon::parse($payload['requested_pickup_date'])->startOfDay();
+
+            // Check if there's already a scheduled pickup on the requested date
+            $this->assertNoScheduledPickupOnDate($serviceAccount->id, $requestedPickupDate);
             $requestedPickupTime = isset($payload['requested_pickup_time'])
                 ? Carbon::parse($payload['requested_pickup_time'])->format('H:i:s')
                 : null;
@@ -207,6 +210,31 @@ class OffSchedulePickupService
         if ($exists) {
             throw ValidationException::withMessages([
                 'service_account_id' => 'Masih ada pengajuan pickup di luar jadwal yang belum selesai atau dibayar.',
+            ]);
+        }
+    }
+
+    /**
+     * Assert no scheduled pickup exists on the requested date
+     * Prevents creating off-schedule request on a day that already has scheduled pickup
+     * 
+     * @param int $serviceAccountId
+     * @param Carbon $requestedDate
+     * @throws ValidationException
+     */
+    protected function assertNoScheduledPickupOnDate(int $serviceAccountId, Carbon $requestedDate): void
+    {
+        $exists = WasteDelivery::query()
+            ->where('service_account_id', $serviceAccountId)
+            ->where('pickup_type', 'scheduled')
+            ->whereDate('pickup_date', $requestedDate)
+            ->whereNotIn('status', ['cancelled', 'skipped'])
+            ->whereNotIn('confirmation_status', ['skipped', 'no_waste'])
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'requested_pickup_date' => 'Tanggal ini sudah ada jadwal pengambilan rutin. Silakan pilih tanggal lain.',
             ]);
         }
     }

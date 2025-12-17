@@ -95,6 +95,59 @@ class OffSchedulePickupController extends Controller
         ]);
     }
 
+    /**
+     * Check if a specific date has scheduled pickup
+     * Allows mobile app to validate before submitting request
+     * 
+     * GET /api/v1/mobile/resident/off-schedule-pickups/check-date
+     */
+    public function checkDate(Request $request)
+    {
+        $resident = $request->user();
+
+        $data = $request->validate([
+            'service_account_id' => 'required|exists:service_accounts,id',
+            'date' => 'required|date|after_or_equal:today',
+        ]);
+
+        // Verify service account belongs to resident
+        $serviceAccount = ServiceAccount::query()
+            ->where('id', $data['service_account_id'])
+            ->where('user_id', $resident->id)
+            ->first();
+
+        if (!$serviceAccount) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Service account tidak ditemukan atau bukan milik Anda.',
+            ], 404);
+        }
+
+        $requestedDate = Carbon::parse($data['date'])->startOfDay();
+        
+        // Check if there's a scheduled pickup on this date
+        $hasScheduledPickup = WasteDelivery::query()
+            ->where('service_account_id', $serviceAccount->id)
+            ->where('pickup_type', 'scheduled')
+            ->whereDate('pickup_date', $requestedDate)
+            ->whereNotIn('status', ['cancelled', 'skipped'])
+            ->whereNotIn('confirmation_status', ['skipped', 'no_waste'])
+            ->exists();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'date' => $requestedDate->toDateString(),
+                'day_name' => $requestedDate->translatedFormat('l'),
+                'has_scheduled_pickup' => $hasScheduledPickup,
+                'can_request' => !$hasScheduledPickup,
+                'message' => $hasScheduledPickup 
+                    ? 'Tanggal ini sudah ada jadwal pengambilan rutin. Silakan pilih tanggal lain.'
+                    : 'Tanggal ini tersedia untuk request pengambilan.',
+            ],
+        ]);
+    }
+
     public function index(Request $request)
     {
         $resident = $request->user();
